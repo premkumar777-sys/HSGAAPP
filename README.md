@@ -102,7 +102,7 @@ Use a **modular monolith for the application logic**, with Supabase providing th
                    │                          │
           ┌────────▼────────┐        ┌────────▼────────┐
           │ Android Mobile  │        │ Supabase Client │
-          │ Expo + React    │        │ SDK / Auth       │
+          │ Expo + React    │        │ SDK / Auth      │
           │ Native          │        └────────┬────────┘
           └────────┬────────┘                 │
                    └──────────────────────────┘
@@ -113,8 +113,8 @@ Use a **modular monolith for the application logic**, with Supabase providing th
                    │ Auth                     │
                    │ PostgreSQL + RLS         │
                    │ Database RPC / triggers  │
-                   │ Edge Functions            │
-                   │ Private Storage            │
+                   │ Edge Functions           │
+                   │ Private Storage          │
                    └──────────────────────────┘
 ```
 
@@ -187,6 +187,10 @@ hsga-platform/
 Keep database schema, RLS policies, SQL functions and triggers in migrations so changes can be reviewed and deployed consistently. Do not depend on undocumented manual production-dashboard changes.
 
 ## 6. Local development setup
+
+The repository's database-only Supabase foundation, macOS prerequisites,
+local workflow, RLS checks and TypeScript type-generation command are
+documented in [docs/supabase-development.md](./docs/supabase-development.md).
 
 ### Prerequisites
 
