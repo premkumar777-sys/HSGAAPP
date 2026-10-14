@@ -32,3 +32,8 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
