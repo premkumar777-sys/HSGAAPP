@@ -1,0 +1,12 @@
+{
+  "name": "hsga-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HSGA Digital Management & Operations Platform - Telangana State Branch",
+  "scripts": {
+    "mobile:start": "npm --prefix apps/mobile start",
+    "mobile:android": "npm --prefix apps/mobile run android",
+    "mobile:typecheck": "npm --prefix apps/mobile run typecheck",
+    "mobile:lint": "npm --prefix apps/mobile run lint"
+  }
+}
