@@ -22,6 +22,7 @@ const MODULES: Record<string, string> = {
   certificate: 'Certificates',
   certificate_template: 'Certificate templates',
   district: 'Districts',
+  document: 'Documents',
   member: 'Members',
   member_contacts: 'Member contacts (restricted)',
   member_login: 'Member app sign-in',
@@ -60,6 +61,9 @@ const VERBS: Record<string, string> = {
   sign_in_alert: 'Alert sent: repeated wrong passwords',
   unknown_account_alert: 'Alert sent: many unknown accounts tried',
   password_changed: 'Password changed',
+  uploaded: 'Uploaded',
+  replaced: 'New version uploaded',
+  downloaded: 'Downloaded',
 };
 
 const humanise = (text: string) => text.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());

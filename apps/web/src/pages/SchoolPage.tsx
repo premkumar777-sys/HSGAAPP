@@ -1,3 +1,4 @@
+import { DocumentsCard } from '@/components/Documents';
 import { useCallback, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -171,6 +172,9 @@ export function SchoolPage() {
       )}
 
       <UnitsSection school={s} canManage={can('units.manage')} onChanged={school.reload} />
+      {can('documents.read') ? (
+        <DocumentsCard ownerType="school" ownerId={s.id} canManage={can('documents.manage')} />
+      ) : null}
     </>
   );
 }

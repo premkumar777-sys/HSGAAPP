@@ -51,7 +51,7 @@ export function StatusBadge({
   tone,
 }: {
   label: string;
-  tone: 'success' | 'warning' | 'neutral';
+  tone: 'success' | 'warning' | 'neutral' | 'danger';
 }) {
   return <span className={`badge badge-${tone}`}>{label}</span>;
 }

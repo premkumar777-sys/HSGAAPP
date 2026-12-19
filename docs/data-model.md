@@ -514,3 +514,60 @@ Open questions for HSGA:
    (needs a paid plan or our own sign-in service)?
 2. Who besides the Super Admin should get security alerts (for example
    District Officials for their district)?
+
+## Documents
+
+PRD §20. Documents of schools, members and leaders, on the web portal: a
+Documents card on each school and member page, and a Documents page
+(Expiring, All current, Archived) where leaders' documents are added too.
+Vendors, camps, events, projects and finance records get documents with
+those modules. The mobile app does not show documents yet.
+
+- **Types** (`document_types`): school recognition / affiliation letter,
+  HSGA registration form, fire safety certificate; guardian consent form,
+  medical fitness certificate, camp permission letter; leader training
+  certificate, appointment letter / warrant, police verification; and an
+  "other" type for each. Some need an expiry date.
+- **Files**: PDF, JPEG, PNG or WebP, up to 10 MB, in the private Storage
+  bucket `documents`. Clients have no Storage access of their own: the
+  `document-file` Edge Function hands out a signed link (upload: the
+  caller's own unfinished upload, under an hour old; download: valid one
+  minute) after the database checks permission and, for downloads, records
+  the download. `finish_document_upload` checks the stored file's size and
+  type against what was declared before the document appears.
+- **Versions**: "New version" uploads a renewed file with its own dates;
+  every earlier file is kept and can be downloaded from History. Documents
+  are archived with a reason, never deleted.
+- **Who** (new permissions):
+  - documents.read: Super Admin, State Official, District Official, School
+    Coordinator, Scout Master, Guide Captain, each for their area.
+  - documents.manage (upload, new version, edit details, archive): the same
+    except the State Official. School documents need school-level access,
+    so unit leaders manage their members' documents but not the school's.
+  - documents.sensitive (open restricted documents): Super Admin, District
+    Official, School Coordinator. Medical and police-verification documents
+    are always restricted, and any document can be marked restricted.
+    Others see that a restricted document exists, its type and expiry, but
+    not its title or file. A leader can always see and manage their own
+    documents.
+- **Audit**: uploaded, new version (with the changed dates), details
+  edited, downloaded and archived. A restricted document's file name is
+  not written to the audit log.
+- **Expiry alerts**: every day at 08:00 IST (pg_cron) those who manage a
+  document get one summary notification of documents expiring within 30
+  days and those that have expired; each document is alerted once when due
+  and once when expired.
+- **Hosted project**: deploy the `document-file` function and set its
+  `ALLOWED_ORIGINS` to the portal's address. pg_cron is available on the
+  free plan; the migration enables it and schedules the job.
+- The Storage free plan holds 1 GB: about 2,000 files of 500 KB. Encourage
+  scans as PDF or compressed photos.
+
+Open questions for HSGA:
+
+1. Which document types do schools, members and leaders actually keep?
+   (The list above is a starting point; it can be changed.)
+2. Who may open restricted documents? Today: Super Admin, District
+   Officials and School Coordinators, not unit leaders or State Officials.
+3. Should documents be uploaded from the mobile app (for example a guardian
+   consent form photographed by the unit leader)?

@@ -255,6 +255,12 @@ select {
   color: var(--slate-600);
 }
 
+.badge-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
 /* ---------- Login ---------- */
 
 .login-page {
@@ -1176,4 +1182,33 @@ code {
 .input-inline {
   width: auto;
   display: inline-block;
+}
+
+/* Documents */
+.document-form h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+.document-form {
+  border-top: 1px solid var(--slate-200);
+  border-bottom: 1px solid var(--slate-200);
+  background: var(--slate-50, #f8fafc);
+}
+.document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: flex-end;
+}
+.document-history {
+  padding: 4px 0;
+}
+.badge + .muted,
+td .badge {
+  margin-left: 6px;
+}
+.document-cell {
+  white-space: normal;
+  min-width: 180px;
+  max-width: 340px;
 }
