@@ -82,7 +82,7 @@ supabase test db
 local database. `supabase status` reports local service URLs and development
 keys; keep these local and do not commit or share privileged keys.
 `supabase test db` runs the SQL permission tests in
-`supabase/tests/database/rls.sql`.
+`supabase/tests/database/`.
 
 The local API is configured at `http://127.0.0.1:54321`, PostgreSQL at
 `127.0.0.1:54322`, and Studio at `http://127.0.0.1:54323`. Use only
@@ -91,6 +91,44 @@ synthetic data locally. `supabase stop` stops the local services.
 To rebuild a disposable local database from migrations, the CLI supports
 `supabase db reset`. This deletes local database data; inspect the target and
 command carefully. Never run a reset against a remote project.
+
+## Local data, a local login and Edge Functions
+
+`supabase db reset` also loads `supabase/seed.sql`: a synthetic organisation
+with six districts, five demo schools and five units. It creates no people.
+
+To sign in to the web portal locally, create a Super Admin:
+
+```sh
+supabase/scripts/create-dev-admin.sh you@example.test "Your Name"
+```
+
+The script refuses any non-local API URL. It generates a random password and
+saves it to `supabase/.dev-admin.local` (git-ignored). Run it again after
+every `supabase db reset`, because a reset deletes all local users.
+
+Edge Functions live in `supabase/functions`. Serve them locally with
+`supabase functions serve` (keep it running in its own terminal).
+`admin-create-user` creates staff accounts: it checks the caller holds
+`users.manage`, creates the Auth user with a temporary password, assigns the
+role with the caller's own token (so the database writes the audit event as
+that administrator) and deletes the new account again if any step fails.
+Public sign-up is disabled in `config.toml`; only administrators create
+accounts. For a remote project, set the `ALLOWED_ORIGINS` function secret to
+the portal's real address.
+
+### Mobile app against local Supabase
+
+Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and paste the
+publishable key from `supabase status`. An Android emulator reaches your Mac
+at `10.0.2.2`; a physical phone needs your Mac's LAN address. Expo reads
+`.env.local` when it builds, and that file wins over shell variables, so
+change the file (and restart with `--clear`) when switching targets.
+
+Members without an email sign in with their Member ID, which the app maps to
+`<member id in lower case>@members.hsga-tg.invalid` (see
+`apps/mobile/src/lib/memberLogin.ts`). The Members module must create member
+accounts with exactly that address.
 
 ## Review and remote project workflow
 

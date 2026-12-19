@@ -6,8 +6,8 @@ select extensions.plan(31);
 
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data)
 values
-    ('10000000-0000-0000-0000-000000000001', 'district@example.test', '{}', '{}'),
-    ('10000000-0000-0000-0000-000000000002', 'school@example.test', '{}', '{}');
+    ('10000000-0000-0000-0000-000000000001', 'district@rls.test.invalid', '{}', '{}'),
+    ('10000000-0000-0000-0000-000000000002', 'school@rls.test.invalid', '{}', '{}');
 
 insert into public.organisations (id, name, code)
 values
@@ -43,7 +43,7 @@ select
     '20000000-0000-0000-0000-000000000001',
     '30000000-0000-0000-0000-000000000001'
 from public.roles
-where roles.code = 'district_admin';
+where roles.code = 'district_official';
 
 insert into public.user_assignments (
     user_id, role_id, organisation_id, district_id, school_id
@@ -121,7 +121,7 @@ select extensions.throws_ok(
     $$insert into public.user_assignments (
         user_id, role_id, organisation_id
     ) select auth.uid(), roles.id, '20000000-0000-0000-0000-000000000002'
-      from public.roles where roles.code = 'organisation_admin'$$,
+      from public.roles where roles.code = 'super_admin'$$,
     '42501',
     null,
     'authenticated user cannot grant themselves an assignment'

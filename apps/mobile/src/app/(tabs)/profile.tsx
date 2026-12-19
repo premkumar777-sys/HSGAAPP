@@ -8,7 +8,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Info } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { ErrorState, Header, LoadingIndicator } from '@/components/ui';
@@ -16,20 +15,19 @@ import {
   NotificationPreferencesCard,
   OrganisationalAssignmentCard,
   ProfileHeaderCard,
-  RoleSwitcherModal,
   SecurityAndSessionCard,
 } from '@/components/profile';
-import { UserProfile, UserRole } from '@/services/types';
+import { useAuth } from '@/auth/AuthContext';
+import { UserProfile } from '@/services/types';
 import { userService } from '@/services/userService';
 
 export default function ProfileScreen() {
-  const router = useRouter();
+  const { signOut } = useAuth();
 
   // State
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Load profile
@@ -61,25 +59,14 @@ export default function ProfileScreen() {
     setReloadKey((k) => k + 1);
   };
 
-  // Handle role switch
-  const handleSwitchRole = async (newRole: UserRole) => {
-    try {
-      const updatedUser = await userService.switchRole(newRole);
-      setUser(updatedUser);
-    } catch {
-      Alert.alert('Error', 'Unable to switch role at this time.');
-    }
-  };
-
-  // Handle logout
+  // Sign out. Navigation to the sign-in screen follows from the session
+  // ending (see the protected routes in app/_layout.tsx).
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
-      await userService.logout();
-      router.replace('/login');
+      await signOut();
     } catch {
-      Alert.alert('Sign Out Notice', 'Session cleared locally.');
-      router.replace('/login');
+      Alert.alert('Sign Out', 'You were signed out on this device.');
     } finally {
       setIsLoggingOut(false);
     }
@@ -122,24 +109,15 @@ export default function ProfileScreen() {
 
             {/* Section: Permissions, Security, and App Details */}
             <SecurityAndSessionCard
-              onOpenRoleSwitcher={() => setIsRoleModalOpen(true)}
               onLogout={handleLogout}
               isLoggingOut={isLoggingOut}
-            />
-
-            {/* Role Switcher Modal */}
-            <RoleSwitcherModal
-              visible={isRoleModalOpen}
-              currentRole={user.role}
-              onSelectRole={handleSwitchRole}
-              onClose={() => setIsRoleModalOpen(false)}
             />
 
             {/* Bottom Prototype Notice */}
             <View style={styles.prototypeNotice}>
               <Info size={14} color={Palette.slate500} style={styles.discIcon} />
               <Text style={styles.prototypeNoticeText}>
-                Hindustan Scouts & Guides Association (HSGA) Telangana State Branch mobile prototype. In production, leader identity, permissions, and organizational appointments are enforced by authenticated Supabase JWT sessions.
+                Your role and organisational assignment come from HSGA’s records. Ask your administrator if anything here is wrong.
               </Text>
             </View>
           </>
