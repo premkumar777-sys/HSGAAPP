@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFocusEffect } from 'expo-router';
 import { Palette } from '@/constants/theme';
@@ -89,14 +89,14 @@ export default function HomeScreen() {
 
   if (loading || !user || !session || !rosterMetrics || !campEvent) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
         <LoadingIndicator message="Loading HSGA Operations Workspace..." style={styles.loader} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
       <OfflineBanner isOffline={false} />
 
       {/* Institutional Home Header */}

@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BackHandler,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Award,
   FilterX,
@@ -169,7 +169,7 @@ export default function BadgeAssessmentScreen() {
   if (selectedAssessmentId) {
     if (loadingDetail) {
       return (
-        <SafeAreaView style={styles.safeArea}>
+        <SafeAreaView style={styles.safeArea} edges={['bottom']}>
           <Stack.Screen options={{ title: 'Assessment Review' }} />
           <View style={styles.centerContainer}>
             <LoadingIndicator message="Loading Candidate Assessment Dossier..." />
@@ -180,7 +180,7 @@ export default function BadgeAssessmentScreen() {
 
     if (!detailItem) {
       return (
-        <SafeAreaView style={styles.safeArea}>
+        <SafeAreaView style={styles.safeArea} edges={['bottom']}>
           <Stack.Screen options={{ title: 'Assessment Not Found' }} />
           <View style={styles.errorContainer}>
             <Card style={styles.errorCard}>
@@ -198,7 +198,7 @@ export default function BadgeAssessmentScreen() {
     }
 
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         <Stack.Screen options={{ title: `${detailItem.badgeName} Review` }} />
         <AssessmentDetailView
           assessment={detailItem}
@@ -211,7 +211,7 @@ export default function BadgeAssessmentScreen() {
 
   // --- QUEUE LIST RENDERING ---
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <Stack.Screen options={{ title: 'Proficiency Badge Testing' }} />
 
       {/* Filter and Search Bar */}

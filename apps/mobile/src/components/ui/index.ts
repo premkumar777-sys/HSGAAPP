@@ -8,3 +8,5 @@ export * from './EmptyState';
 export * from './ErrorState';
 export * from './LoadingIndicator';
 export * from './OfflineBanner';
+export * from './BrandLogo';
+export * from './LaunchSplashTransition';

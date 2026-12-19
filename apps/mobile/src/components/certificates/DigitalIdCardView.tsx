@@ -29,7 +29,7 @@ import {
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, Card, CardBody, CardFooter, StatusBadge } from '@/components/ui';
+import { BrandLogo, Button, Card, CardBody, CardFooter, StatusBadge } from '@/components/ui';
 import { DigitalIdentityCard } from '@/services/types';
 import { QrVerificationCard } from './QrVerificationCard';
 
@@ -160,7 +160,7 @@ export const DigitalIdCardView: React.FC<DigitalIdCardViewProps> = ({
         {/* Header Ribbon */}
         <View style={[styles.cardHeader, { backgroundColor: cardPrimaryColor }]}>
           <View style={styles.headerEmblemWrap}>
-            <Shield size={24} color={Palette.white} />
+            <BrandLogo size={32} variant="telangana" />
           </View>
           <View style={styles.headerTitleWrap}>
             <Text style={styles.orgMainTitle}>

@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Info, RotateCcw } from 'lucide-react-native';
 
@@ -161,7 +161,7 @@ export default function AttendanceScreen() {
 
   if (loading || !session || !user) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
         <Header title="Attendance & Geofencing" subtitle="HSGA Field Operations" />
         <LoadingIndicator message="Loading session parameters..." style={styles.loader} />
       </SafeAreaView>
@@ -169,7 +169,7 @@ export default function AttendanceScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
       <Header
         title="Field Attendance"
         subtitle={user.unitName}

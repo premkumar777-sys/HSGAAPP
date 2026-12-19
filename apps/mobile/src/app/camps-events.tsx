@@ -3,12 +3,12 @@ import {
   Alert,
   BackHandler,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AlertCircle,
   Calendar,
@@ -208,7 +208,7 @@ export default function CampsEventsScreen() {
   // ---------------------------------------------------------------------------
   if (selectedEventId) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         <Stack.Screen
           options={{
             headerTitle: detailEvent ? detailEvent.title : 'Event Details',
@@ -288,7 +288,7 @@ export default function CampsEventsScreen() {
   // RENDER: EVENT DISCOVERY LIST
   // ---------------------------------------------------------------------------
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <Stack.Screen
         options={{
           headerTitle: 'Camps & Event Circulars',

@@ -9,6 +9,7 @@ import { Bell, Shield } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { BrandLogo } from '@/components/ui';
 import { UserProfile } from '@/services/types';
 
 interface HomeHeaderProps {
@@ -54,22 +55,34 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ user, unreadCount = 0 })
           </View>
         </Pressable>
 
-        {/* Notifications Button */}
-        <Pressable
-          onPress={handleNotificationsPress}
-          accessible={true}
-          accessibilityRole="button"
-          accessibilityLabel={`Notifications, ${unreadCount} unread`}
-          style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
-          <Bell size={20} color={Palette.slate800} />
-          {unreadCount > 0 ? (
-            <View style={styles.badgeContainer}>
-              <Text style={styles.badgeText}>
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
+        {/* Right Actions: Official Emblem + Notifications Button */}
+        <View style={styles.rightGroup}>
+          <Pressable
+            onPress={() => router.push('/certificates')}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel="HSGA Telangana Official Emblem. Tap to view Digital ID & Certificates."
+            style={({ pressed }) => [styles.logoButton, pressed && styles.pressed]}>
+            <BrandLogo size={36} variant="telangana" />
+          </Pressable>
+
+          {/* Notifications Button */}
+          <Pressable
+            onPress={handleNotificationsPress}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel={`Notifications, ${unreadCount} unread`}
+            style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
+            <Bell size={20} color={Palette.slate800} />
+            {unreadCount > 0 ? (
+              <View style={styles.badgeContainer}>
+                <Text style={styles.badgeText}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+        </View>
       </View>
 
       {/* Role & Organisational Context Strip */}
@@ -105,7 +118,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
-    marginRight: Spacing.md,
+    minWidth: 0,
+    marginRight: Spacing.sm,
   },
   pressed: {
     opacity: 0.75,
@@ -118,6 +132,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: Spacing.md,
+    flexShrink: 0,
   },
   avatarText: {
     color: Palette.white,
@@ -126,6 +141,7 @@ const styles = StyleSheet.create({
   },
   nameBlock: {
     flex: 1,
+    minWidth: 0,
   },
   greeting: {
     fontSize: Typography.fontSizes.xs,
@@ -137,6 +153,18 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.lg,
     fontWeight: Typography.fontWeights.bold,
     color: Palette.slate900,
+  },
+  rightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    flexShrink: 0,
+  },
+  logoButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   notificationButton: {
     minWidth: TouchTarget.minWidth,

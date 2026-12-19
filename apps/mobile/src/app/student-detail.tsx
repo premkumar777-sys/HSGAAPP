@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   Award,
@@ -79,7 +79,7 @@ export default function StudentDetailScreen() {
   // State: Loading
   if (loading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         <Stack.Screen options={{ title: 'Scout Profile' }} />
         <View style={styles.centerContainer}>
           <LoadingIndicator message="Loading Scout & Guide Member Record..." />
@@ -91,7 +91,7 @@ export default function StudentDetailScreen() {
   // State: Missing or Invalid Student ID
   if (!studentId || !student) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         <Stack.Screen options={{ title: 'Member Not Found' }} />
         <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
           <Card style={styles.errorCard}>
@@ -114,7 +114,7 @@ export default function StudentDetailScreen() {
 
   // State: Valid Student Detail View
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <Stack.Screen
         options={{
           title: student.fullName,

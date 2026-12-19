@@ -4,12 +4,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -26,7 +26,7 @@ import {
 import { useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, Card, CardBody, TextInput } from '@/components/ui';
+import { BrandLogo, Button, Card, CardBody, TextInput } from '@/components/ui';
 import { UserRole } from '@/services/types';
 import { userService } from '@/services/userService';
 
@@ -137,7 +137,7 @@ export default function LoginScreen() {
   ];
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}>
@@ -146,9 +146,7 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}>
           {/* Institutional Brand Header */}
           <View style={styles.brandContainer}>
-            <View style={styles.emblemContainer}>
-              <Shield size={38} color={Palette.white} />
-            </View>
+            <BrandLogo size={84} variant="telangana" style={styles.brandLogo} />
             <Text style={styles.appName}>HSGA Digital Platform</Text>
             <Text style={styles.orgName}>
               Hindustan Scouts & Guides Association
@@ -417,14 +415,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
     marginTop: Spacing.md,
   },
-  emblemContainer: {
-    width: 68,
-    height: 68,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Palette.navy800,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.sm,
+  brandLogo: {
+    marginBottom: Spacing.md,
   },
   appName: {
     fontSize: Typography.fontSizes.xl,

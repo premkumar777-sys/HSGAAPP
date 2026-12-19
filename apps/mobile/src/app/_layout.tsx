@@ -4,35 +4,37 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Palette, Typography } from '@/constants/theme';
+import { LaunchSplashTransition } from '@/components/ui';
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerStyle: {
-            backgroundColor: Palette.white,
-          },
-          headerTintColor: Palette.navy800,
-          headerTitleStyle: {
-            fontFamily: 'System',
-            fontWeight: Typography.fontWeights.bold,
-            fontSize: Typography.fontSizes.md,
-            color: Palette.navy800,
-          },
-          headerShadowVisible: false,
-          contentStyle: {
-            backgroundColor: Palette.slate50,
-          },
-        }}>
-        {/* Main Tab Navigation */}
-        <Stack.Screen
-          name="(tabs)"
-          options={{
-            headerShown: false,
-          }}
-        />
+      <LaunchSplashTransition>
+        <Stack
+          screenOptions={{
+            headerStyle: {
+              backgroundColor: Palette.white,
+            },
+            headerTintColor: Palette.navy800,
+            headerTitleStyle: {
+              fontFamily: 'System',
+              fontWeight: Typography.fontWeights.bold,
+              fontSize: Typography.fontSizes.md,
+              color: Palette.navy800,
+            },
+            headerShadowVisible: false,
+            contentStyle: {
+              backgroundColor: Palette.slate50,
+            },
+          }}>
+          {/* Main Tab Navigation */}
+          <Stack.Screen
+            name="(tabs)"
+            options={{
+              headerShown: false,
+            }}
+          />
 
         {/* Modal / Secondary Stack Screens */}
         <Stack.Screen
@@ -77,7 +79,8 @@ export default function RootLayout() {
             headerTitle: 'HSGA Telangana Sign In',
           }}
         />
-      </Stack>
+        </Stack>
+      </LaunchSplashTransition>
     </SafeAreaProvider>
   );
 }

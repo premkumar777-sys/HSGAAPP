@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   },
   backButton: {
     minWidth: TouchTarget.minWidth,
@@ -91,6 +92,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: Spacing.xs,
+    flexShrink: 0,
   },
   backButtonPressed: {
     opacity: 0.7,
@@ -98,6 +100,7 @@ const styles = StyleSheet.create({
   titleColumn: {
     flex: 1,
     justifyContent: 'center',
+    minWidth: 0,
   },
   title: {
     fontSize: Typography.fontSizes.lg,
@@ -113,5 +116,6 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
   },
 });

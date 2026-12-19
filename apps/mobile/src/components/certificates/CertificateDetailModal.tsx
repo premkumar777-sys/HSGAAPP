@@ -28,7 +28,7 @@ import {
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, Card, CardBody, StatusBadge } from '@/components/ui';
+import { BrandLogo, Button, Card, CardBody, StatusBadge } from '@/components/ui';
 import { CertificateItem } from '@/services/types';
 import { QrVerificationCard } from './QrVerificationCard';
 
@@ -107,9 +107,7 @@ export const CertificateDetailModal: React.FC<CertificateDetailModalProps> = ({
           >
             {/* Top Institutional Certificate Banner */}
             <View style={styles.certBanner}>
-              <View style={styles.emblemBadge}>
-                <ShieldCheck size={28} color={Palette.navy800} />
-              </View>
+              <BrandLogo size={52} variant="telangana" style={styles.certLogo} />
 
               <Text style={styles.orgHeader}>
                 HINDUSTAN SCOUTS & GUIDES ASSOCIATION
@@ -289,13 +287,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.md,
   },
-  emblemBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Palette.navy100,
-    alignItems: 'center',
-    justifyContent: 'center',
+  certLogo: {
     marginBottom: Spacing.xs,
   },
   orgHeader: {

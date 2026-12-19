@@ -1,11 +1,11 @@
 import React from 'react';
 import {
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Award, BookOpen, CheckCircle2, ChevronRight, Lock } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
@@ -80,7 +80,7 @@ export default function TrainingScreen() {
   ];
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
       <Header
         title="Training Progression"
         subtitle="HSGA Official Syllabus Stages"
