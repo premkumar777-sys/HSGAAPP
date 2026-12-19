@@ -67,7 +67,7 @@ class MockNotificationService implements INotificationService {
       relatedReference: {
         type: 'assessment',
         id: 'asm_cheetah_001',
-        route: '/badge-assessment',
+        route: '/(tabs)/training',
         label: 'Open Assessment Queue',
       },
       isMock: true,

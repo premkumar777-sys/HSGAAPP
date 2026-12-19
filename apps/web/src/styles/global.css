@@ -820,3 +820,70 @@ code {
   color: var(--slate-700);
   font-size: 14px;
 }
+
+/* Training */
+.queue {
+  display: grid;
+  gap: 16px;
+}
+.queue-title {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.span-all {
+  grid-column: 1 / -1;
+}
+.checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 8px 0;
+}
+.requirement-form {
+  padding: 4px 0;
+}
+.requirement-form textarea.input {
+  resize: vertical;
+}
+.level-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--slate-200);
+}
+.level-list > li {
+  border-bottom: 1px solid var(--slate-200);
+}
+.level-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 20px;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.level-row:hover {
+  background: var(--slate-50, #f8fafc);
+}
+.level-row:focus-visible {
+  outline: 2px solid var(--primary, #1d4ed8);
+  outline-offset: -2px;
+}
+.level-chevron {
+  margin-left: auto;
+  color: var(--slate-500);
+}
+.level-empty {
+  padding: 0 20px 12px;
+}
+.table td .wrap.small {
+  max-width: 220px;
+}
+.table td .wrap:has(strong) {
+  min-width: 200px;
+}

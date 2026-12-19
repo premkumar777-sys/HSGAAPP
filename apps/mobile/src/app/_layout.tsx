@@ -83,10 +83,10 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen
-          name="badge-assessment"
+          name="member-training"
           options={{
             presentation: 'card',
-            headerTitle: 'Proficiency Badge Testing',
+            headerTitle: 'Training',
           }}
         />
         <Stack.Screen

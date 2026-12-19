@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 
 import { useAuth } from '@/auth/AuthContext';
+import { DataTable as Table, ErrorAlert } from '@/components/DataTable';
 import { Button, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
 import { attendanceService } from '@/services/attendanceService';
@@ -54,58 +55,6 @@ function GeofenceBadge({ result, distance }: { result: GeofenceResult; distance:
     default:
       return <StatusBadge label="Not checked" tone="neutral" />;
   }
-}
-
-function ErrorAlert({ message }: { message: string }) {
-  return message ? (
-    <div className="alert alert-danger" role="alert">
-      {message}
-    </div>
-  ) : null;
-}
-
-function Table<T extends { id: string }>({
-  rows,
-  columns,
-  rowHref,
-}: {
-  rows: T[];
-  columns: { header: string; cell: (row: T) => ReactNode; numeric?: boolean }[];
-  rowHref?: (row: T) => string | undefined;
-}) {
-  const navigate = useNavigate();
-  return (
-    <div className="table-wrap">
-      <table className="table">
-        <thead>
-          <tr>
-            {columns.map((c) => (
-              <th key={c.header} className={c.numeric ? 'num' : undefined}>
-                {c.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const href = rowHref?.(row);
-            return (
-              <tr
-                key={row.id}
-                className={href ? 'row-link' : undefined}
-                onClick={href ? () => navigate(href) : undefined}>
-                {columns.map((c) => (
-                  <td key={c.header} className={c.numeric ? 'num' : undefined}>
-                    {c.cell(row)}
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 /** Loads rows for a date range; keeps showing the old rows while reloading. */

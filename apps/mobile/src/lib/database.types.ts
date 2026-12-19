@@ -135,6 +135,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"badges": {
+                  Row: {
+                    "active": boolean,"code": string,"created_at": string,"description": string | null,"id": string,"name": string,"organisation_id": string,"requires_approval": boolean,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"code": string,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"organisation_id": string,"requires_approval"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"code"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"organisation_id"?: string,"requires_approval"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "badges_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"districts": {
                   Row: {
                     "code": string,"created_at": string,"id": string,"name": string,"organisation_id": string,"updated_at": string
@@ -155,6 +175,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"member_badges": {
+                  Row: {
+                    "assessed_on": string,"badge_id": string,"badge_number": string | null,"decision_note": string | null,"evidence_note": string | null,"examiner_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"issued_by_name": string | null,"issued_on": string | null,"member_id": string,"result": string,"status": string,"submitted_at": string | null,"submitted_by": string | null,"submitted_by_name": string | null,"updated_at": string,"updated_by": string | null,"verified_at": string | null,"verified_by": string | null,"verified_by_name": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assessed_on": string,"badge_id": string,"badge_number"?: string | null,"decision_note"?: string | null,"evidence_note"?: string | null,"examiner_name": string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"issued_by_name"?: string | null,"issued_on"?: string | null,"member_id": string,"result": string,"status": string,"submitted_at"?: string | null,"submitted_by"?: string | null,"submitted_by_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_by_name"?: string | null
+                  }
+                  Update: {
+                    "assessed_on"?: string,"badge_id"?: string,"badge_number"?: string | null,"decision_note"?: string | null,"evidence_note"?: string | null,"examiner_name"?: string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"issued_by_name"?: string | null,"issued_on"?: string | null,"member_id"?: string,"result"?: string,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"submitted_by_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_by_name"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_badges_badge_id_fkey"
+      columns: ["badge_id"]
+isOneToOne: false
+      referencedRelation: "badges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_badges_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"member_contacts": {
                   Row: {
                     "address": string | null,"emergency_contact_name": string | null,"emergency_contact_phone": string | null,"guardian_name": string | null,"guardian_phone": string | null,"guardian_relationship": string | null,"member_id": string,"updated_at": string,"updated_by": string | null
@@ -172,6 +218,32 @@ isOneToOne: false
       columns: ["member_id"]
 isOneToOne: true
       referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"member_requirement_progress": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"approved_by_name": string | null,"assessor_name": string | null,"completed_on": string | null,"decision_note": string | null,"id": string,"member_id": string,"notes": string | null,"requirement_id": string,"score": number | null,"status": string,"submitted_at": string | null,"submitted_by": string | null,"submitted_by_name": string | null,"updated_at": string,"updated_by": string | null,"verified_at": string | null,"verified_by": string | null,"verified_by_name": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"approved_by_name"?: string | null,"assessor_name"?: string | null,"completed_on"?: string | null,"decision_note"?: string | null,"id"?: string,"member_id": string,"notes"?: string | null,"requirement_id": string,"score"?: number | null,"status": string,"submitted_at"?: string | null,"submitted_by"?: string | null,"submitted_by_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_by_name"?: string | null
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"approved_by_name"?: string | null,"assessor_name"?: string | null,"completed_on"?: string | null,"decision_note"?: string | null,"id"?: string,"member_id"?: string,"notes"?: string | null,"requirement_id"?: string,"score"?: number | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"submitted_by_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_by_name"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_requirement_progress_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_requirement_progress_requirement_id_fkey"
+      columns: ["requirement_id"]
+isOneToOne: false
+      referencedRelation: "training_requirements"
       referencedColumns: ["id"]
     }
                   ]
@@ -317,6 +389,52 @@ isOneToOne: false
       referencedColumns: ["organisation_id","id"]
     }
                   ]
+                },"training_levels": {
+                  Row: {
+                    "active": boolean,"code": string,"created_at": string,"description": string | null,"duration_months": number | null,"id": string,"name": string,"organisation_id": string,"sequence": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"code": string,"created_at"?: string,"description"?: string | null,"duration_months"?: number | null,"id"?: string,"name": string,"organisation_id": string,"sequence": number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"code"?: string,"created_at"?: string,"description"?: string | null,"duration_months"?: number | null,"id"?: string,"name"?: string,"organisation_id"?: string,"sequence"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "training_levels_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"training_requirements": {
+                  Row: {
+                    "active": boolean,"category": string,"created_at": string,"description": string | null,"id": string,"level_id": string,"mandatory": boolean,"organisation_id": string,"requires_approval": boolean,"sequence": number,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"category": string,"created_at"?: string,"description"?: string | null,"id"?: string,"level_id": string,"mandatory"?: boolean,"organisation_id": string,"requires_approval"?: boolean,"sequence"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"category"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"level_id"?: string,"mandatory"?: boolean,"organisation_id"?: string,"requires_approval"?: boolean,"sequence"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "training_requirements_level_id_fkey"
+      columns: ["level_id"]
+isOneToOne: false
+      referencedRelation: "training_levels"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "training_requirements_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"units": {
                   Row: {
                     "code": string,"created_at": string,"created_by": string | null,"district_id": string,"id": string,"name": string,"organisation_id": string,"school_id": string,"updated_at": string,"updated_by": string | null,"wing": string | null
@@ -432,6 +550,12 @@ isOneToOne: false
 "create_unit":
 { Args: { "p_code": string,"p_name": string,"p_school_id": string,"p_wing": string }; Returns: string
                            },
+"decide_badge":
+{ Args: { "p_decision": string,"p_member_badge_id": string,"p_note"?: string }; Returns: string
+                           },
+"decide_training_progress":
+{ Args: { "p_decision": string,"p_note"?: string,"p_progress_id": string }; Returns: string
+                           },
 "get_member_contacts":
 { Args: { "p_member_id": string }; Returns: Json
                            },
@@ -456,11 +580,31 @@ isOneToOne: false
               "district_name": string,"full_name": string,"joined_on": string,"member_code": string,"school_name": string,"status": string,"unit_name": string,"unit_wing": string,"valid_until": string
             }[]
                            },
+"record_badge_assessment":
+{ Args: { "p_badge_id": string,"p_details": Json,"p_member_id": string }; Returns: string
+                           },
+"record_training_progress":
+{ Args: { "p_details": Json,"p_member_id": string,"p_requirement_id": string }; Returns: string
+                           },
 "revoke_role":
 { Args: { "p_assignment_id": string }; Returns: undefined
                            },
+"save_badge":
+{ Args: { "p_details": Json,"p_id": string,"p_organisation_id": string }; Returns: string
+                           },
+"save_training_level":
+{ Args: { "p_details": Json,"p_id": string,"p_organisation_id": string }; Returns: string
+                           },
+"save_training_requirement":
+{ Args: { "p_details": Json,"p_id": string,"p_level_id": string }; Returns: string
+                           },
 "submit_attendance":
 { Args: { "p_location": Json,"p_records": Json,"p_session_date": string,"p_title": string,"p_unit_id": string }; Returns: Json
+                           },
+"training_queue":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "assessor_name": string,"category": string,"done_on": string,"full_name": string,"id": string,"item_name": string,"kind": string,"level_name": string,"member_code": string,"member_id": string,"notes": string,"requires_approval": boolean,"score": number,"step": string,"submitted_at": string,"submitted_by_name": string,"unit_id": string,"verified_by_name": string
+            }[]
                            },
 "update_attendance_settings":
 { Args: { "p_default_radius_m": number,"p_geofence_mode": string,"p_late_submission_days": number,"p_organisation_id": string }; Returns: undefined
