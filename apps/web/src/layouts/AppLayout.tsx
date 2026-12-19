@@ -1,0 +1,124 @@
+import { NavLink, Outlet, useNavigate } from 'react-router';
+
+import emblem from '@/assets/hsga-emblem.png';
+import { useAuth } from '@/auth/AuthContext';
+import { Button } from '@/components/ui';
+import type { PermissionCode } from '@/services/types';
+
+interface NavItem {
+  to: string;
+  label: string;
+  /** Hidden unless the user holds this permission. Omit for always-visible. */
+  permission?: PermissionCode;
+  soon?: boolean;
+}
+
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+const NAV: NavSection[] = [
+  {
+    title: 'Overview',
+    items: [{ to: '/', label: 'Dashboard' }],
+  },
+  {
+    title: 'Organisation',
+    items: [
+      { to: '/districts', label: 'Districts', permission: 'districts.read' },
+      { to: '/schools', label: 'Schools', permission: 'schools.read' },
+      { to: '/units', label: 'Units', permission: 'units.read' },
+    ],
+  },
+  {
+    title: 'Operations',
+    items: [
+      { to: '/members', label: 'Members', soon: true },
+      { to: '/attendance', label: 'Attendance', soon: true },
+      { to: '/certificates', label: 'Certificates', soon: true },
+      { to: '/reports', label: 'Reports', soon: true },
+    ],
+  },
+  {
+    title: 'Restricted',
+    items: [
+      // Only Secretary, Treasurer and Super Admin hold this (PRD §15).
+      { to: '/finance', label: 'Finance', permission: 'finance.read', soon: true },
+      { to: '/audit', label: 'Audit log', permission: 'audit.read', soon: true },
+    ],
+  },
+];
+
+export function AppLayout() {
+  const { session, signOut, can } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/login', { replace: true });
+  };
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <img src={emblem} alt="" />
+          <div>
+            <strong>HSGA Telangana</strong>
+            <span>Admin Portal</span>
+          </div>
+        </div>
+
+        <nav className="nav" aria-label="Main">
+          {NAV.map((section) => {
+            const visible = section.items.filter((item) => !item.permission || can(item.permission));
+            if (visible.length === 0) return null;
+            return (
+              <div key={section.title}>
+                <div className="nav-section">{section.title}</div>
+                {visible.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+                    {item.label}
+                    {item.soon ? <span className="nav-soon">Soon</span> : null}
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-footer">Hindustan Scouts &amp; Guides Association</div>
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+          <div className="topbar-env">
+            {session?.isMockSession ? (
+              <span className="badge badge-warning">Prototype · sample data</span>
+            ) : null}
+          </div>
+          <div className="topbar-user">
+            <div>
+              <strong>{session?.user.displayName}</strong>
+              <span>
+                {session?.user.roleName} · {session?.user.scopeLabel}
+              </span>
+            </div>
+            <Button variant="outline" onClick={handleSignOut}>
+              Sign out
+            </Button>
+          </div>
+        </header>
+
+        <main className="content">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

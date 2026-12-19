@@ -7,6 +7,10 @@
     "mobile:start": "npm --prefix apps/mobile start",
     "mobile:android": "npm --prefix apps/mobile run android",
     "mobile:typecheck": "npm --prefix apps/mobile run typecheck",
-    "mobile:lint": "npm --prefix apps/mobile run lint"
+    "mobile:lint": "npm --prefix apps/mobile run lint",
+    "web:dev": "npm --prefix apps/web run dev",
+    "web:build": "npm --prefix apps/web run build",
+    "web:typecheck": "npm --prefix apps/web run typecheck",
+    "web:lint": "npm --prefix apps/web run lint"
   }
 }

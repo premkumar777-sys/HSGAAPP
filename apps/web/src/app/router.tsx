@@ -1,0 +1,33 @@
+import { createBrowserRouter } from 'react-router';
+
+import { RequireAuth, RequirePermission } from '@/auth/guards';
+import { AppLayout } from '@/layouts/AppLayout';
+import { DashboardPage } from '@/pages/DashboardPage';
+import { LoginPage } from '@/pages/LoginPage';
+import { DistrictsPage, SchoolsPage, UnitsPage } from '@/pages/OrganisationPages';
+import { ComingSoonPage, NotFoundPage } from '@/pages/StatusPages';
+
+export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <DashboardPage /> },
+          { element: <RequirePermission permission="districts.read" />, children: [{ path: 'districts', element: <DistrictsPage /> }] },
+          { element: <RequirePermission permission="schools.read" />, children: [{ path: 'schools', element: <SchoolsPage /> }] },
+          { element: <RequirePermission permission="units.read" />, children: [{ path: 'units', element: <UnitsPage /> }] },
+          { path: 'members', element: <ComingSoonPage title="Members" phase="Phase 2" /> },
+          { path: 'attendance', element: <ComingSoonPage title="Attendance" phase="Phase 3" /> },
+          { path: 'certificates', element: <ComingSoonPage title="Certificates" phase="Phase 4" /> },
+          { path: 'reports', element: <ComingSoonPage title="Reports" phase="Phase 8" /> },
+          { element: <RequirePermission permission="finance.read" />, children: [{ path: 'finance', element: <ComingSoonPage title="Finance" phase="Phase 5" /> }] },
+          { element: <RequirePermission permission="audit.read" />, children: [{ path: 'audit', element: <ComingSoonPage title="Audit log" phase="Phase 1" /> }] },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+]);

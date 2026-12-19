@@ -15,7 +15,7 @@ Mobile-specific Expo guidance lives in `apps/mobile/AGENTS.md`; read both.
 | Layer | Choice |
 |---|---|
 | Mobile | `apps/mobile`: Expo + React Native + TypeScript, expo-router. **Android only**, APK distributed directly (no Play Store, no iOS). |
-| Admin web | `apps/web` (planned): React + Vite + TypeScript. |
+| Admin web | `apps/web`: React + Vite + TypeScript, React Router. Dev server on port 5180. |
 | Shared | `packages/` (planned): database types generated from Supabase, shared validation. |
 | Backend | `supabase/` (planned): Supabase Postgres + RLS + Auth + database functions (RPC) + Edge Functions + private Storage. No separate API server. |
 | Auth | Email + password, and Member ID + password (mapped to an internal email). TOTP for privileged users. **No phone OTP.** |
@@ -64,6 +64,7 @@ The code is identical on Supabase free and paid plans; the plan choice only affe
 2. Before saying a task is done, run from the repo root:
    - `npm run mobile:typecheck`
    - `npm run mobile:lint`
+   - (when `apps/web` changed) `npm run web:typecheck` and `npm run web:lint`
    - (when `supabase/` exists) `supabase test db`
 3. List every file you changed and anything you could not verify.
 4. **Never invent requirements.** If something is unclear, write it down as a question.
