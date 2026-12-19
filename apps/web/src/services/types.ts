@@ -595,3 +595,67 @@ export interface AuditFilterOptions {
   actors: { id: string; name: string }[];
   modules: string[];
 }
+
+// ---------------------------------------------------------------------------
+// Reports
+// ---------------------------------------------------------------------------
+
+export type ReportGroup = 'district' | 'school' | 'unit';
+
+export interface SummaryRow {
+  id: string;
+  name: string;
+  districtName: string | null;
+  schoolName: string | null;
+  schoolsApproved: number | null;
+  schoolsPending: number | null;
+  units: number;
+  membersActive: number;
+  scouts: number;
+  guides: number;
+  membersWithLevel: number;
+  badgesIssued: number;
+  certificatesIssued: number;
+  rollsTaken: number;
+  attendancePercentage: number | null;
+}
+
+export interface MemberRegisterRow {
+  id: string;
+  memberCode: string;
+  fullName: string;
+  gender: string;
+  className: string | null;
+  section: string | null;
+  status: 'active' | 'inactive';
+  joinedOn: string;
+  validUntil: string | null;
+  districtName: string;
+  schoolName: string;
+  unitName: string;
+  wing: string | null;
+  levelsCompleted: number;
+  highestLevel: string | null;
+  badgesIssued: number;
+  certificatesIssued: number;
+  present: number;
+  absent: number;
+  onLeave: number;
+  attendancePercentage: number | null;
+}
+
+export interface BadgeRegisterRow {
+  id: string;
+  memberId: string;
+  memberCode: string;
+  fullName: string;
+  unitName: string;
+  schoolName: string;
+  districtName: string;
+  badgeName: string;
+  badgeNumber: string;
+  issuedOn: string | null;
+  examinerName: string | null;
+}
+
+export type ReportName = 'summary' | 'members' | 'attendance_members' | 'attendance_sessions' | 'badges' | 'certificates';

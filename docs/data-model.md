@@ -441,3 +441,37 @@ Audit log page on the web portal is where they are read.
 
 Open question for HSGA: should State Officials also read the audit log (for
 their own area), or only the Super Admin?
+
+## Reports
+
+PRD §21 (basic reports) and §36. The Reports page on the web portal has a
+summary and four registers, each with CSV export.
+
+- The report functions run with the caller's own access (row-level
+  security), so everyone sees only their area: the Super Admin and State
+  Officials the state, a District Official their district, a School
+  Coordinator their school, a unit leader their unit.
+- **Summary** (`report_summary`): per district, school or unit (the page picks
+  the most useful level for the person): schools, units, active members
+  (Scouts / Guides), members with at least one level complete, badges and
+  certificates issued, rolls taken and attendance %.
+- **Member register** (`report_member_register`): each member's placement,
+  class, status, levels completed and highest level, badges and certificates
+  issued, and attendance.
+- **Attendance**: the rolls taken, and attendance per member.
+- **Badges** (`report_badge_register`) and **Certificates**: the registers.
+- Attendance figures use the chosen dates (Indian Standard Time days);
+  attendance % is present out of present plus absent (leave is not
+  counted). Everything else is as of today.
+- Exports never include date of birth, guardian or emergency contacts. Each
+  export is recorded in the audit log first (`log_report_export`:
+  `report.exported` with the report, filters and number of rows); if that
+  fails, nothing is downloaded.
+- Not yet: PDF and Excel formats (CSV opens in Excel), and finance,
+  inventory, camps and project reports, which come with those modules.
+
+Open questions for HSGA:
+
+1. Which reports do state and district offices send regularly, and in what
+   layout (so the exports can match)?
+2. Is the academic year (June to April) the usual reporting period?
