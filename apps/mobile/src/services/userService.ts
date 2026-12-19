@@ -3,6 +3,7 @@ import {
   NotificationItem,
   OtpRequestPayload,
   OtpVerifyPayload,
+  PasswordSignInPayload,
   UserProfile,
   UserRole,
 } from './types';
@@ -12,6 +13,9 @@ export interface IUserService {
   getCurrentUser(): Promise<UserProfile>;
   getNotifications(): Promise<NotificationItem[]>;
   getUnreadNotificationsCount(): Promise<number>;
+  signInWithPassword(payload: PasswordSignInPayload): Promise<AuthSession>;
+  // TODO(auth): phone-OTP login is out of scope (needs paid SMS). The login
+  // screen no longer calls these; remove them when real Supabase auth lands.
   requestOtp(payload: OtpRequestPayload): Promise<{ success: boolean; message: string }>;
   verifyOtp(payload: OtpVerifyPayload): Promise<AuthSession>;
   switchRole(role: UserRole): Promise<UserProfile>;
@@ -55,6 +59,24 @@ class MockUserService implements IUserService {
     return notificationService.getUnreadCount();
   }
 
+  async signInWithPassword(payload: PasswordSignInPayload): Promise<AuthSession> {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+
+    // Mock only: accepts any non-empty credentials. Real checks happen in
+    // Supabase Auth once it is wired in. No password is hardcoded here.
+    if (!payload.identifier.trim() || !payload.password) {
+      throw new Error('Please enter your credentials.');
+    }
+
+    return {
+      user: { ...this.user },
+      token: `mock_jwt_token_${Date.now()}`,
+      expiresAt: new Date(Date.now() + 86400000).toISOString(),
+      isMockSession: true,
+    };
+  }
+
+  // TODO(auth): remove with phone-OTP login (see interface note).
   async requestOtp(payload: OtpRequestPayload): Promise<{ success: boolean; message: string }> {
     await new Promise((resolve) => setTimeout(resolve, 600));
     return Promise.resolve({
