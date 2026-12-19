@@ -11,21 +11,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Award,
   CreditCard,
-  FileBadge,
-  FileCheck,
   FileQuestion,
   FilterX,
   Info,
-  QrCode,
-  RefreshCw,
-  Shield,
   ShieldCheck,
-  Users,
 } from 'lucide-react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Card, EmptyState, ErrorState, LoadingIndicator, StatusBadge } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingIndicator } from '@/components/ui';
 import {
   CategoryFilterOption,
   CertificateCard,
@@ -39,6 +33,7 @@ import {
   DigitalIdentityCard,
 } from '@/services/types';
 import { certificateService } from '@/services/certificateService';
+import { userService } from '@/services/userService';
 
 type ActiveModuleTab = 'id_card' | 'wallet';
 
@@ -55,8 +50,10 @@ export default function CertificatesScreen() {
   );
 
   // Identity state
-  const [selectedMemberId, setSelectedMemberId] = useState<string>(
-    typeof params.memberId === 'string' ? params.memberId : 'HSGA-TG-SM-2024-089'
+  // The member whose ID card is shown: the route's memberId, otherwise the
+  // signed-in user (resolved below). Never a hardcoded ID.
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(
+    typeof params.memberId === 'string' ? params.memberId : null
   );
   const [idCard, setIdCard] = useState<DigitalIdentityCard | null>(null);
   const [availableIdentities, setAvailableIdentities] = useState<
@@ -123,8 +120,29 @@ export default function CertificatesScreen() {
     };
   }, []);
 
+  // Default to the signed-in user's own card when no member was requested.
+  useEffect(() => {
+    if (selectedMemberId) return;
+    let active = true;
+    userService
+      .getCurrentUser()
+      .then((user) => {
+        if (active) setSelectedMemberId((prev) => prev ?? user.memberId);
+      })
+      .catch(() => {
+        if (active) {
+          setIdError('Unable to load digital identity card. Please retry.');
+          setLoadingId(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedMemberId]);
+
   // Digital ID card for the selected member
   useEffect(() => {
+    if (!selectedMemberId) return;
     let active = true;
     certificateService
       .getDigitalIdCard(selectedMemberId)

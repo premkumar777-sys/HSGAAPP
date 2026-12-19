@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,14 +7,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   Award,
   FileQuestion,
   ShieldAlert,
 } from 'lucide-react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import {
   Button,
   Card,

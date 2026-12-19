@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,16 +9,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Bell,
-  CheckCheck,
   FilterX,
   Info,
   Megaphone,
-  RefreshCw,
-  ShieldCheck,
 } from 'lucide-react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 
-import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Card, EmptyState, ErrorState, LoadingIndicator, StatusBadge } from '@/components/ui';
 import {
   NotificationDetailModal,

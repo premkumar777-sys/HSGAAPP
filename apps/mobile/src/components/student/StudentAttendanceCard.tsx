@@ -4,7 +4,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Calendar, CheckCircle2, Clock, TrendingUp } from 'lucide-react-native';
+import { CheckCircle2, Clock, TrendingUp } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Card, CardBody, StatusBadge } from '@/components/ui';

@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
 import {
   Alert,
-  Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import {
   CheckCircle2,
-  ExternalLink,
   Lock,
   QrCode,
   Shield,
@@ -16,7 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react-native';
 
-import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Button, StatusBadge } from '@/components/ui';
 import { VerificationStatus } from '@/services/types';
 

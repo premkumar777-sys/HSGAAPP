@@ -19,7 +19,7 @@ import {
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, LoadingIndicator, StatusBadge, TextInput } from '@/components/ui';
+import { Button, LoadingIndicator, TextInput } from '@/components/ui';
 import {
   CampEventDetail,
   CampMusterItem,

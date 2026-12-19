@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BackHandler,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,12 +9,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Award,
-  FilterX,
-  RefreshCw,
-  Shield,
   ShieldAlert,
 } from 'lucide-react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Card, EmptyState, ErrorState, LoadingIndicator } from '@/components/ui';
@@ -34,7 +30,6 @@ import {
 import { assessmentService } from '@/services/assessmentService';
 
 export default function BadgeAssessmentScreen() {
-  const router = useRouter();
   const params = useLocalSearchParams<{ assessmentId?: string }>();
 
   // Selected assessment state (can be initialized from route query param)

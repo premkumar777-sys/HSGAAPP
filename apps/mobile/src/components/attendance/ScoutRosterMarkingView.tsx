@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { CheckCheck, CheckCircle2, ChevronRight, Shield, UserX, Users } from 'lucide-react-native';
+import { CheckCheck, ChevronRight } from 'lucide-react-native';
 
-import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, Card, CardBody, CardFooter, StatusBadge } from '@/components/ui';
+import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
+import { Button, Card, CardBody } from '@/components/ui';
 import { ScoutAttendanceItem, ScoutAttendanceStatus } from '@/services/types';
 
 interface ScoutRosterMarkingViewProps {

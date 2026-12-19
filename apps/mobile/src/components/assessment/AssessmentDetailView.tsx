@@ -10,12 +10,8 @@ import {
   ArrowLeft,
   Award,
   CheckCircle2,
-  FileQuestion,
   HelpCircle,
-  School,
   Shield,
-  User,
-  Users,
   XCircle,
 } from 'lucide-react-native';
 

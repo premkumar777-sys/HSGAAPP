@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Info, RotateCcw } from 'lucide-react-native';
+import { Info } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Header, LoadingIndicator } from '@/components/ui';

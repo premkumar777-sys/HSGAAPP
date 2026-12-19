@@ -8,15 +8,12 @@ import {
 import {
   ArrowRight,
   CreditCard,
-  FileCheck2,
   Shield,
-  ShieldCheck,
-  User,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, Card, CardBody, StatusBadge } from '@/components/ui';
+import { Card, CardBody, StatusBadge } from '@/components/ui';
 import { UserProfile } from '@/services/types';
 
 interface ProfileHeaderCardProps {

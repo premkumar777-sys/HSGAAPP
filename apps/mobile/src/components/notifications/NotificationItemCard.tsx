@@ -10,22 +10,17 @@ import {
   AlertTriangle,
   ArrowRight,
   Award,
-  Bell,
-  Check,
   CheckCheck,
-  ChevronRight,
   Clock,
   FileBadge,
-  FileCheck2,
   FileText,
   Megaphone,
-  ShieldAlert,
   Tent,
   UserCheck,
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Card, CardBody, StatusBadge } from '@/components/ui';
+import { Card, CardBody } from '@/components/ui';
 import { NotificationCategory, NotificationItem, NotificationPriority } from '@/services/types';
 
 interface NotificationItemCardProps {

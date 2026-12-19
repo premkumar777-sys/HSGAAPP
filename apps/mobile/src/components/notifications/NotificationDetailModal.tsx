@@ -19,8 +19,6 @@ import {
   CheckCircle2,
   Clock,
   Download,
-  ExternalLink,
-  FileText,
   Megaphone,
   Paperclip,
   Share2,
@@ -30,8 +28,8 @@ import {
 import { useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, Card, CardBody, StatusBadge } from '@/components/ui';
-import { NotificationItem, NotificationPriority } from '@/services/types';
+import { Button } from '@/components/ui';
+import { NotificationItem } from '@/services/types';
 
 interface NotificationDetailModalProps {
   visible: boolean;
