@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Pressable,
@@ -66,6 +66,13 @@ export default function CertificatesScreen() {
   const [idError, setIdError] = useState<string | null>(null);
   const [isIdentityModalOpen, setIsIdentityModalOpen] = useState(false);
 
+  // Switch member and show the loading state for their ID card.
+  const selectMember = (memberId: string) => {
+    setSelectedMemberId(memberId);
+    setLoadingId(true);
+    setIdError(null);
+  };
+
   // Certificate Wallet state
   const [certificates, setCertificates] = useState<CertificateItem[]>([]);
   const [loadingCerts, setLoadingCerts] = useState(true);
@@ -75,80 +82,113 @@ export default function CertificatesScreen() {
   const [selectedCert, setSelectedCert] = useState<CertificateItem | null>(null);
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
 
-  // Load available identities for member switcher
-  const loadIdentities = useCallback(async () => {
-    try {
-      const ids = await certificateService.getAvailableIdentities();
-      setAvailableIdentities(ids);
-    } catch {
-      // Handled silently
-    }
-  }, []);
-
-  // Load Digital ID Card for selected member
-  const loadDigitalId = useCallback(async (memberId: string) => {
-    setLoadingId(true);
-    setIdError(null);
-    try {
-      const data = await certificateService.getDigitalIdCard(memberId);
-      setIdCard(data);
-    } catch {
-      setIdError('Unable to load digital identity card. Please retry.');
-    } finally {
-      setLoadingId(false);
-    }
-  }, []);
-
-  // Load certificates list
-  const loadCertificates = useCallback(async () => {
-    setLoadingCerts(true);
-    setCertsError(null);
-    try {
-      const data = await certificateService.getCertificates({
-        category: categoryFilter,
-        searchQuery: searchQuery.trim(),
-      });
-      setCertificates(data);
-
-      // If deep-linked certId is present, auto-open it
-      if (params.certId && !selectedCert) {
-        const found = data.find((c) => c.id === params.certId);
-        if (found) {
-          setSelectedCert(found);
-          setIsCertModalOpen(true);
-        }
-      }
-    } catch {
-      setCertsError('Unable to load certificate records. Please retry.');
-    } finally {
-      setLoadingCerts(false);
-    }
-  }, [categoryFilter, searchQuery, params.certId, selectedCert]);
-
-  // Initial load
-  useEffect(() => {
-    loadIdentities();
-  }, [loadIdentities]);
-
-  useEffect(() => {
-    loadDigitalId(selectedMemberId);
-  }, [selectedMemberId, loadDigitalId]);
-
-  useEffect(() => {
-    loadCertificates();
-  }, [loadCertificates]);
-
-  // Sync route parameters (tab, memberId, certId)
-  useEffect(() => {
-    if (params.tab === 'wallet' || params.certId) {
+  // Sync route parameters (tab, memberId, certId) when they change. Adjusted
+  // during render instead of in an effect.
+  const routeTab = params.tab;
+  const routeCertId = typeof params.certId === 'string' ? params.certId : null;
+  const routeMemberId = typeof params.memberId === 'string' ? params.memberId : null;
+  const routeKey = `${routeTab ?? ''}|${routeCertId ?? ''}|${routeMemberId ?? ''}`;
+  const [prevRouteKey, setPrevRouteKey] = useState(routeKey);
+  if (routeKey !== prevRouteKey) {
+    setPrevRouteKey(routeKey);
+    if (routeTab === 'wallet' || routeCertId) {
       setActiveTab('wallet');
-    } else if (params.tab === 'id_card') {
+    } else if (routeTab === 'id_card') {
       setActiveTab('id_card');
     }
-    if (params.memberId && typeof params.memberId === 'string') {
-      setSelectedMemberId(params.memberId);
+    if (routeMemberId && routeMemberId !== selectedMemberId) {
+      selectMember(routeMemberId);
     }
-  }, [params.tab, params.certId, params.memberId]);
+  }
+
+  // Data loading below sets state only in promise callbacks and ignores
+  // results from a stale run. Retry handlers bump the reload keys.
+  const [idReloadKey, setIdReloadKey] = useState(0);
+  const [certsReloadKey, setCertsReloadKey] = useState(0);
+  const handledCertDeepLinkRef = useRef<string | null>(null);
+
+  // Available identities for member switcher
+  useEffect(() => {
+    let active = true;
+    certificateService
+      .getAvailableIdentities()
+      .then((ids) => {
+        if (active) setAvailableIdentities(ids);
+      })
+      .catch(() => {
+        // Handled silently
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Digital ID card for the selected member
+  useEffect(() => {
+    let active = true;
+    certificateService
+      .getDigitalIdCard(selectedMemberId)
+      .then((data) => {
+        if (!active) return;
+        setIdCard(data);
+        setIdError(null);
+      })
+      .catch(() => {
+        if (active) setIdError('Unable to load digital identity card. Please retry.');
+      })
+      .finally(() => {
+        if (active) setLoadingId(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedMemberId, idReloadKey]);
+
+  // Certificate list (current list stays visible while filters refetch)
+  useEffect(() => {
+    let active = true;
+    certificateService
+      .getCertificates({
+        category: categoryFilter,
+        searchQuery: searchQuery.trim(),
+      })
+      .then((data) => {
+        if (!active) return;
+        setCertificates(data);
+        setCertsError(null);
+
+        // Deep link: auto-open the certId param once per distinct id.
+        if (routeCertId && handledCertDeepLinkRef.current !== routeCertId) {
+          const found = data.find((c) => c.id === routeCertId);
+          if (found) {
+            handledCertDeepLinkRef.current = routeCertId;
+            setSelectedCert(found);
+            setIsCertModalOpen(true);
+          }
+        }
+      })
+      .catch(() => {
+        if (active) setCertsError('Unable to load certificate records. Please retry.');
+      })
+      .finally(() => {
+        if (active) setLoadingCerts(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [categoryFilter, searchQuery, routeCertId, certsReloadKey]);
+
+  const loadDigitalId = () => {
+    setLoadingId(true);
+    setIdError(null);
+    setIdReloadKey((k) => k + 1);
+  };
+
+  const loadCertificates = () => {
+    setLoadingCerts(true);
+    setCertsError(null);
+    setCertsReloadKey((k) => k + 1);
+  };
 
   // Handle Android hardware back navigation
   useEffect(() => {
@@ -277,7 +317,7 @@ export default function CertificatesScreen() {
               <ErrorState
                 title="Identity Unavailable"
                 message={idError}
-                onRetry={() => loadDigitalId(selectedMemberId)}
+                onRetry={loadDigitalId}
               />
             ) : idCard ? (
               <DigitalIdCardView
@@ -368,7 +408,7 @@ export default function CertificatesScreen() {
         visible={isIdentityModalOpen}
         options={availableIdentities}
         selectedMemberId={selectedMemberId}
-        onSelect={(memId) => setSelectedMemberId(memId)}
+        onSelect={(memId) => selectMember(memId)}
         onClose={() => setIsIdentityModalOpen(false)}
       />
     </SafeAreaView>

@@ -54,10 +54,32 @@ export const OfflineDraftsModal: React.FC<OfflineDraftsModalProps> = ({
       });
   };
 
+  // Show the loading state each time the modal opens (adjusted during render).
+  const [prevVisible, setPrevVisible] = useState(false);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (visible) setLoading(true);
+  }
+
+  // Fetch drafts while open; stale responses are ignored. Sync/discard
+  // handlers call loadDrafts() directly.
   useEffect(() => {
-    if (visible) {
-      loadDrafts();
-    }
+    if (!visible) return;
+    let active = true;
+    eventService
+      .getOfflineDrafts()
+      .then((data) => {
+        if (active) setDrafts(data);
+      })
+      .catch(() => {
+        // Keep the current list
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [visible]);
 
   const handleSyncDraft = async (draftId: string) => {
@@ -141,7 +163,7 @@ export const OfflineDraftsModal: React.FC<OfflineDraftsModalProps> = ({
                 <WifiOff size={36} color={Palette.slate300} style={styles.emptyIcon} />
                 <Text style={styles.emptyTitle}>No Pending Registration Drafts</Text>
                 <Text style={styles.emptyDesc}>
-                  You have no pending offline drafts. Use "Save Offline Draft" during contingent registration when operating in remote campsites without data connection.
+                  You have no pending offline drafts. Use “Save Offline Draft” during contingent registration when operating in remote campsites without data connection.
                 </Text>
               </View>
             ) : (

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   ScrollView,
@@ -33,22 +33,33 @@ export default function ProfileScreen() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Load profile
-  const loadProfile = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await userService.getCurrentUser();
-      setUser(data);
-    } catch {
-      setError('Unable to load leader profile. Please retry.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // Bumped by retry to refetch. State is set only in promise callbacks, and
+  // results from a stale run are ignored.
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
+    let active = true;
+    userService
+      .getCurrentUser()
+      .then((data) => {
+        if (active) setUser(data);
+      })
+      .catch(() => {
+        if (active) setError('Unable to load leader profile. Please retry.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  const loadProfile = () => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((k) => k + 1);
+  };
 
   // Handle role switch
   const handleSwitchRole = async (newRole: UserRole) => {

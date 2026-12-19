@@ -71,22 +71,37 @@ export const ParticipantRegistrationModal: React.FC<ParticipantRegistrationModal
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [isSubmittingDraft, setIsSubmittingDraft] = useState(false);
 
+  // Show the loading state each time the modal opens or the event changes
+  // (adjusted during render instead of in an effect).
+  const openKey = visible ? event.id : null;
+  const [prevOpenKey, setPrevOpenKey] = useState<string | null>(null);
+  if (openKey !== prevOpenKey) {
+    setPrevOpenKey(openKey);
+    if (openKey) setLoadingEligibility(true);
+  }
+
+  // Fetch eligibility while open; stale responses are ignored.
   useEffect(() => {
-    if (visible) {
-      setLoadingEligibility(true);
-      eventService
-        .getEventEligibility(event.id)
-        .then((list) => {
-          setEligibilityList(list);
-          // By default, pre-select first 3 eligible students
-          const eligibleOnes = list.filter((item) => item.status === 'eligible').map((i) => i.studentId);
-          setSelectedIds(eligibleOnes.slice(0, 3));
-          setLoadingEligibility(false);
-        })
-        .catch(() => {
-          setLoadingEligibility(false);
-        });
-    }
+    if (!visible) return;
+    let active = true;
+    eventService
+      .getEventEligibility(event.id)
+      .then((list) => {
+        if (!active) return;
+        setEligibilityList(list);
+        // By default, pre-select first 3 eligible students
+        const eligibleOnes = list.filter((item) => item.status === 'eligible').map((i) => i.studentId);
+        setSelectedIds(eligibleOnes.slice(0, 3));
+      })
+      .catch(() => {
+        // Keep the current list
+      })
+      .finally(() => {
+        if (active) setLoadingEligibility(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [visible, event.id]);
 
   const resetForm = () => {

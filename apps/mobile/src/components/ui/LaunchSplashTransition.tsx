@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -36,9 +36,10 @@ export const LaunchSplashTransition: React.FC<LaunchSplashTransitionProps> = ({
     hasCompletedLaunchTransition
   );
 
-  const scaleAnim = useRef(new Animated.Value(0.94)).current;
-  const contentFadeAnim = useRef(new Animated.Value(0)).current;
-  const containerFadeAnim = useRef(new Animated.Value(1)).current;
+  // Created once per mount (lazy state initialiser), stable across renders.
+  const [scaleAnim] = useState(() => new Animated.Value(0.94));
+  const [contentFadeAnim] = useState(() => new Animated.Value(0));
+  const [containerFadeAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     if (hasCompletedLaunchTransition) {

@@ -496,6 +496,17 @@ export interface NotificationItem {
   isMock: boolean;
 }
 
+export type LoginMethod = 'email' | 'memberId';
+
+export interface PasswordSignInPayload {
+  method: LoginMethod;
+  /** Email address, or HSGA Member ID (mapped to an internal email server-side). */
+  identifier: string;
+  password: string;
+}
+
+// TODO(auth): phone-OTP login is out of scope (needs paid SMS). Remove these
+// OTP payload types once userService no longer exposes OTP methods.
 export interface OtpRequestPayload {
   mobileNumber: string;
   role: UserRole;

@@ -308,7 +308,7 @@ export const AssessmentDecisionModal: React.FC<AssessmentDecisionModalProps> = (
                     errorMessage={inputError}
                   />
                   <Text style={styles.helperText}>
-                    Constructive feedback will be communicated to the candidate's Scout Master.
+                    Constructive feedback will be communicated to the candidate’s Scout Master.
                   </Text>
                 </View>
               )}
