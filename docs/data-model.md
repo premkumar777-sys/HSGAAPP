@@ -55,14 +55,35 @@ query plans rather than pre-added for unimplemented modules.
 
 ## Permission and row-scope rules
 
-The initial roles are `organisation_admin`, `district_admin`,
-`school_coordinator`, `unit_leader` and `member`. They are catalog entries,
-not privileged accounts. The initial permission catalog contains only
-read permissions for the hierarchy. Every role is mapped to those read
-permissions except `member`, which receives none until a member-specific
-permission model is designed. The RLS check intersects permissions with the
-assignment scope. Changing a catalog mapping or assigning a role is a
-trusted administrative operation, never an authenticated-client write.
+Roles follow PRD v1.0 §6 (migration `20261219120000_prd_roles_and_permissions`).
+They are catalog entries, not privileged accounts. Each role has a
+`scope_level`, and a trigger on `user_assignments` rejects an assignment whose
+scope depth does not match it (SQLSTATE `23514`):
+
+| Role code | PRD role | Scope level | Permissions |
+|---|---|---|---|
+| `super_admin` | Super Admin | organisation | every permission |
+| `state_official` | State Officials | organisation | hierarchy read |
+| `secretary` | Secretary | organisation | hierarchy read, `finance.read` |
+| `treasurer` | Treasurer | organisation | hierarchy read, `finance.read` |
+| `district_official` | District Officials | district | hierarchy read |
+| `school_coordinator` | Principal / School Coordinator | school | hierarchy read |
+| `scout_master` | Scout Master | unit | hierarchy read |
+| `guide_captain` | Guide Captain | unit | hierarchy read |
+| `member` | Scouts / Guides | unit | none yet |
+
+"Hierarchy read" is `organisations.read`, `districts.read`, `schools.read` and
+`units.read`. `users.manage` and `audit.read` belong to Super Admin only.
+Finance write permissions are deliberately not defined until HSGA confirms fee
+rules and approval chains (PRD §15). The foundation codes were renamed in place
+(`organisation_admin` → `super_admin`, `district_admin` → `district_official`,
+`unit_leader` → `scout_master`), keeping their ids. A permission added later is
+not granted to Super Admin automatically; each new permission's role mapping is
+an explicit, reviewed migration.
+
+The RLS check intersects permissions with the assignment scope. Changing a
+catalog mapping or assigning a role is a trusted administrative operation,
+never an authenticated-client write.
 
 RLS calls `private.has_permission`, a `SECURITY DEFINER` SQL helper with a
 fixed `search_path`. It uses the authenticated subject (`auth.uid()`),

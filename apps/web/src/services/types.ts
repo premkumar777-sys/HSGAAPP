@@ -13,13 +13,14 @@ export type PermissionCode =
   | 'districts.read'
   | 'schools.read'
   | 'units.read'
-  // Planned; not yet in the database seed.
+  | 'users.manage'
+  | 'audit.read'
+  | 'finance.read'
+  // Planned; not yet in the database.
   | 'members.read'
   | 'attendance.read'
   | 'certificates.read'
-  | 'finance.read'
-  | 'reports.read'
-  | 'audit.read';
+  | 'reports.read';
 
 export interface AdminUser {
   id: string;
