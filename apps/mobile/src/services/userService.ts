@@ -169,8 +169,26 @@ class SupabaseUserService implements IUserService {
       stateBranch: organisationName,
       // Member ID accounts use an internal address: never show it.
       email: authUser.email && !isMemberLoginEmail(authUser.email) ? authUser.email : undefined,
-      membershipStatus: 'active',
     };
+
+    // Members: their own record (Member ID, validity, unit) via my_member_record.
+    if (user.role === 'member') {
+      const { data: records, error: memberError } = await supabase.rpc('my_member_record');
+      if (memberError) throw new AuthError('Unable to load your member record.');
+      const record = records?.[0];
+      if (record) {
+        user.memberId = record.member_code;
+        user.fullName = record.full_name;
+        user.unitName = record.unit_name;
+        user.schoolName = record.school_name;
+        user.districtName = record.district_name;
+        user.joinedDate = record.joined_on;
+        user.validUntil = record.valid_until ?? undefined;
+        user.membershipStatus = record.status === 'active' ? 'active' : 'inactive';
+      }
+    } else {
+      user.membershipStatus = 'active';
+    }
 
     this.session = {
       user,

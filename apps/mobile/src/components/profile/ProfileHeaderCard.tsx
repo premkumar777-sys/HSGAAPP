@@ -55,7 +55,13 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({ user }) =>
                 size="sm"
               />
               <StatusBadge
-                label={user.membershipStatus === 'active' ? 'Active Member' : 'Pending HQ'}
+                label={
+                  user.membershipStatus === 'active'
+                    ? 'Active Member'
+                    : user.membershipStatus === 'inactive'
+                      ? 'Inactive'
+                      : 'Pending HQ'
+                }
                 variant={user.membershipStatus === 'active' ? 'success' : 'warning'}
                 size="sm"
               />

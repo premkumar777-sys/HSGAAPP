@@ -165,3 +165,48 @@ Open questions for HSGA:
 4. PRD §9 also lists affiliation status, effective dates, unit strength and
    classes/sections. They are not modelled yet: unit strength will come
    from member records, and the rest needs HSGA's definitions.
+
+## Members
+
+Migration `20261219150000_members.sql` adds the member / student master
+(PRD §10).
+
+- **`members`**: one row per Scout/Guide, always in one unit. Fields:
+  permanent HSGA Member ID (`member_code`, issued at registration), name,
+  gender, date of birth, class, section, academic year, joined on, valid
+  until, status (`active` / `inactive`), consent (`guardian` under 18,
+  `self` at 18+, with who recorded it and when), and the linked app
+  sign-in (`user_id`).
+- **`member_contacts`**: parent/guardian, emergency contact and address.
+  Restricted (PRD §29): no client can select the table. Staff read it
+  through `get_member_contacts`, which writes a `member_contacts.viewed`
+  audit event every time. Edits are audited with the changed field names
+  only, never the values.
+- Registration (`create_member`) needs recorded consent, and guardian
+  name and phone for members under 18.
+- `update_member` edits, transfers (the caller must manage both units;
+  the member's app sign-in follows them) and deactivates.
+- App sign-in: the `create-member-login` Edge Function creates an Auth user
+  `<member id lowercase>@members.hsga-tg.invalid` with a temporary
+  password shown once, and calls `link_member_account` (service role only)
+  to link it, assign the `member` role at the unit and audit it.
+- Members read only their own record; `my_member_record()` adds their
+  unit, school and district names for the mobile profile.
+
+| Permission | Roles |
+| --- | --- |
+| `members.read` | Super Admin, State Official, District Official, School Coordinator, Scout Master, Guide Captain |
+| `members.manage` | Super Admin, District Official, School Coordinator, Scout Master, Guide Captain |
+| `members.contacts.read` | Same as `members.manage` |
+
+Open questions for HSGA:
+
+1. Member ID format. The placeholder is `HSGA-TG-M-000001`. Should the
+   number restart each year?
+2. How consent is evidenced: a confirmation by the leader (current), or a
+   signed form that must be uploaded?
+3. Which member fields are required, and does registration need approval
+   (PRD §27)?
+4. Membership validity and renewal rules (PRD §26).
+5. Should Secretary/Treasurer see member records (for fees)?
+6. Photograph: comes with the documents/uploads module.

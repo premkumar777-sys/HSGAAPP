@@ -20,6 +20,9 @@ export type PermissionCode =
   | 'schools.manage'
   | 'schools.approve'
   | 'units.manage'
+  | 'members.read'
+  | 'members.manage'
+  | 'members.contacts.read'
   // Planned; not yet in the database.
   | 'members.read'
   | 'attendance.read'
@@ -130,6 +133,8 @@ export interface DashboardSummary {
   schools: number;
   units: number;
   pendingSchools: number;
+  /** Members visible to the user (0 if they cannot read members). */
+  members: number;
 }
 
 export type RoleCode =
@@ -177,5 +182,60 @@ export interface CreateUserPayload {
 export interface CreateUserResult {
   userId: string;
   /** Shown to the administrator once; the user must change it at first sign-in. */
+  temporaryPassword: string;
+}
+
+// ---------------------------------------------------------------------------
+// Members (PRD §10)
+// ---------------------------------------------------------------------------
+
+export type Gender = 'male' | 'female' | 'other';
+export type MemberStatus = 'active' | 'inactive';
+
+/** Editable member fields. Empty string = not set. Dates are YYYY-MM-DD. */
+export interface MemberDetails {
+  full_name: string;
+  gender: Gender | '';
+  date_of_birth: string;
+  class_name: string;
+  section: string;
+  academic_year: string;
+  joined_on: string;
+  valid_until: string;
+}
+
+/** Restricted contact details (PRD §29); every read is audited. */
+export interface MemberContacts {
+  guardian_name: string;
+  guardian_relationship: string;
+  guardian_phone: string;
+  emergency_contact_name: string;
+  emergency_contact_phone: string;
+  address: string;
+}
+
+export interface MemberSummary {
+  id: string;
+  memberCode: string;
+  fullName: string;
+  gender: Gender;
+  unitId: string;
+  unitName: string;
+  schoolName: string;
+  status: MemberStatus;
+  hasLogin: boolean;
+}
+
+export interface MemberDetail extends MemberSummary {
+  details: MemberDetails;
+  schoolId: string;
+  districtName: string;
+  consentGivenBy: 'guardian' | 'self';
+  consentRecordedAt: string;
+  updatedAt: string;
+}
+
+export interface MemberLoginResult {
+  memberCode: string;
   temporaryPassword: string;
 }

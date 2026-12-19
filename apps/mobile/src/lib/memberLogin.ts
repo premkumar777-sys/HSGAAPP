@@ -2,8 +2,8 @@
  * Member ID sign-in (handoff decision): every account signs in to Supabase
  * Auth with an email. Members who have no email of their own sign in with
  * their HSGA Member ID, which maps to an internal address on a reserved,
- * never-deliverable domain (.invalid, RFC 2606). The Members module must
- * create member accounts with exactly this address.
+ * never-deliverable domain (.invalid, RFC 2606). The create-member-login
+ * Edge Function creates member accounts with exactly this address.
  *
  * TODO(members): confirm the Member ID format with HSGA and validate it here.
  */

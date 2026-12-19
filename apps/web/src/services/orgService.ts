@@ -63,7 +63,7 @@ const text = (v: unknown) => (v === null || v === undefined ? '' : String(v));
  */
 class SupabaseOrgService implements IOrgService {
   async getDashboardSummary(): Promise<DashboardSummary> {
-    const count = async (table: 'districts' | 'schools' | 'units') => {
+    const count = async (table: 'districts' | 'schools' | 'units' | 'members') => {
       const { count: n, error } = await supabase.from(table).select('id', { count: 'exact', head: true });
       if (error) fail('the dashboard');
       return n ?? 0;
@@ -76,13 +76,14 @@ class SupabaseOrgService implements IOrgService {
       if (error) fail('the dashboard');
       return n ?? 0;
     };
-    const [districts, schools, units, pendingSchools] = await Promise.all([
+    const [districts, schools, units, pendingSchools, members] = await Promise.all([
       count('districts'),
       count('schools'),
       count('units'),
       countPending(),
+      count('members'),
     ]);
-    return { districts, schools, units, pendingSchools };
+    return { districts, schools, units, pendingSchools, members };
   }
 
   async getDistricts(): Promise<District[]> {

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 
+import { useAuth } from '@/auth/AuthContext';
 import { ErrorState, LoadingState, PageHeader } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
 import { orgService } from '@/services/orgService';
@@ -7,6 +8,7 @@ import { orgService } from '@/services/orgService';
 const fetchSummary = () => orgService.getDashboardSummary();
 
 export function DashboardPage() {
+  const { can } = useAuth();
   const { data, loading, error, reload } = useServiceData(
     fetchSummary,
     'Unable to load the dashboard summary.',
@@ -26,6 +28,7 @@ export function DashboardPage() {
           <Stat label="Schools" value={data.schools} to="/schools" />
           <Stat label="Units" value={data.units} to="/units" />
           <Stat label="Schools pending approval" value={data.pendingSchools} to="/schools" />
+          {can('members.read') ? <Stat label="Members" value={data.members} to="/members" /> : null}
         </div>
       ) : null}
     </>

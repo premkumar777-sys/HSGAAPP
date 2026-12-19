@@ -16,7 +16,7 @@ interface Column<T> {
 }
 
 /** Searchable read-only table shared by the organisation pages. */
-function ListPage<T extends { id: string }>({
+export function ListPage<T extends { id: string }>({
   title,
   description,
   fetcher,

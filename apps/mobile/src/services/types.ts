@@ -31,7 +31,7 @@ export interface UserProfile {
   email?: string;
   joinedDate?: string;
   validUntil?: string;
-  membershipStatus?: 'active' | 'provisional' | 'unverified';
+  membershipStatus?: 'active' | 'provisional' | 'unverified' | 'inactive';
   warrantRef?: string;
   classificationDisplay?: string;
 }
