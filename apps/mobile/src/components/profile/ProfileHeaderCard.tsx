@@ -84,15 +84,15 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({ user }) =>
           onPress={() => router.push('/certificates')}
           accessible={true}
           accessibilityRole="button"
-          accessibilityLabel="Open Digital Scout ID and Warrant Card"
+          accessibilityLabel="Open membership card and certificates"
         >
           <View style={styles.idBannerIconWrap}>
             <CreditCard size={16} color={Palette.navy800} />
           </View>
           <View style={styles.idBannerTextWrap}>
-            <Text style={styles.idBannerTitle}>Digital ID & Warrant Credential</Text>
+            <Text style={styles.idBannerTitle}>Membership card & certificates</Text>
             <Text style={styles.idBannerSub}>
-              View tamper-evident QR verification card & warrant
+              Your HSGA details and certificates with QR codes
             </Text>
           </View>
           <ArrowRight size={15} color={Palette.navy800} />

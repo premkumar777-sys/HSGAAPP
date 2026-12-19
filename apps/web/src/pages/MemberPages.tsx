@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import { useAuth } from '@/auth/AuthContext';
 import { Button, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
+import { MemberCertificatesCard } from '@/pages/CertificatePages';
 import { MemberTrainingCard } from '@/pages/TrainingPages';
 import { useServiceData } from '@/hooks/useServiceData';
 import { EMPTY_MEMBER_CONTACTS, EMPTY_MEMBER_DETAILS, memberService } from '@/services/memberService';
@@ -407,6 +408,7 @@ export function MemberPage() {
       )}
 
       {can('training.read') ? <MemberTrainingCard memberId={m.id} /> : null}
+      {can('certificates.read') ? <MemberCertificatesCard memberId={m.id} memberActive={m.status === 'active'} /> : null}
       {can('members.contacts.read') ? <ContactsCard memberId={m.id} canEdit={canManage} /> : null}
       {canManage ? <AppLoginCard member={m} onCreated={member.reload} /> : null}
     </>

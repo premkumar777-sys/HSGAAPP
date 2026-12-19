@@ -13,13 +13,21 @@ import { MemberPage, MembersPage, NewMemberPage } from '@/pages/MemberPages';
 import { AttendancePage, AttendanceSessionPage } from '@/pages/AttendancePages';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { TrainingPage } from '@/pages/TrainingPages';
+import { CertificatePage, CertificatePrintPage, CertificatesPage } from '@/pages/CertificatePages';
+import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  // Public: opened by a certificate's QR code; no sign-in.
+  { path: '/verify/:token', element: <VerifyCertificatePage /> },
   {
     element: <RequireAuth />,
     children: [
       { path: 'change-password', element: <ChangePasswordPage /> },
+      {
+        element: <RequirePermission permission="certificates.read" />,
+        children: [{ path: 'certificates/:certificateId/print', element: <CertificatePrintPage /> }],
+      },
       {
         element: <AppLayout />,
         children: [
@@ -51,7 +59,13 @@ export const router = createBrowserRouter([
             ],
           },
           { element: <RequirePermission permission="training.read" />, children: [{ path: 'training', element: <TrainingPage /> }] },
-          { path: 'certificates', element: <ComingSoonPage title="Certificates" phase="Phase 4" /> },
+          {
+            element: <RequirePermission permission="certificates.read" />,
+            children: [
+              { path: 'certificates', element: <CertificatesPage /> },
+              { path: 'certificates/:certificateId', element: <CertificatePage /> },
+            ],
+          },
           { path: 'reports', element: <ComingSoonPage title="Reports" phase="Phase 8" /> },
           { element: <RequirePermission permission="finance.read" />, children: [{ path: 'finance', element: <ComingSoonPage title="Finance" phase="Phase 5" /> }] },
           { element: <RequirePermission permission="users.manage" />, children: [{ path: 'users', element: <UsersPage /> }] },

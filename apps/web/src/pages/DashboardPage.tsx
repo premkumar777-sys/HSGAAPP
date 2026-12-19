@@ -5,6 +5,7 @@ import { ErrorState, LoadingState, PageHeader } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
 import { attendanceService } from '@/services/attendanceService';
 import { orgService } from '@/services/orgService';
+import { certificateService } from '@/services/certificateService';
 import { trainingService } from '@/services/trainingService';
 
 const fetchSummary = () => orgService.getDashboardSummary();
@@ -34,6 +35,7 @@ export function DashboardPage() {
           {can('members.read') ? <Stat label="Members" value={data.members} to="/members" /> : null}
           {can('attendance.read') ? <TodayStat /> : null}
           {can('training.verify') || can('training.approve') ? <TrainingQueueStat /> : null}
+          {can('certificates.verify') || can('certificates.approve') ? <CertificateQueueStat /> : null}
         </div>
       ) : null}
     </>
@@ -77,6 +79,17 @@ function TrainingQueueStat() {
       warn={data.length > 0}
     />
   );
+}
+
+const fetchCertificateQueue = () => certificateService.getQueue();
+
+/** Certificate recommendations waiting for the caller's verification or approval. */
+function CertificateQueueStat() {
+  const { data, error } = useServiceData(fetchCertificateQueue, 'Unable to load the certificate queue.');
+  const label = 'Certificates to verify or approve';
+  if (error) return <Stat label={label} value="—" to="/certificates" hint="Could not load" />;
+  if (!data) return <Stat label={label} value="…" to="/certificates" />;
+  return <Stat label={label} value={data.length} to="/certificates" warn={data.length > 0} />;
 }
 
 function Stat({

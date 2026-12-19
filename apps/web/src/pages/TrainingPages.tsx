@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { DataTable, ErrorAlert } from '@/components/DataTable';
 import { Button, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
+import { isComplete } from '@/lib/training';
 import { trainingService } from '@/services/trainingService';
 import type { BadgeInput, LevelInput, RequirementInput } from '@/services/trainingService';
 import { REQUIREMENT_CATEGORIES } from '@/services/types';
@@ -26,12 +27,6 @@ import type {
 
 const date = (value: string | null) =>
   value ? new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-
-/** Whether a requirement is complete: verified, or approved where approval is needed. */
-function isComplete(requirement: TrainingRequirement, progress: RequirementProgress | undefined): boolean {
-  if (!progress) return false;
-  return requirement.requiresApproval ? progress.status === 'approved' : progress.status === 'verified' || progress.status === 'approved';
-}
 
 function ProgressBadge({
   requirement,

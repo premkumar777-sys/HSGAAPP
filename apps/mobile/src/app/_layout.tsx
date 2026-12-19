@@ -100,7 +100,7 @@ function RootNavigator() {
           name="certificates"
           options={{
             presentation: 'card',
-            headerTitle: 'Digital ID & Certificates',
+            headerTitle: 'ID & Certificates',
           }}
         />
         </Stack.Protected>
