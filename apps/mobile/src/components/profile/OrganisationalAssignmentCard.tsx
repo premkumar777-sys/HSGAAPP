@@ -1,8 +1,6 @@
 import React from 'react';
 import {
   StyleSheet,
-  Text,
-  View,
 } from 'react-native';
 import {
   Building2,
@@ -15,7 +13,7 @@ import {
   UserCheck,
 } from 'lucide-react-native';
 
-import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
+import { BorderRadius, Palette, Spacing } from '@/constants/theme';
 import { Card, CardBody, ListRow } from '@/components/ui';
 import { UserProfile } from '@/services/types';
 

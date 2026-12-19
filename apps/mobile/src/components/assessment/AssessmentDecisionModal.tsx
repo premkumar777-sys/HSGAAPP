@@ -10,9 +10,7 @@ import {
 } from 'react-native';
 import {
   AlertCircle,
-  Award,
   CheckCircle2,
-  FileCheck2,
   HelpCircle,
   RefreshCw,
   Shield,

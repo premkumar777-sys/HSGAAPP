@@ -10,7 +10,6 @@ import {
   Award,
   CheckCircle2,
   CheckSquare,
-  Circle,
   Square,
 } from 'lucide-react-native';
 

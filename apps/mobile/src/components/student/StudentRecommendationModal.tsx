@@ -20,7 +20,7 @@ import {
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, LoadingIndicator, StatusBadge, TextInput } from '@/components/ui';
+import { Button, LoadingIndicator, TextInput } from '@/components/ui';
 import {
   ScoutSyllabusRank,
   StudentDetail,
@@ -28,6 +28,7 @@ import {
   StudentRecommendationResult,
 } from '@/services/types';
 import { studentService } from '@/services/studentService';
+import { userService } from '@/services/userService';
 
 interface StudentRecommendationModalProps {
   visible: boolean;
@@ -147,13 +148,23 @@ export const StudentRecommendationModal: React.FC<StudentRecommendationModalProp
     const targetOption = ADVANCEMENT_RANKS.find((r) => r.rank === selectedRank);
     const targetTitle = targetOption ? targetOption.title : selectedRank;
 
+    // TODO(backend): the server must derive the submitting leader from the
+    // authenticated session, not trust a name sent by the app.
+    let submittingLeaderName = '';
+    try {
+      const leader = await userService.getCurrentUser();
+      submittingLeaderName = `${leader.fullName} (${leader.roleDisplay})`;
+    } catch {
+      // Leave empty; the server identifies the submitter.
+    }
+
     const payload: StudentRecommendationPayload = {
       studentId: student.id,
       studentName: student.fullName,
       targetRank: selectedRank,
       targetRankTitle: targetTitle,
       recommendationNotes: notes.trim(),
-      submittingLeaderName: 'Rajesh Varma (Scout Master, HWB)',
+      submittingLeaderName,
       submissionDate: new Date().toLocaleDateString('en-GB', {
         day: '2-digit',
         month: 'short',

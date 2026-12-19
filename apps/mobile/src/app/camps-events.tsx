@@ -10,15 +10,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  AlertCircle,
   Calendar,
   CloudOff,
-  Download,
-  FileText,
   FilterX,
   Info,
   RefreshCw,
-  Shield,
   Tent,
 } from 'lucide-react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';

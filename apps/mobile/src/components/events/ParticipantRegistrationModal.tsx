@@ -21,9 +21,7 @@ import {
   Square,
   UserCheck,
   UserPlus,
-  Users,
   X,
-  XCircle,
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
@@ -35,6 +33,7 @@ import {
   ParticipantEligibility,
 } from '@/services/types';
 import { eventService } from '@/services/eventService';
+import { userService } from '@/services/userService';
 
 interface ParticipantRegistrationModalProps {
   visible: boolean;
@@ -59,8 +58,10 @@ export const ParticipantRegistrationModal: React.FC<ParticipantRegistrationModal
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   // Contingent Form fields
-  const [leaderName, setLeaderName] = useState('Rajesh Varma (Scout Master, HWB)');
-  const [emergencyPhone, setEmergencyPhone] = useState('+91 94400 11223');
+  // Leader name is pre-filled from the signed-in user when the modal opens;
+  // the emergency contact is always entered by the user.
+  const [leaderName, setLeaderName] = useState('');
+  const [emergencyPhone, setEmergencyPhone] = useState('');
   const [parentConsentChecked, setParentConsentChecked] = useState(false);
   const [medicalFitnessChecked, setMedicalFitnessChecked] = useState(false);
   const [formError, setFormError] = useState('');
@@ -98,6 +99,17 @@ export const ParticipantRegistrationModal: React.FC<ParticipantRegistrationModal
       })
       .finally(() => {
         if (active) setLoadingEligibility(false);
+      });
+    userService
+      .getCurrentUser()
+      .then((user) => {
+        // Only fill an empty field; never overwrite what the user typed.
+        if (active) {
+          setLeaderName((prev) => prev || `${user.fullName} (${user.roleDisplay})`);
+        }
+      })
+      .catch(() => {
+        // Leader enters the name manually
       });
     return () => {
       active = false;
@@ -164,7 +176,9 @@ export const ParticipantRegistrationModal: React.FC<ParticipantRegistrationModal
       setFormError('Please select at least 1 participant before saving a draft.');
       return;
     }
+    if (isSubmittingDraft) return; // ignore double taps
 
+    setIsSubmittingDraft(true);
     try {
       await eventService.saveOfflineDraft({
         eventId: event.id,
@@ -189,6 +203,8 @@ export const ParticipantRegistrationModal: React.FC<ParticipantRegistrationModal
       setStep('success');
     } catch {
       setFormError('Failed to save offline registration draft.');
+    } finally {
+      setIsSubmittingDraft(false);
     }
   };
 
@@ -376,7 +392,6 @@ export const ParticipantRegistrationModal: React.FC<ParticipantRegistrationModal
                 <View style={styles.studentList}>
                   {eligibilityList.map((item) => {
                     const isSelected = selectedIds.includes(item.studentId);
-                    const isEligible = item.status === 'eligible';
 
                     return (
                       <Pressable
@@ -431,6 +446,8 @@ export const ParticipantRegistrationModal: React.FC<ParticipantRegistrationModal
                 <Button
                   label="Save Offline Draft"
                   onPress={handleSaveAsDraft}
+                  loading={isSubmittingDraft}
+                  disabled={isSubmittingDraft}
                   variant="outline"
                   leftIcon={<Save size={16} color={Palette.navy800} />}
                   style={styles.halfBtn}

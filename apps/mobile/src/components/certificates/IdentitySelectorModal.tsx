@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import {
   Check,
-  Shield,
   User,
   Users,
   X,
@@ -27,7 +26,7 @@ interface IdentityOption {
 interface IdentitySelectorModalProps {
   visible: boolean;
   options: IdentityOption[];
-  selectedMemberId: string;
+  selectedMemberId: string | null;
   onSelect: (memberId: string) => void;
   onClose: () => void;
 }

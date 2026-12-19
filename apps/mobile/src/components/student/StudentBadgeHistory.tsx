@@ -5,10 +5,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Award, Calendar, CheckCircle2, ChevronRight, Clock, ShieldCheck, UserCheck } from 'lucide-react-native';
+import { Award, Calendar, ChevronRight, ShieldCheck, UserCheck } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 
-import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Card, CardBody, StatusBadge } from '@/components/ui';
 import { StudentBadgeRecord } from '@/services/types';
 

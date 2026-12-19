@@ -13,14 +13,13 @@ import {
   ChevronRight,
   FileBadge,
   FileCheck2,
-  FileText,
   Share2,
   ShieldCheck,
   Tent,
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, Card, CardBody, CardFooter, StatusBadge } from '@/components/ui';
+import { Card, CardBody, CardFooter, StatusBadge } from '@/components/ui';
 import { CertificateCategory, CertificateItem } from '@/services/types';
 
 interface CertificateCardProps {

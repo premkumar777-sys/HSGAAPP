@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -9,7 +8,6 @@ import {
   View,
 } from 'react-native';
 import {
-  AlertCircle,
   CheckCircle2,
   Clock,
   RefreshCw,

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   Pressable,
   Share,
   StyleSheet,
@@ -8,10 +7,8 @@ import {
   View,
 } from 'react-native';
 import {
-  AlertCircle,
   Building,
   Calendar,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   CreditCard,
@@ -24,12 +21,11 @@ import {
   Share2,
   Shield,
   ShieldAlert,
-  User,
   Users,
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { BrandLogo, Button, Card, CardBody, CardFooter, StatusBadge } from '@/components/ui';
+import { BrandLogo, Button, Card, CardBody, StatusBadge } from '@/components/ui';
 import { DigitalIdentityCard } from '@/services/types';
 import { QrVerificationCard } from './QrVerificationCard';
 

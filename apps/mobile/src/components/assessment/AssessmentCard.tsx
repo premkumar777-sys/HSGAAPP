@@ -10,11 +10,10 @@ import {
   Calendar,
   ChevronRight,
   Clock,
-  User,
   UserCheck,
 } from 'lucide-react-native';
 
-import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Card, CardBody, StatusBadge } from '@/components/ui';
 import { BadgeAssessmentItem, BadgeAssessmentStatus } from '@/services/types';
 

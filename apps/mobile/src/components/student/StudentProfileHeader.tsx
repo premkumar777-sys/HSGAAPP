@@ -10,9 +10,7 @@ import {
   Lock,
   Phone,
   School,
-  Shield,
   User,
-  Users,
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';

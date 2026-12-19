@@ -291,11 +291,11 @@ export interface AttendanceSubmissionPayload {
   submittedByLeaderId: string;
   submittedByLeaderName: string;
   locationEvidence: LocationEvidence;
-  roster: Array<{
+  roster: {
     studentId: string;
     status: ScoutAttendanceStatus;
     remarks?: string;
-  }>;
+  }[];
   isMockPayload: boolean;
 }
 
@@ -354,7 +354,7 @@ export interface CampEvent {
 export interface CampEventDetail extends CampEvent {
   description: string;
   registrationClosesDate: string;
-  eligibleSections: Array<'Scout' | 'Guide' | 'Rover' | 'Ranger' | 'Patrol Leader'>;
+  eligibleSections: ('Scout' | 'Guide' | 'Rover' | 'Ranger' | 'Patrol Leader')[];
   prerequisiteSummary: string;
   requiredDocuments: string[];
   requiredGear: string[];

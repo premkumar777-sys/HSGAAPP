@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
-  Linking,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -11,18 +9,15 @@ import {
   FileText,
   Globe,
   Info,
-  Lock,
   LogOut,
   MapPin,
   RefreshCw,
-  Shield,
-  ShieldAlert,
   ShieldCheck,
   UserCheck,
 } from 'lucide-react-native';
 import * as Location from 'expo-location';
 
-import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { AppConfig } from '@/constants/config';
 import { Button, Card, CardBody, ListRow, StatusBadge } from '@/components/ui';
 
@@ -61,7 +56,7 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
       if (status === 'granted') {
         Alert.alert(
           'Location Access Enabled',
-          'Foreground location permission granted. Geofence verification for Amberpet Campus parade marking is active.',
+          'Foreground location permission granted. Your location is checked only when you mark attendance.',
           [{ text: 'OK', style: 'default' }]
         );
       } else {
@@ -115,7 +110,7 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
                 />
               </View>
               <Text style={styles.permDesc}>
-                Used exclusively to verify unit check-in within the 150m Amberpet campus perimeter. Background location is strictly disabled per HSGA child safeguarding policy.
+                Used only when you mark attendance, to confirm you are within your unit’s approved location. Background location is disabled per HSGA child safeguarding policy.
               </Text>
             </View>
           </View>

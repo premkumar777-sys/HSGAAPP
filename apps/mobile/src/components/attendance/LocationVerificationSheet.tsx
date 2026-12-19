@@ -101,7 +101,7 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
       // If user toggled simulated outside or inside for testing
       const coords: LocationEvidence = forceSimulateOutside
         ? {
-            // ~350 metres outside the Amberpet grounds
+            // ~350 metres outside the approved grounds
             latitude: session.latitude + 0.0035,
             longitude: session.longitude + 0.0035,
             accuracy: 8.5,
@@ -149,7 +149,7 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
     setState('capturing');
     await new Promise((r) => setTimeout(r, 600));
 
-    // Simulated high accuracy fix inside Amberpet campus grounds (22 metres from center)
+    // Simulated high accuracy fix inside the approved grounds (22 metres from center)
     const mockEvidence: LocationEvidence = {
       latitude: session.latitude + 0.00015,
       longitude: session.longitude + 0.00012,
@@ -215,7 +215,7 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
             <ActivityIndicator size="large" color={Palette.navy800} />
             <Text style={styles.capturingTitle}>Acquiring High-Precision GPS Fix...</Text>
             <Text style={styles.capturingDesc}>
-              Communicating with device location hardware. Measuring distance against Amberpet school boundary.
+              Communicating with device location hardware. Measuring distance against the {session.geofenceLocationName} boundary.
             </Text>
           </View>
         ) : null}

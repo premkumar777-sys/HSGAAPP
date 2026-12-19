@@ -11,10 +11,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronLeft,
-  FileText,
-  MapPin,
   Send,
-  Shield,
   UserX,
 } from 'lucide-react-native';
 

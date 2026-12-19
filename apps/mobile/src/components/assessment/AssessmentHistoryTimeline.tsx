@@ -8,7 +8,6 @@ import {
   Clock,
   FileSignature,
   History,
-  Shield,
   ShieldAlert,
 } from 'lucide-react-native';
 

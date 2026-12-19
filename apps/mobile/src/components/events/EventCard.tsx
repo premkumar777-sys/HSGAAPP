@@ -11,7 +11,6 @@ import {
   ChevronRight,
   FileText,
   MapPin,
-  Tent,
   Users,
 } from 'lucide-react-native';
 

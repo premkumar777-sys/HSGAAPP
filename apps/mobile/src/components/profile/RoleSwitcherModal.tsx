@@ -10,10 +10,8 @@ import {
 } from 'react-native';
 import {
   Check,
-  Shield,
   ShieldAlert,
   UserCheck,
-  Users,
   X,
 } from 'lucide-react-native';
 

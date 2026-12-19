@@ -7,8 +7,6 @@ import {
 } from 'react-native';
 import {
   Award,
-  Bell,
-  CheckCircle2,
   Info,
   Megaphone,
   Tent,

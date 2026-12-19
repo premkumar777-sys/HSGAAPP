@@ -1,7 +1,6 @@
 import {
   NotificationCategory,
   NotificationItem,
-  NotificationPriority,
 } from './types';
 
 export type NotificationStatusFilter = 'all' | 'unread' | 'read';

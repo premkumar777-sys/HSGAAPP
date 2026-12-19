@@ -10,25 +10,19 @@ import {
   View,
 } from 'react-native';
 import {
-  AlertCircle,
   Award,
   Building,
   Calendar,
   CheckCircle2,
   Download,
-  FileCheck2,
-  FileText,
-  Lock,
   Share2,
-  Shield,
   ShieldAlert,
-  ShieldCheck,
   User,
   X,
 } from 'lucide-react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { BrandLogo, Button, Card, CardBody, StatusBadge } from '@/components/ui';
+import { BrandLogo, Button } from '@/components/ui';
 import { CertificateItem } from '@/services/types';
 import { QrVerificationCard } from './QrVerificationCard';
 
