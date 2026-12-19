@@ -593,6 +593,9 @@ isOneToOne: false
               "active_members": number,"geofence_result": string,"school_name": string,"session_id": string,"submitted_at": string,"unit_id": string,"unit_name": string
             }[]
                            },
+"audit_filter_options":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "can_manage_users":
 { Args: { "p_organisation_id": string }; Returns: boolean
                            },
@@ -627,6 +630,9 @@ isOneToOne: false
                            },
 "decide_training_progress":
 { Args: { "p_decision": string,"p_note"?: string,"p_progress_id": string }; Returns: string
+                           },
+"export_audit_events":
+{ Args: { "p_actor_user_id"?: string,"p_entity_id"?: string,"p_from"?: string,"p_module"?: string,"p_to"?: string }; Returns: Json[]
                            },
 "get_member_contacts":
 { Args: { "p_member_id": string }; Returns: Json
@@ -681,6 +687,11 @@ isOneToOne: false
                            },
 "save_training_requirement":
 { Args: { "p_details": Json,"p_id": string,"p_level_id": string }; Returns: string
+                           },
+"search_audit_events":
+{ Args: { "p_actor_user_id"?: string,"p_before_at"?: string,"p_before_id"?: string,"p_entity_id"?: string,"p_from"?: string,"p_limit"?: number,"p_module"?: string,"p_to"?: string }; Returns: {
+              "action": string,"actor_name": string,"actor_roles": string,"actor_user_id": string,"details": Json,"entity_id": string,"entity_label": string,"entity_type": string,"id": string,"occurred_at": string
+            }[]
                            },
 "submit_attendance":
 { Args: { "p_location": Json,"p_records": Json,"p_session_date": string,"p_title": string,"p_unit_id": string }; Returns: Json

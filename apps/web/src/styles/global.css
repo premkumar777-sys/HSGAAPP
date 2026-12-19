@@ -1100,3 +1100,60 @@ code {
     zoom: 0.4;
   }
 }
+
+/* Audit log */
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--navy-700, #1e3a5f);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.link-button.small {
+  font-size: 0.8125rem;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.audit-details {
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  width: 100%;
+}
+.audit-details th,
+.audit-details td {
+  text-align: left;
+  vertical-align: top;
+  padding: 4px 8px;
+  border-top: 1px solid var(--slate-200, #e2e8f0);
+  word-break: break-word;
+}
+.audit-details thead th {
+  color: var(--slate-500, #64748b);
+  font-weight: 600;
+  border-top: 0;
+}
+.table .row-expanded td {
+  background: var(--slate-50, #f8fafc);
+  padding-top: 0;
+}
+.audit-details {
+  max-width: 900px;
+  margin: 0 0 4px;
+  background: #fff;
+}
+.audit-details thead th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.75rem;
+}
+.audit-details th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: var(--slate-600, #475569);
+  background: none;
+}

@@ -48,7 +48,7 @@ const NAV: NavSection[] = [
       { to: '/users', label: 'Users & roles', permission: 'users.manage' },
       // Only Secretary, Treasurer and Super Admin hold this (PRD §15).
       { to: '/finance', label: 'Finance', permission: 'finance.read', soon: true },
-      { to: '/audit', label: 'Audit log', permission: 'audit.read', soon: true },
+      { to: '/audit', label: 'Audit log', permission: 'audit.read' },
     ],
   },
 ];

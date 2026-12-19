@@ -562,3 +562,36 @@ export interface PublicVerification {
   replaced: boolean;
   organisationName: string;
 }
+
+// ---------------------------------------------------------------------------
+// Audit log
+// ---------------------------------------------------------------------------
+
+export interface AuditEvent {
+  id: string;
+  occurredAt: string;
+  actorUserId: string | null;
+  /** "System" for server actions with no user. */
+  actorName: string;
+  /** The actor's current roles in the organisation, comma-separated. */
+  actorRoles: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  /** Current name of the record, when it still exists. */
+  entityLabel: string | null;
+  details: Record<string, unknown>;
+}
+
+export interface AuditFilters {
+  from?: string;
+  to?: string;
+  actorUserId?: string;
+  module?: string;
+  entityId?: string;
+}
+
+export interface AuditFilterOptions {
+  actors: { id: string; name: string }[];
+  modules: string[];
+}

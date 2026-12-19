@@ -360,9 +360,16 @@ export function MemberPage() {
         title={m.fullName}
         description={`${m.memberCode} · ${m.unitName} · ${m.schoolName}`}
         actions={
-          <Link className="btn btn-outline" to="/members">
-            Back to members
-          </Link>
+          <>
+            {can('audit.read') ? (
+              <Link className="btn btn-outline" to={`/audit?record=${m.id}`}>
+                Audit history
+              </Link>
+            ) : null}{' '}
+            <Link className="btn btn-outline" to="/members">
+              Back to members
+            </Link>
+          </>
         }
       />
       {notice ? (

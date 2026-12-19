@@ -415,3 +415,29 @@ Open questions for HSGA:
 5. Are certificates also needed for badges, camps and events?
 6. Does each level need state approval, or is district verification enough
    for some levels?
+
+## Audit log
+
+PRD §23. Every write in the system already records an `audit_events` row
+(who, when, what, which record, and the old and new values or reason). The
+Audit log page on the web portal is where they are read.
+
+- Only holders of `audit.read` at organisation level (the Super Admin) can
+  read it, through `search_audit_events`, `export_audit_events` and
+  `audit_filter_options`. The table itself has no client access, and no
+  one, the Super Admin included, can edit or delete an entry.
+- Filters: dates (Indian Standard Time, inclusive), who acted, area (the part
+  of the action before the dot, such as `member` or `certificate`) and one
+  record (the "Audit history" links on member and certificate pages). Pages
+  of 50, newest first.
+- Each entry shows the person's current roles, a readable name for the
+  record and the changed fields (before and after).
+- CSV export of up to 5,000 filtered entries. Each export is itself recorded
+  (`audit.exported`, with the filters and the number of rows). Cells that a
+  spreadsheet would run as a formula are escaped.
+- Not recorded yet (PRD lists them "where available"): device, IP address and
+  session details, and sign-in and failed sign-in events, which Supabase Auth
+  keeps in its own log.
+
+Open question for HSGA: should State Officials also read the audit log (for
+their own area), or only the Super Admin?
