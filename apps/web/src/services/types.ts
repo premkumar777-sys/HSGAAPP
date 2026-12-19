@@ -16,6 +16,10 @@ export type PermissionCode =
   | 'users.manage'
   | 'audit.read'
   | 'finance.read'
+  | 'districts.manage'
+  | 'schools.manage'
+  | 'schools.approve'
+  | 'units.manage'
   // Planned; not yet in the database.
   | 'members.read'
   | 'attendance.read'
@@ -63,10 +67,51 @@ export interface School {
   districtId: string;
   districtName: string;
   name: string;
-  /** School code; the permanent HSGAUID will be added with the school master. */
+  /** School code chosen by the district; HSGAUID is the permanent ID. */
   code: string;
   unitCount: number;
+  status: SchoolStatus;
+  /** Issued when the school is approved; null while pending. */
+  hsgauid: string | null;
 }
+
+export type SchoolStatus = 'pending' | 'approved';
+
+/** Editable school master fields (PRD §9). Empty string = not set. */
+export interface SchoolProfile {
+  name: string;
+  code: string;
+  udise_code: string;
+  board: string;
+  address: string;
+  mandal: string;
+  pin_code: string;
+  latitude: string;
+  longitude: string;
+  attendance_radius_m: string;
+  principal_name: string;
+  coordinator_name: string;
+  contact_phone: string;
+  contact_email: string;
+  mou_number: string;
+  mou_date: string;
+}
+
+export interface SchoolDetail {
+  id: string;
+  organisationId: string;
+  districtId: string;
+  districtName: string;
+  status: SchoolStatus;
+  hsgauid: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  profile: SchoolProfile;
+  units: Unit[];
+}
+
+export type UnitWing = 'scouts' | 'guides';
 
 export interface Unit {
   id: string;
@@ -77,12 +122,14 @@ export interface Unit {
   districtName: string;
   name: string;
   code: string;
+  wing: UnitWing | null;
 }
 
 export interface DashboardSummary {
   districts: number;
   schools: number;
   units: number;
+  pendingSchools: number;
 }
 
 export type RoleCode =

@@ -25,6 +25,7 @@ export function DashboardPage() {
           <Stat label="Districts" value={data.districts} to="/districts" />
           <Stat label="Schools" value={data.schools} to="/schools" />
           <Stat label="Units" value={data.units} to="/units" />
+          <Stat label="Schools pending approval" value={data.pendingSchools} to="/schools" />
         </div>
       ) : null}
     </>

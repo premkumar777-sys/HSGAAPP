@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"districts": {
                   Row: {
-                    "code": string,"created_at": string,"id": string,"name": string,"organisation_id": string
+                    "code": string,"created_at": string,"id": string,"name": string,"organisation_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"id"?: string,"name": string,"organisation_id": string
+                    "code": string,"created_at"?: string,"id"?: string,"name": string,"organisation_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"organisation_id"?: string
+                    "code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"organisation_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -147,14 +147,14 @@ isOneToOne: false
                   ]
                 },"schools": {
                   Row: {
-                    "code": string,"created_at": string,"district_id": string,"id": string,"name": string,"organisation_id": string
+                    "address": string | null,"approved_at": string | null,"approved_by": string | null,"attendance_radius_m": number | null,"board": string | null,"code": string,"contact_email": string | null,"contact_phone": string | null,"coordinator_name": string | null,"created_at": string,"created_by": string | null,"district_id": string,"hsgauid": string | null,"id": string,"latitude": number | null,"longitude": number | null,"mandal": string | null,"mou_date": string | null,"mou_number": string | null,"name": string,"organisation_id": string,"pin_code": string | null,"principal_name": string | null,"status": string,"udise_code": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"district_id": string,"id"?: string,"name": string,"organisation_id": string
+                    "address"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"attendance_radius_m"?: number | null,"board"?: string | null,"code": string,"contact_email"?: string | null,"contact_phone"?: string | null,"coordinator_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"district_id": string,"hsgauid"?: string | null,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"mandal"?: string | null,"mou_date"?: string | null,"mou_number"?: string | null,"name": string,"organisation_id": string,"pin_code"?: string | null,"principal_name"?: string | null,"status"?: string,"udise_code"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"district_id"?: string,"id"?: string,"name"?: string,"organisation_id"?: string
+                    "address"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"attendance_radius_m"?: number | null,"board"?: string | null,"code"?: string,"contact_email"?: string | null,"contact_phone"?: string | null,"coordinator_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"district_id"?: string,"hsgauid"?: string | null,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"mandal"?: string | null,"mou_date"?: string | null,"mou_number"?: string | null,"name"?: string,"organisation_id"?: string,"pin_code"?: string | null,"principal_name"?: string | null,"status"?: string,"udise_code"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -167,14 +167,14 @@ isOneToOne: false
                   ]
                 },"units": {
                   Row: {
-                    "code": string,"created_at": string,"district_id": string,"id": string,"name": string,"organisation_id": string,"school_id": string
+                    "code": string,"created_at": string,"created_by": string | null,"district_id": string,"id": string,"name": string,"organisation_id": string,"school_id": string,"updated_at": string,"updated_by": string | null,"wing": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"district_id": string,"id"?: string,"name": string,"organisation_id": string,"school_id": string
+                    "code": string,"created_at"?: string,"created_by"?: string | null,"district_id": string,"id"?: string,"name": string,"organisation_id": string,"school_id": string,"updated_at"?: string,"updated_by"?: string | null,"wing"?: string | null
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"district_id"?: string,"id"?: string,"name"?: string,"organisation_id"?: string,"school_id"?: string
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"district_id"?: string,"id"?: string,"name"?: string,"organisation_id"?: string,"school_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"wing"?: string | null
                   }
                   Relationships: [
                     {
@@ -235,7 +235,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "assign_role":
+            "approve_school":
+{ Args: { "p_school_id": string }; Returns: string
+                           },
+"assign_role":
 { Args: { "p_district_id"?: string,"p_organisation_id": string,"p_role_code": string,"p_school_id"?: string,"p_unit_id"?: string,"p_user_id": string }; Returns: string
                            },
 "can_manage_users":
@@ -244,6 +247,15 @@ isOneToOne: false
 "complete_password_change":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"create_district":
+{ Args: { "p_code": string,"p_name": string,"p_organisation_id": string }; Returns: string
+                           },
+"create_school":
+{ Args: { "p_district_id": string,"p_organisation_id": string,"p_profile": Json }; Returns: string
+                           },
+"create_unit":
+{ Args: { "p_code": string,"p_name": string,"p_school_id": string,"p_wing": string }; Returns: string
+                           },
 "list_organisation_users":
 { Args: { "p_organisation_id": string }; Returns: {
               "assigned_at": string,"assignment_id": string,"display_name": string,"district_name": string,"email": string,"is_active": boolean,"role_code": string,"role_name": string,"school_name": string,"unit_name": string,"user_id": string
@@ -251,6 +263,15 @@ isOneToOne: false
                            },
 "revoke_role":
 { Args: { "p_assignment_id": string }; Returns: undefined
+                           },
+"update_district":
+{ Args: { "p_code": string,"p_district_id": string,"p_name": string }; Returns: undefined
+                           },
+"update_school":
+{ Args: { "p_profile": Json,"p_school_id": string }; Returns: undefined
+                           },
+"update_unit":
+{ Args: { "p_code": string,"p_name": string,"p_unit_id": string,"p_wing": string }; Returns: undefined
                            }
           }
           Enums: {
