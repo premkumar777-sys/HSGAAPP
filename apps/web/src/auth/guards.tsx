@@ -1,0 +1,24 @@
+import { Navigate, Outlet, useLocation } from 'react-router';
+
+import { useAuth } from '@/auth/AuthContext';
+import { LoadingState } from '@/components/ui';
+import { NotFoundPage } from '@/pages/StatusPages';
+import type { PermissionCode } from '@/services/types';
+
+/** Redirects to /login when signed out. */
+export function RequireAuth() {
+  const { session, initialising } = useAuth();
+  const location = useLocation();
+  if (initialising) return <LoadingState label="Checking your session…" />;
+  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  return <Outlet />;
+}
+
+/**
+ * Blocks a page the user's permissions don't include (e.g. typing /finance
+ * directly). UI only: the database rejects the data regardless.
+ */
+export function RequirePermission({ permission }: { permission: PermissionCode }) {
+  const { can } = useAuth();
+  return can(permission) ? <Outlet /> : <NotFoundPage />;
+}
