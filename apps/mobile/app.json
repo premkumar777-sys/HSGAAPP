@@ -7,11 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "hsga",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0F2537"
-    },
     "android": {
       "package": "org.hsga.telangana",
       "versionCode": 1,
@@ -36,6 +31,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0F2537"
+        }
+      ],
       [
         "expo-location",
         {

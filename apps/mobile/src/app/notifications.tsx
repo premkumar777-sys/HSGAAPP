@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -63,38 +63,65 @@ export default function NotificationsScreen() {
     }
   }, []);
 
-  // Load notifications with active filters
-  const loadNotifications = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await notificationService.getNotifications({
+  // Load notifications with active filters. State is set only in promise
+  // callbacks; results from a stale run (e.g. an older filter) are ignored.
+  // On filter changes the current list stays visible until new results arrive.
+  const [reloadKey, setReloadKey] = useState(0);
+  const handledDeepLinkRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    notificationService
+      .getNotifications({
         status: statusFilter,
         category: categoryFilter,
         searchQuery: searchQuery.trim(),
-      });
-      setNotifications(data);
+      })
+      .then((data) => {
+        if (!active) return;
+        setNotifications(data);
+        setError(null);
 
-      // Deep link auto-open if notifId param is supplied
-      if (params.notifId && !selectedNotification) {
-        const target = data.find((n) => n.id === params.notifId);
-        if (target) {
-          setSelectedNotification(target);
-          setIsDetailModalOpen(true);
-          notificationService.markAsRead(target.id);
+        // Deep link: auto-open the notifId param once per distinct id.
+        const notifId = typeof params.notifId === 'string' ? params.notifId : null;
+        if (notifId && handledDeepLinkRef.current !== notifId) {
+          const target = data.find((n) => n.id === notifId);
+          if (target) {
+            handledDeepLinkRef.current = notifId;
+            setSelectedNotification(target);
+            setIsDetailModalOpen(true);
+            notificationService.markAsRead(target.id);
+          }
         }
-      }
-    } catch {
-      setError('Unable to load notifications. Please check your connection and retry.');
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, categoryFilter, searchQuery, params.notifId, selectedNotification]);
+      })
+      .catch(() => {
+        if (active) {
+          setError('Unable to load notifications. Please check your connection and retry.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  useEffect(() => {
-    loadNotifications();
-    refreshUnreadCount();
-  }, [loadNotifications, refreshUnreadCount]);
+    notificationService
+      .getUnreadCount()
+      .then((count) => {
+        if (active) setUnreadCount(count);
+      })
+      .catch(() => {
+        // Handled silently
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [statusFilter, categoryFilter, searchQuery, params.notifId, reloadKey]);
+
+  const loadNotifications = () => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((k) => k + 1);
+  };
 
   // Mark single notification as read
   const handleMarkAsRead = async (id: string) => {

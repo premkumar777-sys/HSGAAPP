@@ -39,17 +39,19 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
 }) => {
   const [locationStatus, setLocationStatus] = useState<'checking' | 'granted' | 'denied' | 'undetermined'>('checking');
 
-  const checkLocationPermission = async () => {
-    try {
-      const { status } = await Location.getForegroundPermissionsAsync();
-      setLocationStatus(status === 'granted' ? 'granted' : 'denied');
-    } catch {
-      setLocationStatus('undetermined');
-    }
-  };
-
+  // Read the current permission once on mount (no prompt is shown here).
   useEffect(() => {
-    checkLocationPermission();
+    let active = true;
+    Location.getForegroundPermissionsAsync()
+      .then(({ status }) => {
+        if (active) setLocationStatus(status === 'granted' ? 'granted' : 'denied');
+      })
+      .catch(() => {
+        if (active) setLocationStatus('undetermined');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleRequestLocation = async () => {

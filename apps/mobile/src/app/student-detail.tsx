@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -38,30 +38,38 @@ export default function StudentDetailScreen() {
   const params = useLocalSearchParams<{ studentId?: string }>();
   const studentId = typeof params.studentId === 'string' ? params.studentId : undefined;
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(studentId));
   const [student, setStudent] = useState<StudentDetail | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const loadStudentData = useCallback(async () => {
-    if (!studentId) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const data = await studentService.getStudentDetail(studentId);
-      setStudent(data ?? null);
-    } catch {
-      setStudent(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [studentId]);
+  // Bumped to refetch. State is set only in promise callbacks, and results
+  // from a stale run are ignored.
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    loadStudentData();
-  }, [loadStudentData]);
+    if (!studentId) return;
+    let active = true;
+    studentService
+      .getStudentDetail(studentId)
+      .then((data) => {
+        if (active) setStudent(data ?? null);
+      })
+      .catch(() => {
+        if (active) setStudent(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [studentId, reloadKey]);
+
+  const loadStudentData = () => {
+    if (!studentId) return;
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   const handleRecommendationSuccess = (_result: StudentRecommendationResult) => {
     // Reload student details to reflect new recommendation in badge history

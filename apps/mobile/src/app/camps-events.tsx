@@ -61,12 +61,30 @@ export default function CampsEventsScreen() {
   const [offlineDraftsCount, setOfflineDraftsCount] = useState(0);
 
   // Drill-down detail state
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(
-    typeof params.eventId === 'string' ? params.eventId : null
-  );
+  const routeEventId = typeof params.eventId === 'string' ? params.eventId : null;
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(routeEventId);
   const [detailEvent, setDetailEvent] = useState<CampEventDetail | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [loadingDetail, setLoadingDetail] = useState(Boolean(routeEventId));
   const [detailError, setDetailError] = useState<string | null>(null);
+
+  // Change the selected event and reset the detail view in one place, so the
+  // detail effect below only has to fetch.
+  const selectEvent = useCallback((id: string | null) => {
+    setSelectedEventId(id);
+    setDetailEvent(null);
+    setDetailError(null);
+    setLoadingDetail(Boolean(id));
+  }, []);
+
+  // Sync when the route's eventId param changes (adjust state during render
+  // instead of in an effect).
+  const [prevRouteEventId, setPrevRouteEventId] = useState(routeEventId);
+  if (routeEventId !== prevRouteEventId) {
+    setPrevRouteEventId(routeEventId);
+    if (routeEventId) {
+      selectEvent(routeEventId);
+    }
+  }
 
   // Modal visibility states
   const [isRegModalOpen, setIsRegModalOpen] = useState(false);
@@ -120,28 +138,68 @@ export default function CampsEventsScreen() {
     }
   }, []);
 
-  // Initial load and filter change trigger
+  // Initial load and filter change trigger. State is set only in promise
+  // callbacks; results from a stale run (older filters) are ignored. The
+  // current list stays visible until new results arrive.
   useEffect(() => {
-    loadEvents();
-    refreshDraftsCount();
-  }, [loadEvents, refreshDraftsCount]);
+    let active = true;
+    eventService
+      .getEvents({
+        searchQuery: searchQuery.trim(),
+        level: levelFilter,
+        category: categoryFilter,
+        timeFilter,
+      })
+      .then((data) => {
+        if (!active) return;
+        setEvents(data);
+        setError(null);
+      })
+      .catch(() => {
+        if (active) {
+          setError('Unable to load camps, events and circulars. Please check your connection and retry.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    eventService
+      .getOfflineDrafts()
+      .then((drafts) => {
+        if (active) setOfflineDraftsCount(drafts.length);
+      })
+      .catch(() => {
+        // Non-blocking in frontend prototype
+      });
+    return () => {
+      active = false;
+    };
+  }, [searchQuery, levelFilter, categoryFilter, timeFilter]);
 
-  // Sync params.eventId if route param changes
+  // Fetch detail when the selected event changes (state was reset by selectEvent)
   useEffect(() => {
-    if (params.eventId && typeof params.eventId === 'string') {
-      setSelectedEventId(params.eventId);
-    }
-  }, [params.eventId]);
-
-  // Handle selected event change
-  useEffect(() => {
-    if (selectedEventId) {
-      loadDetail(selectedEventId);
-    } else {
-      setDetailEvent(null);
-      setDetailError(null);
-    }
-  }, [selectedEventId, loadDetail]);
+    if (!selectedEventId) return;
+    let active = true;
+    eventService
+      .getEventDetail(selectedEventId)
+      .then((item) => {
+        if (!active) return;
+        if (item) {
+          setDetailEvent(item);
+        } else {
+          setDetailError('The requested camp or circular was not found.');
+        }
+      })
+      .catch(() => {
+        if (active) setDetailError('Unable to load event details. Please retry.');
+      })
+      .finally(() => {
+        if (active) setLoadingDetail(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedEventId]);
 
   // Handle Android hardware back navigation
   useEffect(() => {
@@ -159,7 +217,7 @@ export default function CampsEventsScreen() {
         return true;
       }
       if (selectedEventId) {
-        setSelectedEventId(null);
+        selectEvent(null);
         return true;
       }
       return false;
@@ -167,7 +225,7 @@ export default function CampsEventsScreen() {
 
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
-  }, [isRegModalOpen, isMusterModalOpen, isDraftsModalOpen, selectedEventId]);
+  }, [isRegModalOpen, isMusterModalOpen, isDraftsModalOpen, selectedEventId, selectEvent]);
 
   // Handle Reset Filters
   const handleResetFilters = () => {
@@ -229,7 +287,7 @@ export default function CampsEventsScreen() {
             />
             <Pressable
               style={styles.backButton}
-              onPress={() => setSelectedEventId(null)}
+              onPress={() => selectEvent(null)}
               accessible={true}
               accessibilityRole="button"
               accessibilityLabel="Return to events list"
@@ -241,7 +299,7 @@ export default function CampsEventsScreen() {
           <>
             <EventDetailView
               event={detailEvent}
-              onBack={() => setSelectedEventId(null)}
+              onBack={() => selectEvent(null)}
               onOpenRegistration={() => setIsRegModalOpen(true)}
               onOpenMusterRoll={() => setIsMusterModalOpen(true)}
               onOpenOfflineDrafts={() => setIsDraftsModalOpen(true)}
@@ -404,7 +462,7 @@ export default function CampsEventsScreen() {
               <EventCard
                 key={event.id}
                 event={event}
-                onPress={(id) => setSelectedEventId(id)}
+                onPress={(id) => selectEvent(id)}
                 onViewCircular={handleDownloadCircular}
               />
             ))}

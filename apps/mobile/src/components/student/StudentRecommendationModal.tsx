@@ -263,7 +263,7 @@ export const StudentRecommendationModal: React.FC<StudentRecommendationModalProp
 
               <View style={styles.failureTroubleshootBox}>
                 <Text style={styles.troubleshootText}>
-                  You can toggle off "Simulate Network Error" below if you triggered this failure test mode, or tap Retry to reattempt.
+                  You can toggle off “Simulate Network Error” below if you triggered this failure test mode, or tap Retry to reattempt.
                 </Text>
 
                 <View style={styles.failureToggleRow}>

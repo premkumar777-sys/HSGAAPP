@@ -51,21 +51,37 @@ export const CampMusterRollModal: React.FC<CampMusterRollModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<CampMusterSubmissionResult | null>(null);
 
-  useEffect(() => {
-    if (visible) {
+  // Reset the modal each time it opens or the event changes (adjusted during
+  // render instead of in an effect).
+  const openKey = visible ? event.id : null;
+  const [prevOpenKey, setPrevOpenKey] = useState<string | null>(null);
+  if (openKey !== prevOpenKey) {
+    setPrevOpenKey(openKey);
+    if (openKey) {
       setLoading(true);
       setIsConfirming(false);
       setSubmissionResult(null);
-      eventService
-        .getEventMusterRoll(event.id)
-        .then((items) => {
-          setMusterItems(items);
-          setLoading(false);
-        })
-        .catch(() => {
-          setLoading(false);
-        });
     }
+  }
+
+  // Fetch the muster roll while open; stale responses are ignored.
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    eventService
+      .getEventMusterRoll(event.id)
+      .then((items) => {
+        if (active) setMusterItems(items);
+      })
+      .catch(() => {
+        // Keep the empty list; loading ends below
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [visible, event.id]);
 
   const handleUpdateStatus = (studentId: string, status: CampMusterStatus) => {

@@ -38,8 +38,10 @@ export default function BadgeAssessmentScreen() {
   const params = useLocalSearchParams<{ assessmentId?: string }>();
 
   // Selected assessment state (can be initialized from route query param)
+  const routeAssessmentId =
+    typeof params.assessmentId === 'string' ? params.assessmentId : null;
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string | null>(
-    typeof params.assessmentId === 'string' ? params.assessmentId : null
+    routeAssessmentId
   );
 
   // Queue state
@@ -54,39 +56,64 @@ export default function BadgeAssessmentScreen() {
 
   // Detail view state
   const [detailItem, setDetailItem] = useState<BadgeAssessmentDetail | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [loadingDetail, setLoadingDetail] = useState(Boolean(routeAssessmentId));
 
-  // Load Assessment Queue & Metrics
-  const loadQueue = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [items, metricData] = await Promise.all([
-        assessmentService.getAssessments(),
-        assessmentService.getQueueMetrics(),
-      ]);
-      setQueueItems(items);
-      setMetrics(metricData);
-    } catch {
-      setError('Unable to load testing board assessment queue. Please retry.');
-    } finally {
-      setLoading(false);
-    }
+  // Change the selected assessment and reset the detail view in one place,
+  // so the detail effect below only has to fetch.
+  const selectAssessment = useCallback((id: string | null) => {
+    setSelectedAssessmentId(id);
+    setDetailItem(null);
+    setLoadingDetail(Boolean(id));
   }, []);
 
+  // Sync when the route's assessmentId param changes (adjust state during
+  // render instead of in an effect).
+  const [prevRouteAssessmentId, setPrevRouteAssessmentId] = useState(routeAssessmentId);
+  if (routeAssessmentId !== prevRouteAssessmentId) {
+    setPrevRouteAssessmentId(routeAssessmentId);
+    if (routeAssessmentId) {
+      selectAssessment(routeAssessmentId);
+    }
+  }
+
+  // Load Assessment Queue & Metrics
+  // Load queue & metrics. State is set only in promise callbacks; results
+  // from a stale run are ignored. Retry bumps reloadKey.
+  const [reloadKey, setReloadKey] = useState(0);
+
   useEffect(() => {
-    loadQueue();
-  }, [loadQueue]);
+    let active = true;
+    Promise.all([assessmentService.getAssessments(), assessmentService.getQueueMetrics()])
+      .then(([items, metricData]) => {
+        if (!active) return;
+        setQueueItems(items);
+        setMetrics(metricData);
+        setError(null);
+      })
+      .catch(() => {
+        if (active) setError('Unable to load testing board assessment queue. Please retry.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  const loadQueue = () => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((k) => k + 1);
+  };
 
   // Load Detail when selectedAssessmentId changes
   useEffect(() => {
     let isMounted = true;
     if (!selectedAssessmentId) {
-      setDetailItem(null);
       return;
     }
 
-    setLoadingDetail(true);
     assessmentService
       .getAssessmentById(selectedAssessmentId)
       .then((detail) => {
@@ -107,18 +134,11 @@ export default function BadgeAssessmentScreen() {
     };
   }, [selectedAssessmentId]);
 
-  // Sync params.assessmentId when route parameters update
-  useEffect(() => {
-    if (params.assessmentId && typeof params.assessmentId === 'string') {
-      setSelectedAssessmentId(params.assessmentId);
-    }
-  }, [params.assessmentId]);
-
   // Handle Android hardware back navigation
   useEffect(() => {
     const onBackPress = () => {
       if (selectedAssessmentId) {
-        setSelectedAssessmentId(null);
+        selectAssessment(null);
         return true;
       }
       return false;
@@ -126,7 +146,7 @@ export default function BadgeAssessmentScreen() {
 
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
-  }, [selectedAssessmentId]);
+  }, [selectedAssessmentId, selectAssessment]);
 
   // Filtered Queue computation
   const filteredQueue = useMemo(() => {
@@ -152,7 +172,7 @@ export default function BadgeAssessmentScreen() {
   }, []);
 
   const handleSelectAssessment = (id: string) => {
-    setSelectedAssessmentId(id);
+    selectAssessment(id);
   };
 
   const handleDecisionUpdated = (_res: AssessmentDecisionResult) => {
@@ -189,7 +209,7 @@ export default function BadgeAssessmentScreen() {
                 description={`No active testing board record matching ID "${selectedAssessmentId}" was found.`}
                 icon={<Award size={40} color={Palette.slate400} />}
                 actionLabel="Return to Queue"
-                onAction={() => setSelectedAssessmentId(null)}
+                onAction={() => selectAssessment(null)}
               />
             </Card>
           </View>
@@ -202,7 +222,7 @@ export default function BadgeAssessmentScreen() {
         <Stack.Screen options={{ title: `${detailItem.badgeName} Review` }} />
         <AssessmentDetailView
           assessment={detailItem}
-          onBack={() => setSelectedAssessmentId(null)}
+          onBack={() => selectAssessment(null)}
           onDecisionUpdated={handleDecisionUpdated}
         />
       </SafeAreaView>
