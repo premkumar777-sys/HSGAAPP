@@ -1,68 +1,95 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  ChevronRight,
-  FilterX,
-  Search,
-  Shield,
-  UserPlus,
-  Users,
-  X,
-} from 'lucide-react-native';
-import { useRouter } from 'expo-router';
+import { ChevronRight, FilterX, Search, Shield, UserPlus, Users, X } from 'lucide-react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 
+import { useAuth } from '@/auth/AuthContext';
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Card, CardBody, EmptyState, Header, LoadingIndicator, StatusBadge, TextInput } from '@/components/ui';
-import { StudentSummary } from '@/services/types';
-import { studentService } from '@/services/studentService';
+import {
+  Card,
+  CardBody,
+  EmptyState,
+  ErrorState,
+  Header,
+  LoadingIndicator,
+  StatusBadge,
+  TextInput,
+} from '@/components/ui';
+import { classLabel, MemberListItem, memberService } from '@/services/memberService';
 
-type SectionFilter = 'All' | 'Scout' | 'Guide';
-type PatrolFilter = 'All' | 'Patrol Cheetah' | 'Patrol Falcon' | 'Patrol Tiger';
+type SectionFilter = 'All' | 'scouts' | 'guides';
 
-const PATROL_OPTIONS: { label: string; value: PatrolFilter }[] = [
-  { label: 'All Patrols', value: 'All' },
-  { label: 'Cheetah', value: 'Patrol Cheetah' },
-  { label: 'Falcon', value: 'Patrol Falcon' },
-  { label: 'Tiger', value: 'Patrol Tiger' },
+const SECTION_TABS: { value: SectionFilter; label: string }[] = [
+  { value: 'All', label: 'All' },
+  { value: 'scouts', label: 'Scouts' },
+  { value: 'guides', label: 'Guides' },
 ];
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
 
 export default function StudentsScreen() {
   const router = useRouter();
-  const [students, setStudents] = useState<StudentSummary[]>([]);
+  const { session } = useAuth();
+  const [students, setStudents] = useState<MemberListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>('All');
-  const [patrolFilter, setPatrolFilter] = useState<PatrolFilter>('All');
 
-  useEffect(() => {
-    let isMounted = true;
-    studentService.getAssignedStudents().then((data) => {
-      if (isMounted) {
+  // Reload whenever the tab comes into focus; ignore results from a stale run.
+  const load = useCallback(() => {
+    let active = true;
+    memberService
+      .listMembers()
+      .then((data) => {
+        if (!active) return;
         setStudents(data);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load members.');
+      })
+      .finally(() => {
+        if (!active) return;
         setLoading(false);
-      }
-    });
+        setRefreshing(false);
+      });
     return () => {
-      isMounted = false;
+      active = false;
     };
   }, []);
+
+  useFocusEffect(load);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    load();
+  }, [load]);
 
   const handleClearFilters = useCallback(() => {
     setSearchQuery('');
     setSectionFilter('All');
-    setPatrolFilter('All');
   }, []);
 
-  const isFilterActive =
-    searchQuery.trim().length > 0 || sectionFilter !== 'All' || patrolFilter !== 'All';
+  const isFilterActive = searchQuery.trim().length > 0 || sectionFilter !== 'All';
 
   const filteredStudents = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -70,40 +97,33 @@ export default function StudentsScreen() {
       const matchesSearch =
         !query ||
         s.fullName.toLowerCase().includes(query) ||
-        s.memberId.toLowerCase().includes(query);
-
-      const matchesSection =
-        sectionFilter === 'All' ? true : s.section === sectionFilter;
-
-      const matchesPatrol =
-        patrolFilter === 'All' ? true : s.patrolName === patrolFilter;
-
-      return matchesSearch && matchesSection && matchesPatrol;
+        s.memberCode.toLowerCase().includes(query);
+      const matchesSection = sectionFilter === 'All' || s.wing === sectionFilter;
+      return matchesSearch && matchesSection;
     });
-  }, [students, searchQuery, sectionFilter, patrolFilter]);
+  }, [students, searchQuery, sectionFilter]);
 
   const handleSelectStudent = (studentId: string) => {
-    router.push({
-      pathname: '/student-detail',
-      params: { studentId },
-    });
+    router.push({ pathname: '/student-detail', params: { studentId } });
   };
+
+  const subtitle = session?.user.unitName || session?.user.schoolName || 'Your members';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <Header
         title="My Students"
-        subtitle="14th East Hyderabad Scout Troop"
+        subtitle={subtitle}
         rightAction={
           <Pressable
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel="Add new member"
+            accessibilityLabel="How to register a new member"
             onPress={() =>
               Alert.alert(
-                'Member Enrolment Notice',
-                'New scout and guide registrations are officially processed through the HSGA State Portal and countersigned by the School Principal. Direct mobile enrolment will sync in Phase 2.',
-                [{ text: 'Understood', style: 'default' }]
+                'Register a member',
+                'New Scouts and Guides are registered on the HSGA web portal (Members → Register member). They appear here as soon as they are registered.',
+                [{ text: 'OK', style: 'default' }],
               )
             }
             style={styles.addBtn}>
@@ -112,7 +132,7 @@ export default function StudentsScreen() {
         }
       />
 
-      {/* Filter and Search Controls */}
+      {/* Search and section filter */}
       <View style={styles.filterSection}>
         <TextInput
           placeholder="Search by name or Member ID..."
@@ -134,64 +154,26 @@ export default function StudentsScreen() {
           containerStyle={styles.searchBar}
         />
 
-        {/* Section Tabs: All / Scout / Guide */}
         <View style={styles.sectionRow}>
           <Text style={styles.filterCategoryLabel}>Section:</Text>
           <View style={styles.filterPills}>
-            {(['All', 'Scout', 'Guide'] as const).map((tab) => (
+            {SECTION_TABS.map((tab) => (
               <Pressable
-                key={tab}
-                onPress={() => setSectionFilter(tab)}
+                key={tab.value}
+                onPress={() => setSectionFilter(tab.value)}
                 accessible={true}
                 accessibilityRole="button"
-                accessibilityLabel={`Filter by ${tab === 'All' ? 'all sections' : tab}`}
-                style={[
-                  styles.pill,
-                  sectionFilter === tab && styles.pillActive,
-                ]}>
-                <Text
-                  style={[
-                    styles.pillText,
-                    sectionFilter === tab && styles.pillTextActive,
-                  ]}>
-                  {tab === 'All' ? 'All' : `${tab}s`}
+                accessibilityState={{ selected: sectionFilter === tab.value }}
+                accessibilityLabel={`Show ${tab.value === 'All' ? 'all members' : tab.label}`}
+                style={[styles.pill, sectionFilter === tab.value && styles.pillActive]}>
+                <Text style={[styles.pillText, sectionFilter === tab.value && styles.pillTextActive]}>
+                  {tab.label}
                 </Text>
               </Pressable>
             ))}
           </View>
         </View>
 
-        {/* Patrol Filter Chips */}
-        <View style={styles.patrolRow}>
-          <Text style={styles.filterCategoryLabel}>Patrol:</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.patrolPillContainer}>
-            {PATROL_OPTIONS.map((opt) => (
-              <Pressable
-                key={opt.value}
-                onPress={() => setPatrolFilter(opt.value)}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel={`Filter by ${opt.label}`}
-                style={[
-                  styles.patrolChip,
-                  patrolFilter === opt.value && styles.patrolChipActive,
-                ]}>
-                <Text
-                  style={[
-                    styles.patrolChipText,
-                    patrolFilter === opt.value && styles.patrolChipTextActive,
-                  ]}>
-                  {opt.label}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* Result Counter & Clear Filter Action */}
         <View style={styles.statusBar}>
           <Text style={styles.countText}>
             Showing {filteredStudents.length} of {students.length} members
@@ -210,22 +192,33 @@ export default function StudentsScreen() {
         </View>
       </View>
 
-      {/* Roster List or States */}
       <ScrollView
         style={styles.listContainer}
-        contentContainerStyle={styles.scrollContent}>
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[Palette.navy800]}
+            tintColor={Palette.navy800}
+          />
+        }>
         {loading ? (
           <View style={styles.centerContainer}>
-            <LoadingIndicator message="Loading assigned scout troop roster..." />
+            <LoadingIndicator message="Loading your members..." />
           </View>
+        ) : error && students.length === 0 ? (
+          <Card style={styles.emptyCard}>
+            <ErrorState message={error} onRetry={onRefresh} />
+          </Card>
         ) : filteredStudents.length === 0 ? (
           <Card style={styles.emptyCard}>
             <EmptyState
               title="No Members Found"
               description={
                 isFilterActive
-                  ? 'No Scouts or Guides match your search and active filters. Try modifying or clearing your filters.'
-                  : 'No active student records available in this troop.'
+                  ? 'No Scouts or Guides match your search. Try changing or clearing the filters.'
+                  : 'No members are registered in your unit yet. They are registered on the HSGA web portal.'
               }
               icon={<Users size={36} color={Palette.slate400} />}
               actionLabel={isFilterActive ? 'Clear All Filters' : undefined}
@@ -235,75 +228,51 @@ export default function StudentsScreen() {
         ) : (
           <Card style={styles.card}>
             <CardBody style={styles.cardBody}>
-              {filteredStudents.map((student, idx) => (
-                <Pressable
-                  key={student.id}
-                  onPress={() => handleSelectStudent(student.id)}
-                  accessible={true}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${student.fullName}, ${student.rankDisplay}, ${student.memberId}, Patrol: ${student.patrolName}`}
-                  style={({ pressed }) => [
-                    styles.studentRow,
-                    idx !== filteredStudents.length - 1 && styles.rowBorder,
-                    pressed && styles.rowPressed,
-                  ]}>
-                  {/* Avatar badge with section tint */}
-                  <View
-                    style={[
-                      styles.avatar,
-                      student.section === 'Guide' ? styles.avatarGuide : styles.avatarScout,
+              {filteredStudents.map((student, idx) => {
+                const guide = student.wing === 'guides';
+                const classText = classLabel(student);
+                return (
+                  <Pressable
+                    key={student.id}
+                    onPress={() => handleSelectStudent(student.id)}
+                    accessible={true}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${student.fullName}, ${student.memberCode}, ${student.unitName}${
+                      student.status === 'inactive' ? ', inactive' : ''
+                    }`}
+                    style={({ pressed }) => [
+                      styles.studentRow,
+                      idx !== filteredStudents.length - 1 && styles.rowBorder,
+                      pressed && styles.rowPressed,
                     ]}>
-                    <Text
-                      style={[
-                        styles.avatarText,
-                        student.section === 'Guide'
-                          ? styles.avatarTextGuide
-                          : styles.avatarTextScout,
-                      ]}>
-                      {student.fullName
-                        .split(' ')
-                        .map((n) => n[0])
-                        .slice(0, 2)
-                        .join('')}
-                    </Text>
-                  </View>
-
-                  <View style={styles.studentInfo}>
-                    <View style={styles.nameRow}>
-                      <Text style={styles.studentName} numberOfLines={1}>
-                        {student.fullName}
-                      </Text>
-                      <StatusBadge
-                        label={student.rankDisplay}
-                        variant={student.rank === 'tritiya_sopan' ? 'warning' : 'info'}
-                        size="sm"
-                      />
-                    </View>
-
-                    <Text style={styles.studentMeta}>
-                      {student.memberId} • {student.patrolName}
-                    </Text>
-
-                    <View style={styles.attendanceRow}>
-                      <View
-                        style={[
-                          styles.attendanceIndicator,
-                          student.attendanceRate >= 95
-                            ? styles.attExcellent
-                            : student.attendanceRate >= 90
-                            ? styles.attGood
-                            : styles.attWarning,
-                        ]}
-                      />
-                      <Text style={styles.attendanceRate}>
-                        Attendance: {student.attendanceRate}% • Last Seen: {student.lastSeenDate}
+                    <View style={[styles.avatar, guide ? styles.avatarGuide : styles.avatarScout]}>
+                      <Text style={[styles.avatarText, guide ? styles.avatarTextGuide : styles.avatarTextScout]}>
+                        {initials(student.fullName)}
                       </Text>
                     </View>
-                  </View>
 
-                  <ChevronRight size={18} color={Palette.slate400} style={styles.chevron} />
-                </Pressable>
-              ))}
+                    <View style={styles.studentInfo}>
+                      <View style={styles.nameRow}>
+                        <Text style={styles.studentName} numberOfLines={1}>
+                          {student.fullName}
+                        </Text>
+                        {student.status === 'inactive' ? (
+                          <StatusBadge label="Inactive" variant="neutral" size="sm" />
+                        ) : null}
+                      </View>
+                      <Text style={styles.studentMeta}>
+                        {student.memberCode}
+                        {classText ? ` • ${classText}` : ''}
+                      </Text>
+                      <Text style={styles.studentMeta} numberOfLines={1}>
+                        {student.unitName}
+                      </Text>
+                    </View>
+
+                    <ChevronRight size={18} color={Palette.slate400} style={styles.chevron} />
+                  </Pressable>
+                );
+              })}
             </CardBody>
           </Card>
         )}
@@ -311,7 +280,8 @@ export default function StudentsScreen() {
         <View style={styles.mockDisclaimer}>
           <Shield size={14} color={Palette.slate400} style={styles.mockIcon} />
           <Text style={styles.mockText}>
-            Sample Scout register isolated from production. Member data mutations will connect to Supabase RLS in Phase 2.
+            You see only the members of your unit or school. Rank, patrol and attendance will appear here when those
+            modules are built.
           </Text>
         </View>
       </ScrollView>
@@ -348,11 +318,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.xs,
   },
-  patrolRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.xs,
-  },
   filterCategoryLabel: {
     fontSize: Typography.fontSizes.xs,
     fontWeight: Typography.fontWeights.semibold,
@@ -384,34 +349,6 @@ const styles = StyleSheet.create({
     color: Palette.slate700,
   },
   pillTextActive: {
-    color: Palette.white,
-    fontWeight: Typography.fontWeights.semibold,
-  },
-  patrolPillContainer: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-    paddingVertical: 2,
-  },
-  patrolChip: {
-    minHeight: TouchTarget.minHeight,
-    paddingHorizontal: Spacing.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: BorderRadius.full,
-    backgroundColor: Palette.slate100,
-    borderWidth: 1,
-    borderColor: Palette.slate200,
-  },
-  patrolChipActive: {
-    backgroundColor: Palette.green700,
-    borderColor: Palette.green700,
-  },
-  patrolChipText: {
-    fontSize: Typography.fontSizes.xs,
-    fontWeight: Typography.fontWeights.medium,
-    color: Palette.slate700,
-  },
-  patrolChipTextActive: {
     color: Palette.white,
     fontWeight: Typography.fontWeights.semibold,
   },
@@ -451,11 +388,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xxxl,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  loadingText: {
-    marginTop: Spacing.md,
-    fontSize: Typography.fontSizes.sm,
-    color: Palette.slate600,
   },
   card: {
     backgroundColor: Palette.white,
@@ -529,31 +461,6 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.xs,
     color: Palette.slate500,
     marginBottom: 2,
-  },
-  attendanceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  attendanceIndicator: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 6,
-  },
-  attExcellent: {
-    backgroundColor: Palette.green700,
-  },
-  attGood: {
-    backgroundColor: Palette.infoText,
-  },
-  attWarning: {
-    backgroundColor: Palette.warningText,
-  },
-  attendanceRate: {
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate600,
-    fontWeight: Typography.fontWeights.medium,
   },
   chevron: {
     marginLeft: Spacing.sm,

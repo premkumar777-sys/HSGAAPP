@@ -79,7 +79,7 @@ function RootNavigator() {
           name="student-detail"
           options={{
             presentation: 'card',
-            headerTitle: 'Scout Profile',
+            headerTitle: 'Member',
           }}
         />
         <Stack.Screen
