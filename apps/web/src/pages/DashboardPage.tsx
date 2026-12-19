@@ -14,7 +14,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description="State-wide overview of the HSGA Telangana hierarchy." />
+      <PageHeader title="Dashboard" description="Overview of the districts, schools and units in your scope." />
 
       {loading ? (
         <LoadingState />
@@ -25,7 +25,6 @@ export function DashboardPage() {
           <Stat label="Districts" value={data.districts} to="/districts" />
           <Stat label="Schools" value={data.schools} to="/schools" />
           <Stat label="Units" value={data.units} to="/units" />
-          <Stat label="Schools pending approval" value={data.pendingSchools} to="/schools" />
         </div>
       ) : null}
     </>

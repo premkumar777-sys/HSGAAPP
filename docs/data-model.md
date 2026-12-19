@@ -98,6 +98,15 @@ users whose `banned_until` is in the future. This applies to hierarchy,
 catalog, profile and assignment policies, so an otherwise valid but revoked
 JWT cannot continue reading these tables until token expiry.
 
+User administration (migration `20261219130000_user_administration`) runs
+through `SECURITY DEFINER` functions that each check `users.manage` for the
+organisation with `private.has_permission`, then write an `audit_events` row in
+the same transaction: `assign_role`, `revoke_role` (an administrator cannot
+remove their own role), `list_organisation_users` and `can_manage_users`.
+`profiles.must_change_password` marks accounts created with a temporary
+password; only `complete_password_change()` clears it. Clients still have no
+write grant on `user_assignments` or `audit_events`.
+
 Authenticated table grants are intentionally narrower than the trusted
 server grants:
 

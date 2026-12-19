@@ -7,9 +7,9 @@ select extensions.plan(20);
 -- Synthetic fixtures only.
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data)
 values
-    ('11000000-0000-0000-0000-000000000001', 'treasurer@example.test', '{}', '{}'),
-    ('11000000-0000-0000-0000-000000000002', 'district@example.test', '{}', '{}'),
-    ('11000000-0000-0000-0000-000000000003', 'scoutmaster@example.test', '{}', '{}');
+    ('11000000-0000-0000-0000-000000000001', 'treasurer@roles.test.invalid', '{}', '{}'),
+    ('11000000-0000-0000-0000-000000000002', 'district@roles.test.invalid', '{}', '{}'),
+    ('11000000-0000-0000-0000-000000000003', 'scoutmaster@roles.test.invalid', '{}', '{}');
 
 insert into public.organisations (id, name, code)
 values

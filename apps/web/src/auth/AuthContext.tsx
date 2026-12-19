@@ -10,6 +10,7 @@ interface AuthContextValue {
   initialising: boolean;
   signIn: (payload: SignInPayload) => Promise<void>;
   signOut: () => Promise<void>;
+  changePassword: (newPassword: string) => Promise<void>;
   /** UI convenience only. The server (RLS) is what actually enforces access. */
   can: (permission: PermissionCode) => boolean;
 }
@@ -27,11 +28,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((restored) => {
         if (active) setSession(restored);
       })
+      .catch(() => {
+        if (active) setSession(null);
+      })
       .finally(() => {
         if (active) setInitialising(false);
       });
+    // Session ended elsewhere: expired refresh token, sign-out in another tab.
+    const unsubscribe = authService.onSignedOut(() => {
+      if (active) setSession(null);
+    });
     return () => {
       active = false;
+      unsubscribe();
     };
   }, []);
 
@@ -44,14 +53,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }, []);
 
+  const changePassword = useCallback(async (newPassword: string) => {
+    await authService.changePassword(newPassword);
+    setSession(await authService.getSession());
+  }, []);
+
   const can = useCallback(
     (permission: PermissionCode) => session?.user.permissions.includes(permission) ?? false,
     [session],
   );
 
   const value = useMemo(
-    () => ({ session, initialising, signIn, signOut, can }),
-    [session, initialising, signIn, signOut, can],
+    () => ({ session, initialising, signIn, signOut, changePassword, can }),
+    [session, initialising, signIn, signOut, changePassword, can],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

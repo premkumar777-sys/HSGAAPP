@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
 import { orgService } from '@/services/orgService';
 import type { District, School, Unit } from '@/services/types';
@@ -102,13 +102,13 @@ const fetchSchools = () => orgService.getSchools();
 const fetchUnits = () => orgService.getUnits();
 const districtSearch = (d: District) => `${d.name} ${d.code}`;
 const schoolSearch = (s: School) => `${s.name} ${s.code} ${s.districtName}`;
-const unitSearch = (u: Unit) => `${u.name} ${u.code} ${u.schoolName}`;
+const unitSearch = (u: Unit) => `${u.name} ${u.code} ${u.schoolName} ${u.districtName}`;
 
 export function DistrictsPage() {
   return (
     <ListPage<District>
       title="Districts"
-      description="Districts in your scope. Telangana has 33 districts; sample data shows a few."
+      description="Districts in your scope."
       noun="districts"
       fetcher={fetchDistricts}
       searchText={districtSearch}
@@ -135,15 +135,6 @@ export function SchoolsPage() {
         { header: 'School', cell: (s) => s.name },
         { header: 'District', cell: (s) => s.districtName },
         { header: 'Units', cell: (s) => s.unitCount, numeric: true },
-        {
-          header: 'Status',
-          cell: (s) =>
-            s.status === 'active' ? (
-              <StatusBadge label="Active" tone="success" />
-            ) : (
-              <StatusBadge label="Pending approval" tone="warning" />
-            ),
-        },
       ]}
     />
   );
@@ -161,10 +152,7 @@ export function UnitsPage() {
         { header: 'Code', cell: (u) => u.code },
         { header: 'Unit', cell: (u) => u.name },
         { header: 'School', cell: (u) => u.schoolName },
-        {
-          header: 'Section',
-          cell: (u) => <StatusBadge label={u.section === 'scouts' ? 'Scouts' : 'Guides'} tone="neutral" />,
-        },
+        { header: 'District', cell: (u) => u.districtName },
       ]}
     />
   );

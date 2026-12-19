@@ -6,12 +6,15 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { DistrictsPage, SchoolsPage, UnitsPage } from '@/pages/OrganisationPages';
 import { ComingSoonPage, NotFoundPage } from '@/pages/StatusPages';
+import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
+import { UsersPage } from '@/pages/UsersPage';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   {
     element: <RequireAuth />,
     children: [
+      { path: 'change-password', element: <ChangePasswordPage /> },
       {
         element: <AppLayout />,
         children: [
@@ -24,6 +27,7 @@ export const router = createBrowserRouter([
           { path: 'certificates', element: <ComingSoonPage title="Certificates" phase="Phase 4" /> },
           { path: 'reports', element: <ComingSoonPage title="Reports" phase="Phase 8" /> },
           { element: <RequirePermission permission="finance.read" />, children: [{ path: 'finance', element: <ComingSoonPage title="Finance" phase="Phase 5" /> }] },
+          { element: <RequirePermission permission="users.manage" />, children: [{ path: 'users', element: <UsersPage /> }] },
           { element: <RequirePermission permission="audit.read" />, children: [{ path: 'audit', element: <ComingSoonPage title="Audit log" phase="Phase 1" /> }] },
           { path: '*', element: <NotFoundPage /> },
         ],

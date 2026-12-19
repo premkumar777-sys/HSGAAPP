@@ -26,15 +26,21 @@ export interface AdminUser {
   id: string;
   displayName: string;
   email: string;
+  /** The user's highest-level role, e.g. "Super Administrator". */
   roleName: string;
+  /** Where that role applies, e.g. "HSGA Telangana" or "Hyderabad district". */
   scopeLabel: string;
+  /** Number of further role assignments beyond the one shown. */
+  extraRoleCount: number;
+  organisationId: string;
+  /** Union of permission codes from all of the user's roles. UI hints only. */
   permissions: PermissionCode[];
+  /** Account was created with a temporary password that must be changed. */
+  mustChangePassword: boolean;
 }
 
 export interface AdminSession {
   user: AdminUser;
-  /** True while services are mocks; the UI shows a prototype notice. */
-  isMockSession: boolean;
 }
 
 export interface SignInPayload {
@@ -60,7 +66,6 @@ export interface School {
   /** School code; the permanent HSGAUID will be added with the school master. */
   code: string;
   unitCount: number;
-  status: 'active' | 'pending';
 }
 
 export interface Unit {
@@ -69,14 +74,61 @@ export interface Unit {
   districtId: string;
   schoolId: string;
   schoolName: string;
+  districtName: string;
   name: string;
   code: string;
-  section: 'scouts' | 'guides';
 }
 
 export interface DashboardSummary {
   districts: number;
   schools: number;
   units: number;
-  pendingSchools: number;
+}
+
+export type RoleCode =
+  | 'super_admin'
+  | 'state_official'
+  | 'secretary'
+  | 'treasurer'
+  | 'district_official'
+  | 'school_coordinator'
+  | 'scout_master'
+  | 'guide_captain'
+  | 'member';
+
+export type ScopeLevel = 'organisation' | 'district' | 'school' | 'unit';
+
+export interface Role {
+  code: RoleCode;
+  name: string;
+  scopeLevel: ScopeLevel;
+}
+
+/** One role assignment of one user, as listed for administrators. */
+export interface UserAssignmentRow {
+  assignmentId: string;
+  userId: string;
+  email: string;
+  displayName: string | null;
+  isActive: boolean;
+  roleCode: RoleCode;
+  roleName: string;
+  scopeLabel: string;
+  assignedAt: string;
+}
+
+export interface CreateUserPayload {
+  email: string;
+  displayName: string;
+  roleCode: RoleCode;
+  organisationId: string;
+  districtId?: string;
+  schoolId?: string;
+  unitId?: string;
+}
+
+export interface CreateUserResult {
+  userId: string;
+  /** Shown to the administrator once; the user must change it at first sign-in. */
+  temporaryPassword: string;
 }

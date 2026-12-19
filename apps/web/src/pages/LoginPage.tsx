@@ -51,10 +51,6 @@ export function LoginPage() {
           <div className="card-body">
             <h2>Sign in</h2>
 
-            <div className="alert alert-info">
-              Prototype mode: sign-in is not yet connected to the server.
-            </div>
-
             {error ? (
               <div className="alert alert-danger" role="alert">
                 {error}

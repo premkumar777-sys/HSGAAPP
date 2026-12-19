@@ -22,7 +22,8 @@ enabled = false
 enabled = true
 
 [db.seed]
-enabled = false
+enabled = true
+sql_paths = ["./seed.sql"]
 
 [realtime]
 enabled = true
@@ -47,10 +48,15 @@ file_size_limit = "50MiB"
 
 [auth]
 enabled = true
-site_url = "http://127.0.0.1:3000"
-additional_redirect_urls = ["http://localhost:3000"]
+site_url = "http://localhost:5180"
+additional_redirect_urls = ["http://localhost:5180", "http://127.0.0.1:5180"]
 jwt_expiry = 3600
-enable_signup = true
+# Accounts are created by administrators only (admin-create-user function).
+enable_signup = false
 
 [analytics]
 enabled = false
+
+[functions.admin-create-user]
+# The gateway rejects calls without a valid signed-in user's token.
+verify_jwt = true

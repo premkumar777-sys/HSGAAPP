@@ -11,6 +11,10 @@ export function RequireAuth() {
   const location = useLocation();
   if (initialising) return <LoadingState label="Checking your session…" />;
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // A temporary password set by an administrator must be replaced first.
+  if (session.user.mustChangePassword && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
+  }
   return <Outlet />;
 }
 

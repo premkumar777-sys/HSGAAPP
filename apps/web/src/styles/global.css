@@ -551,3 +551,26 @@ table.table {
     padding: 16px;
   }
 }
+
+/* Forms in cards (Users page) */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0 16px;
+  align-items: end;
+}
+.form-actions {
+  padding-bottom: 16px;
+}
+select.input {
+  appearance: auto;
+}
+.btn + .btn {
+  margin-top: 8px;
+}
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--slate-100);
+  padding: 1px 6px;
+  border-radius: 4px;
+}

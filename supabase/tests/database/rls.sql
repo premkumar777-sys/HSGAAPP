@@ -6,8 +6,8 @@ select extensions.plan(31);
 
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data)
 values
-    ('10000000-0000-0000-0000-000000000001', 'district@example.test', '{}', '{}'),
-    ('10000000-0000-0000-0000-000000000002', 'school@example.test', '{}', '{}');
+    ('10000000-0000-0000-0000-000000000001', 'district@rls.test.invalid', '{}', '{}'),
+    ('10000000-0000-0000-0000-000000000002', 'school@rls.test.invalid', '{}', '{}');
 
 insert into public.organisations (id, name, code)
 values
