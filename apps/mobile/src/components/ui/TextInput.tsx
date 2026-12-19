@@ -47,6 +47,8 @@ export const TextInput: React.FC<TextInputProps> = ({
         {leadingIcon ? <View style={styles.leading}>{leadingIcon}</View> : null}
 
         <RNTextInput
+          // The visible label is a separate Text, so name the field for screen readers too.
+          accessibilityLabel={label}
           style={[styles.input, style]}
           placeholderTextColor={Palette.slate400}
           onFocus={(e) => {

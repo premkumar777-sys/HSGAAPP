@@ -27,6 +27,11 @@ export type PermissionCode =
   | 'attendance.take'
   | 'attendance.correct'
   | 'attendance.configure'
+  | 'training.read'
+  | 'training.record'
+  | 'training.verify'
+  | 'training.approve'
+  | 'training.configure'
   // Planned; not yet in the database.
   | 'certificates.read'
   | 'reports.read';
@@ -343,4 +348,117 @@ export interface NotificationItem {
   link: string | null;
   createdAt: string;
   read: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Training: syllabus, progress and badges
+// ---------------------------------------------------------------------------
+
+export const REQUIREMENT_CATEGORIES = {
+  scouting_knowledge: 'Scouting knowledge',
+  knots_lashings: 'Knots and lashings',
+  first_aid: 'First aid',
+  pioneering: 'Pioneering',
+  fire_cooking: 'Fire and cooking',
+  estimation: 'Estimation',
+  mapping: 'Mapping',
+  signalling: 'Signalling',
+  hikes: 'Hikes',
+  projects: 'Projects',
+  exercise_yoga: 'Exercise and yoga',
+  proficiency_badges: 'Proficiency badges',
+  other: 'Other',
+} as const;
+export type RequirementCategory = keyof typeof REQUIREMENT_CATEGORIES;
+
+export interface TrainingRequirement {
+  id: string;
+  levelId: string;
+  category: RequirementCategory;
+  title: string;
+  description: string;
+  mandatory: boolean;
+  requiresApproval: boolean;
+  sequence: number;
+  active: boolean;
+}
+
+export interface TrainingLevel {
+  id: string;
+  organisationId: string;
+  code: string;
+  name: string;
+  sequence: number;
+  durationMonths: number | null;
+  description: string;
+  active: boolean;
+  requirements: TrainingRequirement[];
+}
+
+export interface Badge {
+  id: string;
+  organisationId: string;
+  code: string;
+  name: string;
+  description: string;
+  requiresApproval: boolean;
+  active: boolean;
+}
+
+export type ProgressStatus = 'in_training' | 'submitted' | 'verified' | 'approved' | 'rework';
+export type MemberBadgeStatus = 'not_passed' | 'submitted' | 'verified' | 'issued' | 'rework';
+
+export interface RequirementProgress {
+  id: string;
+  requirementId: string;
+  status: ProgressStatus;
+  completedOn: string | null;
+  assessorName: string | null;
+  score: number | null;
+  notes: string | null;
+  submittedByName: string | null;
+  verifiedByName: string | null;
+  approvedByName: string | null;
+  decisionNote: string | null;
+}
+
+export interface MemberBadge {
+  id: string;
+  badgeId: string;
+  badgeName: string;
+  status: MemberBadgeStatus;
+  result: 'pass' | 'fail';
+  assessedOn: string;
+  examinerName: string;
+  badgeNumber: string | null;
+  issuedOn: string | null;
+  decisionNote: string | null;
+}
+
+export interface MemberTraining {
+  levels: TrainingLevel[];
+  progress: RequirementProgress[];
+  badges: MemberBadge[];
+}
+
+export interface TrainingQueueItem {
+  id: string;
+  kind: 'requirement' | 'badge';
+  step: 'verify' | 'approve';
+  memberId: string;
+  memberCode: string;
+  fullName: string;
+  unitName: string;
+  itemName: string;
+  levelName: string | null;
+  category: RequirementCategory | null;
+  doneOn: string | null;
+  assessorName: string | null;
+  score: number | null;
+  notes: string | null;
+  submittedByName: string | null;
+  submittedAt: string | null;
+  verifiedByName: string | null;
+  /** Whether a state approval follows verification. */
+  requiresApproval: boolean;
 }

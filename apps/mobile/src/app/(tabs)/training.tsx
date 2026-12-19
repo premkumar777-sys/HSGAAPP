@@ -1,244 +1,214 @@
-import React from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Award, BookOpen, CheckCircle2, ChevronRight, Lock } from 'lucide-react-native';
+import { BookOpen, ChevronRight, Search, X } from 'lucide-react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 
-import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
-import { Card, CardBody, Header, StatusBadge } from '@/components/ui';
+import { useAuth } from '@/auth/AuthContext';
+import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  Header,
+  LoadingIndicator,
+  StatusBadge,
+  TextInput,
+} from '@/components/ui';
+import { MemberListItem, memberService } from '@/services/memberService';
+import { MemberLevelSummary, trainingService } from '@/services/trainingService';
 
-interface SyllabusStage {
-  id: string;
-  rank: string;
-  levelTitle: string;
-  description: string;
-  requirementsCount: number;
-  completedCount: number;
-  status: 'completed' | 'in_progress' | 'locked';
+interface Row {
+  member: MemberListItem;
+  summary: MemberLevelSummary | undefined;
 }
 
 export default function TrainingScreen() {
-  const stages: SyllabusStage[] = [
-    {
-      id: 'stg_1',
-      rank: 'Pravesh',
-      levelTitle: 'Scout Promise, Law & Motto',
-      description: 'Foundational scout discipline, uniform code, salute, and sign.',
-      requirementsCount: 6,
-      completedCount: 6,
-      status: 'completed',
-    },
-    {
-      id: 'stg_2',
-      rank: 'Pratham Sopan',
-      levelTitle: 'Basic Scoutcraft & First Aid',
-      description: 'Whippings, sheet bend, clove hitch, compass bearings, patrol flags.',
-      requirementsCount: 10,
-      completedCount: 10,
-      status: 'completed',
-    },
-    {
-      id: 'stg_3',
-      rank: 'Dwitiya Sopan',
-      levelTitle: 'Pioneering & Wilderness Safety',
-      description: 'Square lashing, shear lashing, estimation, 6km hike report, camp cooking.',
-      requirementsCount: 12,
-      completedCount: 9,
-      status: 'in_progress',
-    },
-    {
-      id: 'stg_4',
-      rank: 'Tritiya Sopan',
-      levelTitle: 'Advanced Expedition & Community Service',
-      description: 'Tripod lashing, star study, 10km cycle expedition, 2 proficiency badges.',
-      requirementsCount: 14,
-      completedCount: 0,
-      status: 'locked',
-    },
-    {
-      id: 'stg_5',
-      rank: 'Rajya Puraskar',
-      levelTitle: "State Governor's Scout Award",
-      description: 'Testing camp evaluated by State Headquarters Board of Examiners.',
-      requirementsCount: 8,
-      completedCount: 0,
-      status: 'locked',
-    },
-    {
-      id: 'stg_6',
-      rank: 'Rashtrapati Scout',
-      levelTitle: "President's Scout Award",
-      description: 'Highest national award administered by National Headquarters.',
-      requirementsCount: 6,
-      completedCount: 0,
-      status: 'locked',
-    },
-  ];
+  const router = useRouter();
+  const { can } = useAuth();
+  const canRecord = can('training.record');
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const members = (await memberService.listMembers()).filter((m) => m.status === 'active');
+      const summaries = await trainingService.getSummaries(members.map((m) => m.id));
+      setRows(members.map((member) => ({ member, summary: summaries.get(member.id) })));
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load training records.');
+    }
+  }, []);
+
+  // Reload whenever the tab comes into view, so changes made on a member's page show here.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!rows || !q) return rows ?? [];
+    return rows.filter(
+      (r) => r.member.fullName.toLowerCase().includes(q) || r.member.memberCode.toLowerCase().includes(q),
+    );
+  }, [rows, query]);
+
+  const counts = useMemo(() => {
+    const all = rows ?? [];
+    return {
+      pending: all.reduce((n, r) => n + (r.summary?.pending ?? 0), 0),
+      rework: all.reduce((n, r) => n + (r.summary?.rework ?? 0), 0),
+    };
+  }, [rows]);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <Header
-        title="Training Progression"
-        subtitle="HSGA Official Syllabus Stages"
-      />
-
-      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      <Header title="Training" subtitle="Syllabus progress and badge assessments" />
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
         <View style={styles.introCard}>
-          <BookOpen size={20} color={Palette.navy800} style={styles.introIcon} />
-          <View style={styles.introTextWrapper}>
-            <Text style={styles.introTitle}>Syllabus Tracking & Practical Verification</Text>
-            <Text style={styles.introText}>
-              Scout progression requires practical evidence and Unit Leader sign-off before submission to the District Assessment Board.
-            </Text>
-          </View>
+          <BookOpen size={20} color={Palette.navy800} />
+          <Text style={styles.introText}>
+            {canRecord
+              ? 'Choose a member to record progress or a badge assessment. Submitted items go to the district for verification.'
+              : 'Training progress recorded by the unit leader.'}
+          </Text>
         </View>
 
-        {stages.map((stage) => {
-          const isCompleted = stage.status === 'completed';
-          const isInProgress = stage.status === 'in_progress';
+        {rows === null && !error ? <LoadingIndicator message="Loading members…" /> : null}
+        {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
 
-          return (
-            <Card key={stage.id} style={styles.stageCard}>
-              <CardBody style={styles.cardBody}>
-                <View style={styles.cardHeaderRow}>
-                  <View style={styles.rankBadgeRow}>
-                    <Text style={styles.rankName}>{stage.rank}</Text>
-                    <StatusBadge
-                      label={
-                        isCompleted
-                          ? 'Completed'
-                          : isInProgress
-                          ? 'In Progress'
-                          : 'Locked'
-                      }
-                      variant={
-                        isCompleted
-                          ? 'success'
-                          : isInProgress
-                          ? 'warning'
-                          : 'neutral'
-                      }
-                      size="sm"
-                    />
-                  </View>
+        {rows && !error ? (
+          <>
+            {counts.pending + counts.rework > 0 ? (
+              <View style={styles.countRow}>
+                {counts.pending > 0 ? (
+                  <StatusBadge label={`${counts.pending} waiting for verification`} variant="info" size="sm" />
+                ) : null}
+                {counts.rework > 0 ? (
+                  <StatusBadge label={`${counts.rework} sent back for rework`} variant="warning" size="sm" />
+                ) : null}
+              </View>
+            ) : null}
 
-                  {isCompleted ? (
-                    <CheckCircle2 size={18} color={Palette.green700} />
-                  ) : isInProgress ? (
-                    <Award size={18} color={Palette.amber600} />
-                  ) : (
-                    <Lock size={16} color={Palette.slate400} />
-                  )}
-                </View>
+            {rows.length > 6 ? (
+              <TextInput
+                placeholder="Search by name or member ID"
+                value={query}
+                onChangeText={setQuery}
+                leadingIcon={<Search size={18} color={Palette.slate500} />}
+                trailingIcon={
+                  query ? (
+                    <Pressable onPress={() => setQuery('')} accessibilityLabel="Clear search" hitSlop={12}>
+                      <X size={18} color={Palette.slate500} />
+                    </Pressable>
+                  ) : undefined
+                }
+                autoCorrect={false}
+                containerStyle={styles.search}
+              />
+            ) : null}
 
-                <Text style={styles.levelTitle}>{stage.levelTitle}</Text>
-                <Text style={styles.description}>{stage.description}</Text>
-
-                <View style={styles.progressRow}>
-                  <Text style={styles.progressText}>
-                    {stage.completedCount} of {stage.requirementsCount} requirements completed
-                  </Text>
-                  <ChevronRight size={16} color={Palette.slate400} />
-                </View>
-              </CardBody>
-            </Card>
-          );
-        })}
+            {filtered.length === 0 ? (
+              <EmptyState
+                title={rows.length === 0 ? 'No active members' : 'No matches'}
+                description={
+                  rows.length === 0
+                    ? 'Members registered in your unit appear here.'
+                    : 'Try a different name or member ID.'
+                }
+              />
+            ) : (
+              <Card style={styles.listCard}>
+                {filtered.map(({ member, summary }, index) => (
+                  <Pressable
+                    key={member.id}
+                    onPress={() => router.push({ pathname: '/member-training', params: { memberId: member.id } })}
+                    style={({ pressed }) => [
+                      styles.row,
+                      index > 0 && styles.rowDivider,
+                      pressed && styles.rowPressed,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${member.fullName}, ${summaryText(summary)}`}>
+                    <View style={styles.rowText}>
+                      <Text style={styles.name}>{member.fullName}</Text>
+                      <Text style={styles.meta}>
+                        {member.memberCode} · {member.unitName}
+                      </Text>
+                      <Text style={styles.level}>{summaryText(summary)}</Text>
+                    </View>
+                    <View style={styles.rowRight}>
+                      {summary?.rework ? <StatusBadge label="Rework" variant="warning" size="sm" /> : null}
+                      <ChevronRight size={18} color={Palette.slate400} />
+                    </View>
+                  </Pressable>
+                ))}
+              </Card>
+            )}
+          </>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+function summaryText(summary: MemberLevelSummary | undefined): string {
+  if (!summary || !summary.levelName) return 'All levels complete';
+  if (summary.total === 0) return `${summary.levelName}: requirements not set up yet`;
+  return `${summary.levelName}: ${summary.done} of ${summary.total} complete`;
+}
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: Palette.white,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: Palette.slate50,
-  },
-  scrollContent: {
-    padding: Spacing.lg,
-  },
+  safeArea: { flex: 1, backgroundColor: Palette.white },
+  container: { flex: 1, backgroundColor: Palette.slate50 },
+  scrollContent: { padding: Spacing.lg, paddingBottom: Spacing.huge, gap: Spacing.md },
   introCard: {
     flexDirection: 'row',
-    backgroundColor: Palette.white,
+    gap: Spacing.md,
+    backgroundColor: Palette.navy50,
+    borderRadius: BorderRadius.lg,
     borderWidth: 1,
-    borderColor: Palette.slate200,
-    borderRadius: BorderRadius.md,
+    borderColor: Palette.navy100,
     padding: Spacing.md,
-    marginBottom: Spacing.lg,
-  },
-  introIcon: {
-    marginRight: Spacing.sm,
-    marginTop: 2,
-  },
-  introTextWrapper: {
-    flex: 1,
-  },
-  introTitle: {
-    fontSize: Typography.fontSizes.sm,
-    fontWeight: Typography.fontWeights.semibold,
-    color: Palette.navy800,
-    marginBottom: 2,
+    alignItems: 'flex-start',
   },
   introText: {
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate600,
-    lineHeight: Typography.lineHeights.sm,
+    flex: 1,
+    fontSize: Typography.fontSizes.sm,
+    color: Palette.slate700,
+    lineHeight: 19,
   },
-  stageCard: {
-    marginBottom: Spacing.md,
-    backgroundColor: Palette.white,
-  },
-  cardBody: {
-    padding: Spacing.lg,
-  },
-  cardHeaderRow: {
+  countRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  search: { marginBottom: 0 },
+  listCard: { padding: 0, overflow: 'hidden' },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xs,
-  },
-  rankBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    minHeight: TouchTarget.minHeight,
     gap: Spacing.sm,
   },
-  rankName: {
-    fontSize: Typography.fontSizes.base,
-    fontWeight: Typography.fontWeights.bold,
-    color: Palette.slate900,
-  },
-  levelTitle: {
-    fontSize: Typography.fontSizes.sm,
-    fontWeight: Typography.fontWeights.semibold,
-    color: Palette.slate700,
-    marginTop: 2,
-    marginBottom: 4,
-  },
-  description: {
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate500,
-    lineHeight: Typography.lineHeights.xs,
-    marginBottom: Spacing.md,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: Spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: Palette.slate100,
-  },
-  progressText: {
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate600,
-    fontWeight: Typography.fontWeights.medium,
-  },
+  rowDivider: { borderTopWidth: 1, borderTopColor: Palette.slate100 },
+  rowPressed: { backgroundColor: Palette.slate50 },
+  rowText: { flex: 1, gap: 2 },
+  rowRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  name: { fontSize: Typography.fontSizes.base, fontWeight: Typography.fontWeights.semibold, color: Palette.slate900 },
+  meta: { fontSize: Typography.fontSizes.xs, color: Palette.slate500 },
+  level: { fontSize: Typography.fontSizes.sm, color: Palette.navy800, marginTop: 2 },
 });

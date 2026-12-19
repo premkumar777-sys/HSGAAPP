@@ -5,7 +5,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Award, BookOpen, Calendar, FileBadge, Users } from 'lucide-react-native';
+import { BookOpen, Calendar, FileBadge, Users } from 'lucide-react-native';
 import { Href, useRouter } from 'expo-router';
 
 import { BorderRadius, Elevation, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
@@ -33,17 +33,9 @@ export const QuickActionsGrid: React.FC = () => {
     {
       id: 'training',
       label: 'Training',
-      sublabel: 'Syllabus Stages',
+      sublabel: 'Progress & badges',
       route: '/(tabs)/training',
       icon: <BookOpen size={22} color={Palette.green700} />,
-    },
-    {
-      id: 'assessments',
-      label: 'Assessments',
-      sublabel: '3 Verifications',
-      route: '/badge-assessment',
-      icon: <Award size={22} color={Palette.amber600} />,
-      badgeCount: 3,
     },
     {
       id: 'camps',

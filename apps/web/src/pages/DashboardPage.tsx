@@ -5,6 +5,7 @@ import { ErrorState, LoadingState, PageHeader } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
 import { attendanceService } from '@/services/attendanceService';
 import { orgService } from '@/services/orgService';
+import { trainingService } from '@/services/trainingService';
 
 const fetchSummary = () => orgService.getDashboardSummary();
 const fetchToday = () => attendanceService.getToday();
@@ -32,6 +33,7 @@ export function DashboardPage() {
           <Stat label="Schools pending approval" value={data.pendingSchools} to="/schools" />
           {can('members.read') ? <Stat label="Members" value={data.members} to="/members" /> : null}
           {can('attendance.read') ? <TodayStat /> : null}
+          {can('training.verify') || can('training.approve') ? <TrainingQueueStat /> : null}
         </div>
       ) : null}
     </>
@@ -53,6 +55,26 @@ function TodayStat() {
       to="/attendance?tab=today"
       hint={flagged ? `${flagged} flagged` : `${withMembers.length - taken} not yet`}
       warn={flagged > 0}
+    />
+  );
+}
+
+const fetchTrainingQueue = () => trainingService.getQueue();
+
+/** Training progress and badges waiting for the caller's verification or approval. */
+function TrainingQueueStat() {
+  const { data, error } = useServiceData(fetchTrainingQueue, 'Unable to load the training queue.');
+  const label = 'Training to verify or approve';
+  if (error) return <Stat label={label} value="—" to="/training" hint="Could not load" />;
+  if (!data) return <Stat label={label} value="…" to="/training" />;
+  const badges = data.filter((item) => item.kind === 'badge').length;
+  return (
+    <Stat
+      label={label}
+      value={data.length}
+      to="/training"
+      hint={data.length ? `${data.length - badges} requirements · ${badges} badges` : undefined}
+      warn={data.length > 0}
     />
   );
 }

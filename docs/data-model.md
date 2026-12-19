@@ -275,3 +275,81 @@ Open questions for HSGA:
    meeting days or times?
 8. Who should be alerted about flagged rolls, and should units that have
    not taken the roll by a set time also raise an alert?
+
+## Training: syllabus, progress and badges
+
+Syllabus progression (PRD §12) and proficiency badges (PRD §13). The
+syllabus is configuration, stored as separate competencies, not PDF text.
+
+- **`training_levels`**: HSGA's levels in order. Every organisation starts
+  with Praveshika (3 months), Komal Pad (6), Dhruv Pad (9), Gurupadh (12)
+  and Rajya Puraskar (6); the Super Admin can rename them, change the
+  duration or take one out of use.
+- **`training_requirements`**: each level's requirements, with a category
+  (scouting knowledge, knots and lashings, first aid, pioneering, fire and
+  cooking, estimation, mapping, signalling, hikes, projects, exercise and
+  yoga, proficiency badges, other), instructions, whether it is mandatory
+  and whether it needs state approval after district verification. **No
+  real requirements are loaded**: HSGA must supply them. Local development
+  adds a few labelled "Demo:".
+- **`member_requirement_progress`**: one row per member and requirement:
+  `in_training`, `submitted`, `verified`, `approved` or `rework`, with the
+  completion date, assessor, score (0–100), trainer notes, and who
+  submitted, verified and approved it (with name snapshots). "Not started"
+  is the absence of a row.
+- **`badges`**: the badge list. Every organisation starts with the 19
+  badges named in the PRD; each can need state approval (default) or be
+  issued on district verification.
+- **`member_badges`**: one row per member and badge: `not_passed`,
+  `submitted`, `verified`, `issued` or `rework`, with the assessment date,
+  examiner, result and evidence note. Issuing assigns a badge number
+  (`HSGA-TG-B-000001`) and the issue date.
+
+Workflow, all enforced in the database:
+
+- The unit leader records progress and badge results in the mobile app
+  (`record_training_progress`, `record_badge_assessment`) for active
+  members of their unit. Submitting needs the completion date, which cannot
+  be in the future. A failed badge is kept as "not passed" and can be
+  re-assessed.
+- A District Official verifies or sends back (`decide_training_progress`,
+  `decide_badge`); sending back needs a reason, which the leader sees. A
+  State Official then approves where the requirement or badge needs it.
+- Nobody verifies their own submission, and the approver is never the
+  submitter or the verifier (this applies to the Super Admin too).
+- Once verified, the leader can no longer change it.
+- A level is complete when every mandatory requirement in use is verified,
+  or approved where approval is needed.
+- The web portal (Training) shows each official the items waiting for
+  them (`training_queue`), with a count on the dashboard, and lets the
+  Super Admin edit the syllabus and the badge list. Member records show
+  each level's progress and the badges.
+- Everyone in the organisation can read the syllabus and badge list;
+  progress and badges are visible to the member and to officials whose
+  scope covers the member. Every change is audited.
+
+| Permission | Roles |
+| --- | --- |
+| `training.read` | Super Admin, State Official, District Official, School Coordinator, Scout Master, Guide Captain |
+| `training.record` | Super Admin, School Coordinator, Scout Master, Guide Captain |
+| `training.verify` | Super Admin, District Official |
+| `training.approve` | Super Admin, State Official |
+| `training.configure` | Super Admin |
+
+Photos and attachments (evidence) come with the documents module. Officials
+are not notified per item, to avoid noise; the dashboard shows the count.
+
+Open questions for HSGA:
+
+1. The requirements of each level (the syllabus content), with which are
+   mandatory and which need state approval.
+2. Who verifies and who approves: district officials and state officials,
+   or separate examiners / a testing board (a new role)?
+3. Is there a score, and on what scale (currently optional, 0–100)? A pass
+   mark?
+4. Do Scouts and Guides (and Cubs/Bulbuls) follow the same levels?
+5. Must levels be completed in order, and is there a minimum time at each
+   level (the durations above) before the next?
+6. How should a mistake in a verified or approved record be corrected, and
+   by whom?
+7. Badge number format, and which badges need state approval.

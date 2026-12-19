@@ -31,3 +31,19 @@ insert into public.units (id, organisation_id, district_id, school_id, name, cod
 -- Unit wings (added with the school master migration).
 update public.units set wing = case when code like '%-S%' then 'scouts' else 'guides' end
 where organisation_id = 'a0000000-0000-0000-0000-000000000001';
+
+-- Demo syllabus requirements for LOCAL TESTING ONLY. The real requirements of
+-- each level must come from HSGA and are entered by the Super Admin.
+insert into public.training_requirements (organisation_id, level_id, category, title, mandatory, requires_approval, sequence)
+select l.organisation_id, l.id, r.category, r.title, r.mandatory, r.requires_approval, r.sequence
+from public.training_levels as l
+join (values
+    ('PRAVESHIKA', 'scouting_knowledge', 'Demo: promise, law and motto', true, false, 1),
+    ('PRAVESHIKA', 'knots_lashings', 'Demo: four basic knots', true, false, 2),
+    ('PRAVESHIKA', 'first_aid', 'Demo: basic first aid', true, true, 3),
+    ('PRAVESHIKA', 'exercise_yoga', 'Demo: daily exercise log', false, false, 4),
+    ('KOMAL_PAD', 'pioneering', 'Demo: simple lashings', true, false, 1),
+    ('KOMAL_PAD', 'hikes', 'Demo: day hike with report', true, true, 2)
+) as r (level_code, category, title, mandatory, requires_approval, sequence)
+  on r.level_code = l.code
+where l.organisation_id = 'a0000000-0000-0000-0000-000000000001';
