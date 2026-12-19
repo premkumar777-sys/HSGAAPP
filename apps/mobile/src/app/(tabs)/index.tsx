@@ -87,7 +87,7 @@ export default function HomeScreen() {
     loadData();
   }, [loadData]);
 
-  if (loading || !user || !session || !rosterMetrics || !campEvent) {
+  if (loading || !user || !rosterMetrics || !campEvent) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <LoadingIndicator message="Loading HSGA Operations Workspace..." style={styles.loader} />
@@ -115,7 +115,7 @@ export default function HomeScreen() {
           />
         }>
         {/* Prominent Attendance Action Card (Central Priority) */}
-        <AttendanceActionCard session={session} />
+        {session ? <AttendanceActionCard session={session} /> : null}
 
         {/* 5 Operational Quick Action Modules */}
         <QuickActionsGrid />

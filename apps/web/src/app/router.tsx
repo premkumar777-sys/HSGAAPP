@@ -10,6 +10,7 @@ import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { NewSchoolPage, SchoolPage } from '@/pages/SchoolPage';
 import { MemberPage, MembersPage, NewMemberPage } from '@/pages/MemberPages';
+import { AttendancePage, AttendanceSessionPage } from '@/pages/AttendancePages';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -39,7 +40,13 @@ export const router = createBrowserRouter([
             ],
           },
           { element: <RequirePermission permission="members.manage" />, children: [{ path: 'members/new', element: <NewMemberPage /> }] },
-          { path: 'attendance', element: <ComingSoonPage title="Attendance" phase="Phase 3" /> },
+          {
+            element: <RequirePermission permission="attendance.read" />,
+            children: [
+              { path: 'attendance', element: <AttendancePage /> },
+              { path: 'attendance/:sessionId', element: <AttendanceSessionPage /> },
+            ],
+          },
           { path: 'certificates', element: <ComingSoonPage title="Certificates" phase="Phase 4" /> },
           { path: 'reports', element: <ComingSoonPage title="Reports" phase="Phase 8" /> },
           { element: <RequirePermission permission="finance.read" />, children: [{ path: 'finance', element: <ComingSoonPage title="Finance" phase="Phase 5" /> }] },

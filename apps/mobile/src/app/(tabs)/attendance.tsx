@@ -1,17 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  BackHandler,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { Info } from 'lucide-react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { CalendarX } from 'lucide-react-native';
 
+import { useAuth } from '@/auth/AuthContext';
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
-import { Header, LoadingIndicator } from '@/components/ui';
+import { Card, EmptyState, ErrorState, Header, LoadingIndicator } from '@/components/ui';
 import {
   AttendanceOverviewCard,
   LocationVerificationSheet,
@@ -25,30 +20,25 @@ import {
   GeofenceValidationResult,
   LocationEvidence,
   ScoutAttendanceItem,
-  UserProfile,
 } from '@/services/types';
-import { attendanceService } from '@/services/attendanceService';
-import { userService } from '@/services/userService';
+import { AttendanceUnit, attendanceService } from '@/services/attendanceService';
 
-type AttendanceStep =
-  | 'overview'
-  | 'location'
-  | 'roster'
-  | 'submitting'
-  | 'success'
-  | 'failure';
+type AttendanceStep = 'overview' | 'location' | 'roster' | 'submitting' | 'success' | 'failure';
 
 export default function AttendanceScreen() {
   const router = useRouter();
+  const { session: auth } = useAuth();
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [step, setStep] = useState<AttendanceStep>('overview');
 
-  // Loaded session and user
+  const [units, setUnits] = useState<AttendanceUnit[]>([]);
+  const [unitId, setUnitId] = useState<string | null>(null);
   const [session, setSession] = useState<AttendanceSession | null>(null);
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // Flow State
+  // Marking flow
   const [evidence, setEvidence] = useState<LocationEvidence | null>(null);
   const [validation, setValidation] = useState<GeofenceValidationResult | null>(null);
   const [roster, setRoster] = useState<ScoutAttendanceItem[]>([]);
@@ -56,28 +46,51 @@ export default function AttendanceScreen() {
   const [submissionResult, setSubmissionResult] = useState<AttendanceSubmissionResult | null>(null);
   const [submissionError, setSubmissionError] = useState('');
 
-  const loadInitialData = useCallback(async () => {
-    try {
-      const [sessionData, userData] = await Promise.all([
-        attendanceService.getTodaySession(),
-        userService.getCurrentUser(),
-      ]);
-      setSession(sessionData);
-      setUser(userData);
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
-      // Pre-load session roster
-      const rosterData = await attendanceService.getSessionRoster(sessionData.id);
-      setRoster(rosterData);
-    } finally {
-      setLoading(false);
-    }
+  // Reload when the tab is opened again, unless a roll is being marked.
+  useFocusEffect(
+    useCallback(() => {
+      if (step === 'overview') reload();
+    }, [step, reload]),
+  );
+
+  // Load units, today's session and the roll. Results from a stale run are ignored.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const myUnits = await attendanceService.getMyUnits();
+        const chosen = unitId && myUnits.some((u) => u.id === unitId) ? unitId : (myUnits[0]?.id ?? null);
+        const todaySession = chosen ? await attendanceService.getTodaySession(chosen) : null;
+        const todayRoster = todaySession ? await attendanceService.getSessionRoster(todaySession.unitId) : [];
+        if (!active) return;
+        setUnits(myUnits);
+        setUnitId(chosen);
+        setSession(todaySession);
+        setRoster(todayRoster);
+        setLoadError(null);
+      } catch (err: unknown) {
+        if (active) setLoadError(err instanceof Error ? err.message : 'Unable to load attendance.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [unitId, reloadKey]);
+
+  const resetFlow = useCallback(() => {
+    setStep('overview');
+    setEvidence(null);
+    setValidation(null);
+    setSubmissionResult(null);
+    setSubmissionError('');
+    setIsReviewModalVisible(false);
   }, []);
 
-  useEffect(() => {
-    loadInitialData();
-  }, [loadInitialData]);
-
-  // Handle Android hardware back navigation across marking workflow
+  // Android back button walks back through the marking steps.
   useEffect(() => {
     const onBackPress = () => {
       if (isReviewModalVisible) {
@@ -98,52 +111,33 @@ export default function AttendanceScreen() {
       }
       return false;
     };
-
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
   }, [isReviewModalVisible, step]);
 
-  // Handler: Location verification finished
   const handleLocationVerified = (
-    locEvidence: LocationEvidence,
-    geofenceValidation: GeofenceValidationResult
+    locEvidence: LocationEvidence | null,
+    geofenceValidation: GeofenceValidationResult | null,
   ) => {
     setEvidence(locEvidence);
     setValidation(geofenceValidation);
     setStep('roster');
   };
 
-  // Handler: Review & Confirm submission
-  const handleSubmitAttendance = async (simulateFailure: boolean) => {
-    if (!session || !user || !evidence) return;
-
+  const handleSubmitAttendance = async () => {
+    if (!session) return;
     setIsReviewModalVisible(false);
     setStep('submitting');
     setSubmissionError('');
-
     try {
-      if (simulateFailure) {
-        await new Promise((r) => setTimeout(r, 900));
-        throw new Error('Simulated network timeout during transaction commit. Tap Retry to test error recovery.');
-      }
-
       const result = await attendanceService.submitAttendance({
-        sessionId: session.id,
+        unitId: session.unitId,
         sessionDate: session.date,
-        unitId: user.unitName,
-        submittedByLeaderId: user.id,
-        submittedByLeaderName: user.fullName,
+        title: session.title,
         locationEvidence: evidence,
-        roster: roster.map((r) => ({
-          studentId: r.studentId,
-          status: r.status,
-          remarks: r.remarks,
-        })),
-        isMockPayload: true,
+        roster: roster.map((r) => ({ studentId: r.studentId, status: r.status })),
       });
-
       setSubmissionResult(result);
-      setSession((prev) => (prev ? { ...prev, status: 'marked', presentCount: result.presentCount, absentCount: result.absentCount } : null));
       setStep('success');
     } catch (err: unknown) {
       setSubmissionError(err instanceof Error ? err.message : 'Submission failed.');
@@ -151,19 +145,44 @@ export default function AttendanceScreen() {
     }
   };
 
-  const handleResetTestSession = async () => {
-    await attendanceService.resetSessionForTesting();
-    await loadInitialData();
-    setStep('overview');
-    setEvidence(null);
-    setValidation(null);
+  const handleDone = () => {
+    resetFlow();
+    setLoading(true);
+    reload();
   };
 
-  if (loading || !session || !user) {
+  if (loading) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <Header title="Attendance & Geofencing" subtitle="HSGA Field Operations" />
-        <LoadingIndicator message="Loading session parameters..." style={styles.loader} />
+        <Header title="Attendance" subtitle="Today’s roll" />
+        <LoadingIndicator message="Loading today’s attendance..." style={styles.loader} />
+      </SafeAreaView>
+    );
+  }
+
+  if (loadError || !session) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <Header title="Attendance" subtitle="Today’s roll" />
+        <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
+          <Card>
+            {loadError ? (
+              <ErrorState
+                message={loadError}
+                onRetry={() => {
+                  setLoading(true);
+                  reload();
+                }}
+              />
+            ) : (
+              <EmptyState
+                title="No roll to take"
+                description="Attendance is taken by Scout Masters, Guide Captains and School Coordinators for their units."
+                icon={<CalendarX size={36} color={Palette.slate400} />}
+              />
+            )}
+          </Card>
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -171,8 +190,8 @@ export default function AttendanceScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <Header
-        title="Field Attendance"
-        subtitle={user.unitName}
+        title="Attendance"
+        subtitle={session.unitName}
         showBack={step !== 'overview'}
         onBackPress={() => {
           if (step === 'roster') setStep('location');
@@ -183,26 +202,32 @@ export default function AttendanceScreen() {
       />
 
       <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
-        {/* Explicit Mock Data Badge */}
-        <View style={styles.mockTagRow}>
-          <View style={styles.mockBadge}>
-            <Info size={13} color={Palette.navy800} style={styles.mockBadgeIcon} />
-            <Text style={styles.mockBadgeText}>
-              Frontend Prototype Mode: Isolated in typed service layer. Location is tested client-side.
-            </Text>
+        {/* Unit choice: School Coordinators take the roll for several units */}
+        {step === 'overview' && units.length > 1 ? (
+          <View style={styles.unitRow}>
+            {units.map((u) => (
+              <Pressable
+                key={u.id}
+                onPress={() => {
+                  if (u.id === unitId) return;
+                  setLoading(true);
+                  setUnitId(u.id);
+                }}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityState={{ selected: u.id === unitId }}
+                accessibilityLabel={`Take attendance for ${u.name}`}
+                style={[styles.unitChip, u.id === unitId && styles.unitChipActive]}>
+                <Text style={[styles.unitChipText, u.id === unitId && styles.unitChipTextActive]}>{u.name}</Text>
+              </Pressable>
+            ))}
           </View>
-        </View>
-
-        {/* STEP 1: Overview */}
-        {step === 'overview' ? (
-          <AttendanceOverviewCard
-            session={session}
-            onInitiateCheckIn={() => setStep('location')}
-            onResetSession={handleResetTestSession}
-          />
         ) : null}
 
-        {/* STEP 2: Location Verification */}
+        {step === 'overview' ? (
+          <AttendanceOverviewCard session={session} onInitiateCheckIn={() => setStep('location')} />
+        ) : null}
+
         {step === 'location' ? (
           <LocationVerificationSheet
             session={session}
@@ -211,7 +236,6 @@ export default function AttendanceScreen() {
           />
         ) : null}
 
-        {/* STEP 3: Scout Roll Marking */}
         {step === 'roster' ? (
           <ScoutRosterMarkingView
             roster={roster}
@@ -221,17 +245,13 @@ export default function AttendanceScreen() {
           />
         ) : null}
 
-        {/* STEP 4, 5, 6: Submitting, Success, or Failure */}
         {step === 'submitting' || step === 'success' || step === 'failure' ? (
           <SubmissionStatusView
             status={step}
             result={submissionResult}
             errorMessage={submissionError}
-            onRetry={() => handleSubmitAttendance(false)}
-            onDone={() => {
-              setStep('overview');
-              router.replace('/(tabs)');
-            }}
+            onRetry={() => void handleSubmitAttendance()}
+            onDone={handleDone}
             onEdit={() => {
               setStep('roster');
               setIsReviewModalVisible(true);
@@ -239,19 +259,16 @@ export default function AttendanceScreen() {
           />
         ) : null}
 
-        {/* Review & Confirm Modal */}
-        {evidence && validation ? (
-          <ReviewConfirmModal
-            visible={isReviewModalVisible}
-            session={session}
-            evidence={evidence}
-            validation={validation}
-            roster={roster}
-            submittingLeaderName={user.fullName}
-            onSubmit={handleSubmitAttendance}
-            onBack={() => setIsReviewModalVisible(false)}
-          />
-        ) : null}
+        <ReviewConfirmModal
+          visible={isReviewModalVisible}
+          session={session}
+          evidence={evidence}
+          validation={validation}
+          roster={roster}
+          submittingLeaderName={auth?.user.fullName ?? ''}
+          onSubmit={() => void handleSubmitAttendance()}
+          onBack={() => setIsReviewModalVisible(false)}
+        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -274,26 +291,32 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     paddingBottom: Spacing.xxxl,
   },
-  mockTagRow: {
+  unitRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
     marginBottom: Spacing.md,
   },
-  mockBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Palette.navy50,
-    borderWidth: 1,
-    borderColor: Palette.navy100,
-    borderRadius: BorderRadius.md,
+  unitChip: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+    borderColor: Palette.slate300,
+    backgroundColor: Palette.white,
+    minHeight: 36,
+    justifyContent: 'center',
   },
-  mockBadgeIcon: {
-    marginRight: Spacing.sm,
+  unitChipActive: {
+    backgroundColor: Palette.navy800,
+    borderColor: Palette.navy800,
   },
-  mockBadgeText: {
-    flex: 1,
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.navy800,
-    lineHeight: 16,
+  unitChipText: {
+    fontSize: Typography.fontSizes.sm,
+    color: Palette.slate700,
+  },
+  unitChipTextActive: {
+    color: Palette.white,
+    fontWeight: Typography.fontWeights.semibold,
   },
 });

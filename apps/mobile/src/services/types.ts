@@ -38,24 +38,36 @@ export interface UserProfile {
 
 export type AttendanceStatus = 'not_marked' | 'marked' | 'closed';
 
+/** Today's roll for one unit (from attendance_context on the server). */
 export interface AttendanceSession {
+  /** The unit's id: one default session ("Unit meeting") per unit per day. */
   id: string;
+  unitId: string;
+  unitName: string;
   title: string;
-  type: 'parade' | 'troop_meeting' | 'camp' | 'rally';
+  /** YYYY-MM-DD, today in India Standard Time (server). */
   date: string;
   displayDate: string;
-  timeWindow: string;
   status: AttendanceStatus;
   markedAt?: string;
   memberCount: number;
   presentCount?: number;
   absentCount?: number;
+  leaveCount?: number;
+  /** Where the roll was taken, as judged by the server. */
+  geofenceResult?: GeofenceResult;
   geofenceRadiusMetres: number;
+  /** The school's name: the geofence is centred on the school. */
   geofenceLocationName: string;
+  /** False when the school has no approved location yet. */
   isGeofenceActive: boolean;
   latitude: number;
   longitude: number;
+  /** HSGA policy: 'warn' accepts and flags, 'block' refuses outside the geofence. */
+  geofenceMode: 'warn' | 'block';
 }
+
+export type GeofenceResult = 'inside' | 'outside' | 'no_location' | 'no_geofence';
 
 export type ScoutSyllabusRank =
   | 'pravesh'
@@ -262,11 +274,9 @@ export interface ScoutAttendanceItem {
   studentId: string;
   memberId: string;
   fullName: string;
-  section: 'Scout' | 'Guide';
-  patrolName: string;
-  rankDisplay: string;
+  /** Class and section, e.g. "Class 8 · A"; empty when not recorded. */
+  classLabel: string;
   status: ScoutAttendanceStatus;
-  remarks?: string;
 }
 
 export interface LocationEvidence {
@@ -290,30 +300,27 @@ export interface GeofenceValidationResult {
 }
 
 export interface AttendanceSubmissionPayload {
-  sessionId: string;
-  sessionDate: string;
   unitId: string;
-  submittedByLeaderId: string;
-  submittedByLeaderName: string;
-  locationEvidence: LocationEvidence;
+  sessionDate: string;
+  title: string;
+  /** Null when the device could not get a location (recorded as an exception). */
+  locationEvidence: LocationEvidence | null;
   roster: {
     studentId: string;
     status: ScoutAttendanceStatus;
-    remarks?: string;
   }[];
-  isMockPayload: boolean;
 }
 
 export interface AttendanceSubmissionResult {
-  success: boolean;
-  submissionId: string;
-  serverTimestamp: string;
+  /** True when HSGA policy refused the roll (outside the geofence in block mode). */
+  blocked: boolean;
+  sessionId?: string;
+  geofenceResult: GeofenceResult;
+  distanceMetres: number | null;
+  radiusMetres: number;
   presentCount: number;
   absentCount: number;
   leaveCount: number;
-  geofenceVerified: boolean;
-  isMockResponse: boolean;
-  message: string;
 }
 
 export interface PendingTask {

@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   AlertCircle,
   ArrowRight,
@@ -28,7 +21,6 @@ import { formatAccuracy } from '@/utils/geo';
 
 export type VerificationState =
   | 'idle'
-  | 'requesting_permission'
   | 'capturing'
   | 'permission_denied'
   | 'location_unavailable'
@@ -36,13 +28,19 @@ export type VerificationState =
 
 interface LocationVerificationSheetProps {
   session: AttendanceSession;
+  /** evidence/validation are null when the roll goes ahead without a location (warn mode only). */
   onVerificationComplete: (
-    evidence: LocationEvidence,
-    validation: GeofenceValidationResult
+    evidence: LocationEvidence | null,
+    validation: GeofenceValidationResult | null,
   ) => void;
   onCancel: () => void;
 }
 
+/**
+ * Reads the phone's location ONCE (foreground only) and shows a preview of
+ * the geofence check. The server repeats the check and decides; this
+ * screen only lets the leader see where they stand before marking the roll.
+ */
 export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps> = ({
   session,
   onVerificationComplete,
@@ -53,253 +51,187 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
   const [validation, setValidation] = useState<GeofenceValidationResult | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // 1. Initiate Request & Capture
-  const handleRequestAndCapture = async (forceSimulateOutside = false) => {
+  const warnMode = session.geofenceMode === 'warn';
+
+  const showResult = (coords: LocationEvidence) => {
+    setEvidence(coords);
+    setValidation(attendanceService.previewGeofence(coords, session));
+    setState('verified');
+  };
+
+  const handleRequestAndCapture = async () => {
     setState('capturing');
     setErrorMessage('');
-
     try {
-      // Check current permission status
-      const { status: existingStatus } = await Location.getForegroundPermissionsAsync();
-      let finalStatus = existingStatus;
-
-      if (existingStatus !== 'granted') {
-        const { status: requestedStatus } = await Location.requestForegroundPermissionsAsync();
-        finalStatus = requestedStatus;
+      let { status } = await Location.getForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        status = (await Location.requestForegroundPermissionsAsync()).status;
       }
-
-      if (finalStatus !== 'granted') {
+      if (status !== 'granted') {
         setState('permission_denied');
-        setErrorMessage('Location permission was denied. HSGA attendance requires active campus verification.');
         return;
       }
-
-      // Check if location services are enabled on device
-      const servicesEnabled = await Location.hasServicesEnabledAsync();
-      if (!servicesEnabled) {
+      if (!(await Location.hasServicesEnabledAsync())) {
         setState('location_unavailable');
-        setErrorMessage('Device GPS / Location Services are turned off. Please enable Location in Android settings.');
+        setErrorMessage('Location is turned off on this phone. Turn it on in Settings and try again.');
         return;
       }
-
-      // Capture fresh location fix
-      let currentPosition: Location.LocationObject;
-      try {
-        currentPosition = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-      } catch (posErr) {
-        // Fallback to last known position if current fix times out (e.g. simulator)
-        const lastKnown = await Location.getLastKnownPositionAsync();
-        if (lastKnown) {
-          currentPosition = lastKnown;
-        } else {
-          throw posErr;
-        }
-      }
-
-      // If user toggled simulated outside or inside for testing
-      const coords: LocationEvidence = forceSimulateOutside
-        ? {
-            // ~350 metres outside the approved grounds
-            latitude: session.latitude + 0.0035,
-            longitude: session.longitude + 0.0035,
-            accuracy: 8.5,
-            timestamp: Date.now(),
-            mocked: true,
-          }
-        : {
-            latitude: currentPosition.coords.latitude,
-            longitude: currentPosition.coords.longitude,
-            accuracy: currentPosition.coords.accuracy ?? 10,
-            altitude: currentPosition.coords.altitude,
-            timestamp: currentPosition.timestamp,
-            mocked: currentPosition.mocked,
-          };
-
-      // In development / testing on emulator without GPS, use reference coordinates if position is 0,0
-      if (
-        !forceSimulateOutside &&
-        Math.abs(coords.latitude) < 0.1 &&
-        Math.abs(coords.longitude) < 0.1
-      ) {
-        coords.latitude = session.latitude + 0.00015; // ~18m from school center
-        coords.longitude = session.longitude + 0.0001;
-        coords.accuracy = 5.2;
-      }
-
-      // Validate through service contract
-      const result = await attendanceService.validateGeofence(coords, session);
-
-      setEvidence(coords);
-      setValidation(result);
-      setState('verified');
-    } catch (err: unknown) {
-      // If running on a system without hardware GPS, offer fallback verification
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      showResult({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy ?? 100,
+        altitude: position.coords.altitude,
+        timestamp: position.timestamp,
+        mocked: position.mocked ?? false,
+      });
+    } catch {
       setState('location_unavailable');
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : 'Unable to acquire satellite fix. Verify device GPS signal.'
-      );
+      setErrorMessage('Could not get a location fix. Move to an open area and try again.');
     }
   };
 
-  const handleUseMockValidFix = async () => {
-    setState('capturing');
-    await new Promise((r) => setTimeout(r, 600));
-
-    // Simulated high accuracy fix inside the approved grounds (22 metres from center)
-    const mockEvidence: LocationEvidence = {
-      latitude: session.latitude + 0.00015,
-      longitude: session.longitude + 0.00012,
-      accuracy: 6.4,
-      altitude: 512,
+  /** Development builds only: a fixed test location, sent to the server marked as mocked. */
+  const applyDevLocation = (metresNorth: number) => {
+    showResult({
+      latitude: session.latitude + metresNorth / 111_320,
+      longitude: session.longitude,
+      accuracy: 5,
       timestamp: Date.now(),
       mocked: true,
-    };
-
-    const result = await attendanceService.validateGeofence(mockEvidence, session);
-    setEvidence(mockEvidence);
-    setValidation(result);
-    setState('verified');
+    });
   };
+
+  const devButtons =
+    __DEV__ && session.isGeofenceActive ? (
+      <View style={styles.testOutToggleRow}>
+        <Pressable onPress={() => applyDevLocation(15)} style={styles.testOutBtn}>
+          <Text style={styles.testOutText}>Development only: use a test location at the school</Text>
+        </Pressable>
+        <Pressable onPress={() => applyDevLocation(1000)} style={styles.testOutBtn}>
+          <Text style={styles.testOutText}>Development only: use a test location 1 km away</Text>
+        </Pressable>
+      </View>
+    ) : null;
+
+  const continueWithoutLocation = warnMode ? (
+    <Button
+      label="Continue without location (will be flagged)"
+      onPress={() => onVerificationComplete(null, null)}
+      variant="ghost"
+      size="sm"
+      style={styles.mockTestBtn}
+    />
+  ) : (
+    <Text style={styles.sheetDesc}>HSGA policy requires a location to accept the roll.</Text>
+  );
+
+  const canProceed =
+    validation !== null && (validation.isWithinGeofence || !session.isGeofenceActive || warnMode);
 
   return (
     <Card style={styles.card}>
       <CardBody style={styles.cardBody}>
-        {/* State: IDLE */}
         {state === 'idle' ? (
           <View>
             <View style={styles.stateIconCircle}>
               <Compass size={28} color={Palette.navy800} />
             </View>
-
-            <Text style={styles.sheetTitle}>Campus Perimeter Verification</Text>
+            <Text style={styles.sheetTitle}>Check your location</Text>
             <Text style={styles.sheetDesc}>
-              Before opening the scout roster, this device must establish a GPS location fix to verify physical attendance within <Text style={styles.bold}>{session.geofenceLocationName}</Text> ({session.geofenceRadiusMetres}m radius).
+              Your phone’s location is read once and sent with the roll, to confirm it was taken at{' '}
+              <Text style={styles.bold}>{session.geofenceLocationName}</Text>. It is not tracked in the background.
             </Text>
-
             <View style={styles.boundaryInfoCard}>
               <MapPin size={16} color={Palette.green700} style={styles.boundaryIcon} />
               <View style={styles.boundaryTextContainer}>
-                <Text style={styles.boundaryTarget}>Target Campus Center</Text>
+                <Text style={styles.boundaryTarget}>{session.geofenceLocationName}</Text>
                 <Text style={styles.boundaryCoords}>
-                  {session.latitude.toFixed(5)}° N, {session.longitude.toFixed(5)}° E
+                  {session.isGeofenceActive
+                    ? `Within ${session.geofenceRadiusMetres} m of the school`
+                    : 'School location not approved yet'}
                 </Text>
               </View>
             </View>
-
             <View style={styles.buttonStack}>
               <Button
-                label="Acquire GPS Location Fix"
-                onPress={() => handleRequestAndCapture(false)}
+                label="Get My Location"
+                onPress={() => void handleRequestAndCapture()}
                 variant="primary"
                 size="md"
                 leftIcon={<Compass size={18} color={Palette.white} />}
               />
-              <Button
-                label="Simulate Accurate In-Campus Fix (Test)"
-                onPress={handleUseMockValidFix}
-                variant="outline"
-                size="sm"
-                style={styles.mockTestBtn}
-              />
             </View>
+            {devButtons}
           </View>
         ) : null}
 
-        {/* State: CAPTURING */}
         {state === 'capturing' ? (
           <View style={styles.centerState}>
             <ActivityIndicator size="large" color={Palette.navy800} />
-            <Text style={styles.capturingTitle}>Acquiring High-Precision GPS Fix...</Text>
-            <Text style={styles.capturingDesc}>
-              Communicating with device location hardware. Measuring distance against the {session.geofenceLocationName} boundary.
-            </Text>
+            <Text style={styles.capturingTitle}>Getting your location…</Text>
+            <Text style={styles.capturingDesc}>This can take a few seconds outdoors, longer indoors.</Text>
           </View>
         ) : null}
 
-        {/* State: PERMISSION_DENIED */}
         {state === 'permission_denied' ? (
           <View>
             <View style={[styles.stateIconCircle, styles.stateIconDenied]}>
               <ShieldAlert size={28} color={Palette.dangerText} />
             </View>
-
-            <Text style={styles.sheetTitle}>Location Permission Denied</Text>
+            <Text style={styles.sheetTitle}>Location permission needed</Text>
             <Text style={styles.sheetDesc}>
-              Foreground location access was not granted. In compliance with HSGA anti-proxy attendance policies, attendance cannot proceed without geofence verification.
+              Allow this app to use your location while it is open. It is only read when you take the roll.
             </Text>
-
             <View style={styles.buttonStack}>
               <Button
-                label="Retry Location Permission"
-                onPress={() => handleRequestAndCapture(false)}
+                label="Try Again"
+                onPress={() => void handleRequestAndCapture()}
                 variant="primary"
                 size="md"
                 leftIcon={<RefreshCw size={16} color={Palette.white} />}
               />
               <Button
-                label="Open Device Settings"
-                onPress={() => Linking.openSettings()}
+                label="Open Settings"
+                onPress={() => void Linking.openSettings()}
                 variant="outline"
                 size="sm"
                 leftIcon={<Settings size={16} color={Palette.slate700} />}
                 style={styles.mockTestBtn}
               />
-              <Button
-                label="Use Test Campus Fix (Bypass for Evaluation)"
-                onPress={handleUseMockValidFix}
-                variant="ghost"
-                size="sm"
-                style={styles.mockTestBtn}
-              />
+              {continueWithoutLocation}
             </View>
+            {devButtons}
           </View>
         ) : null}
 
-        {/* State: LOCATION_UNAVAILABLE */}
         {state === 'location_unavailable' ? (
           <View>
             <View style={[styles.stateIconCircle, styles.stateIconUnavailable]}>
               <AlertCircle size={28} color={Palette.amber600} />
             </View>
-
-            <Text style={styles.sheetTitle}>GPS Signal Unavailable</Text>
-            <Text style={styles.sheetDesc}>
-              {errorMessage ||
-                'Device location services may be turned off, or GPS signal is blocked indoors.'}
-            </Text>
-
+            <Text style={styles.sheetTitle}>No location</Text>
+            <Text style={styles.sheetDesc}>{errorMessage}</Text>
             <View style={styles.buttonStack}>
               <Button
-                label="Retry Location Fix"
-                onPress={() => handleRequestAndCapture(false)}
+                label="Try Again"
+                onPress={() => void handleRequestAndCapture()}
                 variant="primary"
                 size="md"
                 leftIcon={<RefreshCw size={16} color={Palette.white} />}
               />
-              <Button
-                label="Use Test In-Campus Fix (Emulator Mode)"
-                onPress={handleUseMockValidFix}
-                variant="outline"
-                size="sm"
-                style={styles.mockTestBtn}
-              />
+              {continueWithoutLocation}
             </View>
+            {devButtons}
           </View>
         ) : null}
 
-        {/* State: VERIFIED */}
         {state === 'verified' && evidence && validation ? (
           <View>
             <View
               style={[
                 styles.stateIconCircle,
-                validation.isWithinGeofence
-                  ? styles.stateIconSuccess
-                  : styles.stateIconDenied,
+                validation.isWithinGeofence ? styles.stateIconSuccess : styles.stateIconDenied,
               ]}>
               {validation.isWithinGeofence ? (
                 <CheckCircle2 size={28} color={Palette.green700} />
@@ -310,105 +242,84 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
 
             <View style={styles.verdictRow}>
               <Text style={styles.sheetTitle}>
-                {validation.isWithinGeofence
-                  ? 'Location Fix Verified'
-                  : 'Outside Campus Perimeter'}
+                {!session.isGeofenceActive
+                  ? 'Location recorded'
+                  : validation.isWithinGeofence
+                    ? 'At the school'
+                    : 'Outside the school area'}
               </Text>
-              <StatusBadge
-                label={
-                  validation.isWithinGeofence
-                    ? 'Within Geofence'
-                    : 'Out of Boundary'
-                }
-                variant={validation.isWithinGeofence ? 'success' : 'danger'}
-                size="sm"
-              />
+              {session.isGeofenceActive ? (
+                <StatusBadge
+                  label={validation.isWithinGeofence ? 'Inside' : 'Outside'}
+                  variant={validation.isWithinGeofence ? 'success' : 'danger'}
+                  size="sm"
+                />
+              ) : null}
             </View>
 
             <Text style={styles.sheetDesc}>{validation.statusMessage}</Text>
 
-            {/* Evidence Technical Breakdown */}
             <View style={styles.evidenceCard}>
-              <Text style={styles.evidenceTitle}>Captured GPS Evidence</Text>
-
+              <Text style={styles.evidenceTitle}>Location sent with the roll</Text>
               <View style={styles.evidenceRow}>
-                <Text style={styles.evidenceKey}>Recorded Coordinates:</Text>
-                <Text style={styles.evidenceVal}>
-                  {evidence.latitude.toFixed(5)}°, {evidence.longitude.toFixed(5)}°
-                </Text>
+                <Text style={styles.evidenceKey}>Accuracy:</Text>
+                <Text style={styles.evidenceVal}>{formatAccuracy(evidence.accuracy).label}</Text>
               </View>
-
+              {session.isGeofenceActive ? (
+                <View style={styles.evidenceRow}>
+                  <Text style={styles.evidenceKey}>Distance:</Text>
+                  <Text
+                    style={[styles.evidenceVal, validation.isWithinGeofence ? styles.greenVal : styles.redVal]}>
+                    about {Math.round(validation.calculatedDistanceMetres)} m (limit {validation.geofenceRadiusMetres} m)
+                  </Text>
+                </View>
+              ) : null}
               <View style={styles.evidenceRow}>
-                <Text style={styles.evidenceKey}>Reported Accuracy:</Text>
-                <Text style={styles.evidenceVal}>
-                  {formatAccuracy(evidence.accuracy).label}
-                </Text>
-              </View>
-
-              <View style={styles.evidenceRow}>
-                <Text style={styles.evidenceKey}>Calculated Distance:</Text>
-                <Text
-                  style={[
-                    styles.evidenceVal,
-                    validation.isWithinGeofence ? styles.greenVal : styles.redVal,
-                  ]}>
-                  {validation.calculatedDistanceMetres}m (Max {validation.geofenceRadiusMetres}m)
-                </Text>
-              </View>
-
-              <View style={styles.evidenceRow}>
-                <Text style={styles.evidenceKey}>Fix Timestamp:</Text>
+                <Text style={styles.evidenceKey}>Time:</Text>
                 <Text style={styles.evidenceVal}>{validation.fixTimestamp}</Text>
               </View>
+              {evidence.mocked ? (
+                <View style={styles.evidenceRow}>
+                  <Text style={styles.evidenceKey}>Note:</Text>
+                  <Text style={[styles.evidenceVal, styles.redVal]}>Test location (recorded as mocked)</Text>
+                </View>
+              ) : null}
             </View>
 
-            {/* Test Toggle to demonstrate Out-of-Geofence failure handling */}
-            <View style={styles.testOutToggleRow}>
-              <Pressable
-                onPress={() => handleRequestAndCapture(true)}
-                style={styles.testOutBtn}>
-                <Text style={styles.testOutText}>
-                  Test: Simulate Out-of-Bounds Fix (350m Away)
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* Proceed Action if Within Geofence */}
-            {validation.isWithinGeofence ? (
-              <View style={styles.buttonStack}>
+            <View style={styles.buttonStack}>
+              {canProceed ? (
                 <Button
-                  label="Proceed to Scout Roll"
+                  label={
+                    validation.isWithinGeofence || !session.isGeofenceActive
+                      ? 'Continue to the Roll'
+                      : 'Continue Anyway (will be flagged)'
+                  }
                   onPress={() => onVerificationComplete(evidence, validation)}
                   variant="primary"
                   size="lg"
                   rightIcon={<ArrowRight size={18} color={Palette.white} />}
                 />
-              </View>
-            ) : (
-              <View style={styles.buttonStack}>
+              ) : null}
+              {!validation.isWithinGeofence && session.isGeofenceActive ? (
                 <Button
-                  label="Re-Verify GPS Location"
-                  onPress={() => handleRequestAndCapture(false)}
-                  variant="primary"
+                  label="Check Location Again"
+                  onPress={() => void handleRequestAndCapture()}
+                  variant={canProceed ? 'outline' : 'primary'}
                   size="md"
-                  leftIcon={<RefreshCw size={16} color={Palette.white} />}
-                />
-                <Button
-                  label="Switch to Test In-Campus Fix"
-                  onPress={handleUseMockValidFix}
-                  variant="outline"
-                  size="sm"
+                  leftIcon={
+                    <RefreshCw size={16} color={canProceed ? Palette.slate700 : Palette.white} />
+                  }
                   style={styles.mockTestBtn}
                 />
-              </View>
-            )}
+              ) : null}
+            </View>
           </View>
         ) : null}
       </CardBody>
 
       <CardFooter style={styles.cardFooter}>
         <Pressable onPress={onCancel} style={styles.cancelBtn}>
-          <Text style={styles.cancelText}>Cancel Check-In</Text>
+          <Text style={styles.cancelText}>Cancel</Text>
         </Pressable>
       </CardFooter>
     </Card>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Modal,
   Pressable,
@@ -8,8 +8,6 @@ import {
   View,
 } from 'react-native';
 import {
-  AlertTriangle,
-  CheckCircle2,
   ChevronLeft,
   Send,
   UserX,
@@ -27,10 +25,11 @@ import {
 interface ReviewConfirmModalProps {
   visible: boolean;
   session: AttendanceSession;
-  evidence: LocationEvidence;
-  validation: GeofenceValidationResult;
+  /** Null when the roll goes ahead without a location (flagged on the server). */
+  evidence: LocationEvidence | null;
+  validation: GeofenceValidationResult | null;
   roster: ScoutAttendanceItem[];
-  onSubmit: (simulateFailure: boolean) => void;
+  onSubmit: () => void;
   onBack: () => void;
   submittingLeaderName: string;
 }
@@ -45,7 +44,14 @@ export const ReviewConfirmModal: React.FC<ReviewConfirmModalProps> = ({
   onBack,
   submittingLeaderName,
 }) => {
-  const [simulateFailure, setSimulateFailure] = useState(false);
+  const inside = validation?.isWithinGeofence ?? false;
+  const locationBadge = !evidence
+    ? { label: 'No location', variant: 'warning' as const }
+    : !session.isGeofenceActive
+      ? { label: 'Not checked', variant: 'neutral' as const }
+      : inside
+        ? { label: 'Inside', variant: 'success' as const }
+        : { label: 'Outside', variant: 'warning' as const };
 
   const presentScouts = roster.filter((r) => r.status === 'present');
   const absentScouts = roster.filter((r) => r.status === 'absent');
@@ -65,20 +71,12 @@ export const ReviewConfirmModal: React.FC<ReviewConfirmModalProps> = ({
             <ChevronLeft size={22} color={Palette.navy800} />
           </Pressable>
           <View style={styles.headerTitleBlock}>
-            <Text style={styles.headerTitle}>Review & Confirm Submission</Text>
-            <Text style={styles.headerSubtitle}>Official Session Sign-off</Text>
+            <Text style={styles.headerTitle}>Review Attendance</Text>
+            <Text style={styles.headerSubtitle}>Check before submitting: it cannot be changed from the app afterwards</Text>
           </View>
         </View>
 
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-          {/* Explicit Mock Disclaimers Banner */}
-          <View style={styles.mockDisclaimer}>
-            <AlertTriangle size={16} color={Palette.amber700} style={styles.disclaimerIcon} />
-            <Text style={styles.disclaimerText}>
-              Frontend Prototype Mode: This action exercises UI state transitions. No real attendance record will be committed to production database.
-            </Text>
-          </View>
-
           {/* Session Summary Card */}
           <Card style={styles.card}>
             <CardBody style={styles.cardBody}>
@@ -89,56 +87,60 @@ export const ReviewConfirmModal: React.FC<ReviewConfirmModalProps> = ({
 
               <Text style={styles.sessionTitle}>{session.title}</Text>
               <Text style={styles.metaRow}>
-                {session.displayDate} • {session.timeWindow}
+                {session.displayDate} • {session.unitName}
               </Text>
 
               <View style={styles.divider} />
 
               <View style={styles.detailRow}>
-                <Text style={styles.detailKey}>Unit Leader:</Text>
+                <Text style={styles.detailKey}>Submitted by:</Text>
                 <Text style={styles.detailVal}>{submittingLeaderName}</Text>
               </View>
 
               <View style={styles.detailRow}>
-                <Text style={styles.detailKey}>Designated Campus:</Text>
+                <Text style={styles.detailKey}>School:</Text>
                 <Text style={styles.detailVal}>{session.geofenceLocationName}</Text>
               </View>
             </CardBody>
           </Card>
 
-          {/* Verified Geofence Evidence Card */}
+          {/* Location sent with the roll */}
           <Card style={styles.card}>
             <CardBody style={styles.cardBody}>
               <View style={styles.rowBetween}>
-                <Text style={styles.cardHeading}>Verified GPS Location</Text>
-                <StatusBadge label="Validated" variant="success" size="sm" />
+                <Text style={styles.cardHeading}>Location</Text>
+                <StatusBadge label={locationBadge.label} variant={locationBadge.variant} size="sm" />
               </View>
 
-              <View style={styles.gpsGrid}>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailKey}>Coordinates:</Text>
-                  <Text style={styles.detailVal}>
-                    {evidence.latitude.toFixed(5)}° N, {evidence.longitude.toFixed(5)}° E
-                  </Text>
+              {evidence && validation ? (
+                <View style={styles.gpsGrid}>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailKey}>Accuracy:</Text>
+                    <Text style={styles.detailVal}>±{Math.round(evidence.accuracy)} m</Text>
+                  </View>
+                  {session.isGeofenceActive ? (
+                    <View style={styles.detailRow}>
+                      <Text style={styles.detailKey}>Distance from school:</Text>
+                      <Text style={[styles.detailVal, inside ? styles.greenText : null]}>
+                        about {Math.round(validation.calculatedDistanceMetres)} m (limit {validation.geofenceRadiusMetres} m)
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailKey}>Taken at:</Text>
+                    <Text style={styles.detailVal}>{validation.fixTimestamp}</Text>
+                  </View>
                 </View>
-
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailKey}>GPS Fix Accuracy:</Text>
-                  <Text style={styles.detailVal}>±{evidence.accuracy.toFixed(1)} metres</Text>
-                </View>
-
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailKey}>Distance from Center:</Text>
-                  <Text style={[styles.detailVal, styles.greenText]}>
-                    {validation.calculatedDistanceMetres}m (Within {validation.geofenceRadiusMetres}m limit)
-                  </Text>
-                </View>
-
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailKey}>Capture Timestamp:</Text>
-                  <Text style={styles.detailVal}>{validation.fixTimestamp}</Text>
-                </View>
-              </View>
+              ) : (
+                <Text style={styles.metaRow}>
+                  No location will be sent. The roll is recorded and flagged for review.
+                </Text>
+              )}
+              {evidence && session.isGeofenceActive && !inside ? (
+                <Text style={styles.metaRow}>
+                  The server checks the location again. Outside the school area the roll is flagged for review.
+                </Text>
+              ) : null}
             </CardBody>
           </Card>
 
@@ -169,15 +171,15 @@ export const ReviewConfirmModal: React.FC<ReviewConfirmModalProps> = ({
               {/* Absent Scouts Roster */}
               {absentScouts.length > 0 ? (
                 <View style={styles.absentSection}>
-                  <Text style={styles.absentTitle}>Absent Scouts Flagged:</Text>
+                  <Text style={styles.absentTitle}>Absent:</Text>
                   {absentScouts.map((scout) => (
                     <View key={scout.studentId} style={styles.absentRow}>
                       <UserX size={14} color={Palette.dangerText} style={styles.absentIcon} />
                       <View style={styles.absentTextContainer}>
                         <Text style={styles.absentName}>{scout.fullName}</Text>
                         <Text style={styles.absentMeta}>
-                          {scout.memberId} • {scout.patrolName}
-                          {scout.remarks ? ` (${scout.remarks})` : ''}
+                          {scout.memberId}
+                          {scout.classLabel ? ` • ${scout.classLabel}` : ''}
                         </Text>
                       </View>
                     </View>
@@ -187,39 +189,19 @@ export const ReviewConfirmModal: React.FC<ReviewConfirmModalProps> = ({
             </CardBody>
           </Card>
 
-          {/* Testing Control: Simulate Failure Toggle */}
-          <View style={styles.testControlBox}>
-            <Pressable
-              onPress={() => setSimulateFailure(!simulateFailure)}
-              style={styles.toggleRow}>
-              <View
-                style={[
-                  styles.checkbox,
-                  simulateFailure && styles.checkboxChecked,
-                ]}>
-                {simulateFailure ? (
-                  <CheckCircle2 size={14} color={Palette.white} />
-                ) : null}
-              </View>
-              <Text style={styles.toggleText}>
-                Test Mode: Simulate Network Submission Failure (to test retry state)
-              </Text>
-            </Pressable>
-          </View>
-
           {/* Action Submission Buttons */}
           <View style={styles.actions}>
             <Button
-              label={simulateFailure ? 'Submit (Will Trigger Failure Test)' : 'Confirm & Commit Official Attendance'}
-              onPress={() => onSubmit(simulateFailure)}
-              variant={simulateFailure ? 'danger' : 'primary'}
+              label="Submit Attendance"
+              onPress={onSubmit}
+              variant="primary"
               size="lg"
               leftIcon={<Send size={18} color={Palette.white} />}
               style={styles.submitBtn}
             />
 
             <Button
-              label="Return to Edit Roster"
+              label="Back to the Roll"
               onPress={onBack}
               variant="outline"
               size="md"
@@ -268,25 +250,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.lg,
     paddingBottom: Spacing.xxxl,
-  },
-  mockDisclaimer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Palette.amber50,
-    borderWidth: 1,
-    borderColor: Palette.amber100,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-  },
-  disclaimerIcon: {
-    marginRight: Spacing.sm,
-  },
-  disclaimerText: {
-    flex: 1,
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.amber700,
-    lineHeight: 16,
   },
   card: {
     backgroundColor: Palette.white,
@@ -427,36 +390,6 @@ const styles = StyleSheet.create({
   absentMeta: {
     fontSize: 10,
     color: Palette.slate500,
-  },
-  testControlBox: {
-    backgroundColor: Palette.slate100,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.lg,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: Palette.slate400,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.sm,
-    backgroundColor: Palette.white,
-  },
-  checkboxChecked: {
-    backgroundColor: Palette.dangerText,
-    borderColor: Palette.dangerText,
-  },
-  toggleText: {
-    flex: 1,
-    fontSize: 11,
-    color: Palette.slate700,
   },
   actions: {
     gap: Spacing.sm,

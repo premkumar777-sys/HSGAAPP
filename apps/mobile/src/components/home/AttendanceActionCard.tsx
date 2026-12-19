@@ -46,23 +46,22 @@ export const AttendanceActionCard: React.FC<AttendanceActionCardProps> = ({ sess
           <View style={styles.detailItem}>
             <Clock size={14} color={Palette.slate500} style={styles.detailIcon} />
             <Text style={styles.detailText}>
-              {isMarked && session.markedAt
-                ? `Recorded at ${session.markedAt} (Window: ${session.timeWindow})`
-                : `Time Window: ${session.timeWindow}`}
+              {isMarked && session.markedAt ? `Recorded at ${session.markedAt} • ${session.unitName}` : session.unitName}
             </Text>
           </View>
 
           <View style={styles.detailItem}>
             <MapPin size={14} color={Palette.green700} style={styles.detailIcon} />
             <Text style={styles.detailText} numberOfLines={1}>
-              {session.geofenceLocationName} ({session.geofenceRadiusMetres}m perimeter)
+              {session.geofenceLocationName}
+              {session.isGeofenceActive ? ` (within ${session.geofenceRadiusMetres} m)` : ''}
             </Text>
           </View>
 
           {isMarked ? (
             <View style={styles.markedRollRow}>
               <Text style={styles.markedRollText}>
-                Roll Summary: <Text style={styles.greenText}>{session.presentCount ?? 36} Present</Text> • <Text style={styles.redText}>{session.absentCount ?? 2} Absent</Text>
+                Roll Summary: <Text style={styles.greenText}>{session.presentCount ?? 0} Present</Text> • <Text style={styles.redText}>{session.absentCount ?? 0} Absent</Text>
               </Text>
             </View>
           ) : null}

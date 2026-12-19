@@ -23,9 +23,11 @@ export type PermissionCode =
   | 'members.read'
   | 'members.manage'
   | 'members.contacts.read'
-  // Planned; not yet in the database.
-  | 'members.read'
   | 'attendance.read'
+  | 'attendance.take'
+  | 'attendance.correct'
+  | 'attendance.configure'
+  // Planned; not yet in the database.
   | 'certificates.read'
   | 'reports.read';
 
@@ -238,4 +240,82 @@ export interface MemberDetail extends MemberSummary {
 export interface MemberLoginResult {
   memberCode: string;
   temporaryPassword: string;
+}
+
+// ---------------------------------------------------------------------------
+// Attendance
+// ---------------------------------------------------------------------------
+
+export type AttendanceStatus = 'present' | 'absent' | 'leave';
+export type GeofenceResult = 'inside' | 'outside' | 'no_location' | 'no_geofence';
+
+export interface AttendanceSessionSummary {
+  id: string;
+  sessionDate: string;
+  title: string;
+  unitId: string;
+  unitName: string;
+  schoolName: string;
+  submittedAt: string;
+  submittedByName: string;
+  geofenceResult: GeofenceResult;
+  distanceM: number | null;
+  present: number;
+  absent: number;
+  onLeave: number;
+  corrected: number;
+}
+
+export interface AttendanceRecordRow {
+  id: string;
+  memberId: string;
+  memberCode: string;
+  fullName: string;
+  status: AttendanceStatus;
+  correctedAt: string | null;
+  correctionReason: string | null;
+}
+
+export interface AttendanceSessionDetail extends AttendanceSessionSummary {
+  submittedBy: string | null;
+  deviceTime: string | null;
+  accuracyM: number | null;
+  locationMocked: boolean | null;
+  radiusM: number | null;
+  records: AttendanceRecordRow[];
+}
+
+export interface AttendancePercentageRow {
+  id: string;
+  memberCode: string;
+  fullName: string;
+  unitName: string;
+  present: number;
+  absent: number;
+  onLeave: number;
+  /** Null when the member had no present or absent marks in the range. */
+  percentage: number | null;
+}
+
+export interface AttendanceExceptionRow {
+  id: string;
+  sessionId: string | null;
+  sessionDate: string;
+  attemptedAt: string;
+  attemptedByName: string;
+  unitName: string;
+  schoolName: string;
+  reason: 'outside_geofence' | 'no_location';
+  blocked: boolean;
+  distanceM: number | null;
+  radiusM: number | null;
+  accuracyM: number | null;
+  locationMocked: boolean | null;
+}
+
+export interface AttendanceSettings {
+  organisationId: string;
+  geofenceMode: 'warn' | 'block';
+  defaultRadiusM: number;
+  lateSubmissionDays: number;
 }

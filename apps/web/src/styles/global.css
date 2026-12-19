@@ -562,6 +562,11 @@ table.table {
 .form-actions {
   padding-bottom: 16px;
 }
+
+/* Fields with hints under them line up by their labels. */
+.form-grid-top {
+  align-items: start;
+}
 select.input {
   appearance: auto;
 }
@@ -646,4 +651,82 @@ code {
 }
 .checkbox input {
   margin-top: 3px;
+}
+
+/* Attendance */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--slate-200);
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--slate-600);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--navy-800);
+}
+
+.tab-active {
+  color: var(--navy-800);
+  border-bottom-color: var(--navy-800);
+  font-weight: 600;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--navy-600);
+  outline-offset: -2px;
+}
+
+.toolbar-wrap {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.field-inline {
+  margin-bottom: 0;
+}
+
+.toolbar .field-inline .input[type='date'] {
+  max-width: 180px;
+}
+
+.small {
+  font-size: 0.8125rem;
+}
+
+.table td .wrap {
+  white-space: normal;
+  max-width: 360px;
+}
+
+.correction-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.correction-form .alert {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.correction-form select.input {
+  width: auto;
+}
+
+.correction-form input.input {
+  min-width: 220px;
+  flex: 1;
 }
