@@ -47,7 +47,7 @@ export const QuickActionsGrid: React.FC = () => {
     {
       id: 'certificates',
       label: 'Certificates',
-      sublabel: 'Digital ID & QR',
+      sublabel: 'ID card & QR',
       route: '/certificates',
       icon: <FileBadge size={22} color={Palette.green600} />,
     },

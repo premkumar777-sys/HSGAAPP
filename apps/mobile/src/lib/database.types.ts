@@ -155,6 +155,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"certificate_templates": {
+                  Row: {
+                    "active": boolean,"body": string,"created_at": string,"id": string,"level_id": string,"organisation_id": string,"requires_approval": boolean,"signatory_designation": string | null,"signatory_name": string | null,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"body": string,"created_at"?: string,"id"?: string,"level_id": string,"organisation_id": string,"requires_approval"?: boolean,"signatory_designation"?: string | null,"signatory_name"?: string | null,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"body"?: string,"created_at"?: string,"id"?: string,"level_id"?: string,"organisation_id"?: string,"requires_approval"?: boolean,"signatory_designation"?: string | null,"signatory_name"?: string | null,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "certificate_templates_level_id_fkey"
+      columns: ["level_id"]
+isOneToOne: true
+      referencedRelation: "training_levels"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "certificate_templates_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"certificates": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"approved_by_name": string | null,"certificate_number": string | null,"completion_date": string,"decision_note": string | null,"id": string,"issued_on": string | null,"level_id": string,"member_id": string,"organisation_id": string,"recommendation_note": string | null,"recommended_at": string,"recommended_by": string | null,"recommended_by_name": string | null,"replaces_id": string | null,"revocation_reason": string | null,"revoked_at": string | null,"revoked_by": string | null,"revoked_by_name": string | null,"snapshot": Json | null,"status": string,"updated_at": string,"updated_by": string | null,"verification_token": string | null,"verified_at": string | null,"verified_by": string | null,"verified_by_name": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"approved_by_name"?: string | null,"certificate_number"?: string | null,"completion_date": string,"decision_note"?: string | null,"id"?: string,"issued_on"?: string | null,"level_id": string,"member_id": string,"organisation_id": string,"recommendation_note"?: string | null,"recommended_at"?: string,"recommended_by"?: string | null,"recommended_by_name"?: string | null,"replaces_id"?: string | null,"revocation_reason"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"revoked_by_name"?: string | null,"snapshot"?: Json | null,"status": string,"updated_at"?: string,"updated_by"?: string | null,"verification_token"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_by_name"?: string | null
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"approved_by_name"?: string | null,"certificate_number"?: string | null,"completion_date"?: string,"decision_note"?: string | null,"id"?: string,"issued_on"?: string | null,"level_id"?: string,"member_id"?: string,"organisation_id"?: string,"recommendation_note"?: string | null,"recommended_at"?: string,"recommended_by"?: string | null,"recommended_by_name"?: string | null,"replaces_id"?: string | null,"revocation_reason"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"revoked_by_name"?: string | null,"snapshot"?: Json | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"verification_token"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_by_name"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "certificates_level_id_fkey"
+      columns: ["level_id"]
+isOneToOne: false
+      referencedRelation: "training_levels"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "certificates_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "certificates_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "certificates_replaces_id_fkey"
+      columns: ["replaces_id"]
+isOneToOne: false
+      referencedRelation: "certificates"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"districts": {
                   Row: {
                     "code": string,"created_at": string,"id": string,"name": string,"organisation_id": string,"updated_at": string
@@ -532,6 +596,11 @@ isOneToOne: false
 "can_manage_users":
 { Args: { "p_organisation_id": string }; Returns: boolean
                            },
+"certificate_queue":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "completion_date": string,"full_name": string,"id": string,"level_name": string,"member_code": string,"member_id": string,"recommendation_note": string,"recommended_at": string,"recommended_by_name": string,"requires_approval": boolean,"step": string,"unit_id": string,"verified_by_name": string
+            }[]
+                           },
 "complete_password_change":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -552,6 +621,9 @@ isOneToOne: false
                            },
 "decide_badge":
 { Args: { "p_decision": string,"p_member_badge_id": string,"p_note"?: string }; Returns: string
+                           },
+"decide_certificate":
+{ Args: { "p_certificate_id": string,"p_decision": string,"p_note"?: string }; Returns: string
                            },
 "decide_training_progress":
 { Args: { "p_decision": string,"p_note"?: string,"p_progress_id": string }; Returns: string
@@ -580,17 +652,29 @@ isOneToOne: false
               "district_name": string,"full_name": string,"joined_on": string,"member_code": string,"school_name": string,"status": string,"unit_name": string,"unit_wing": string,"valid_until": string
             }[]
                            },
+"recommend_certificate":
+{ Args: { "p_level_id": string,"p_member_id": string,"p_note"?: string }; Returns: string
+                           },
 "record_badge_assessment":
 { Args: { "p_badge_id": string,"p_details": Json,"p_member_id": string }; Returns: string
                            },
 "record_training_progress":
 { Args: { "p_details": Json,"p_member_id": string,"p_requirement_id": string }; Returns: string
                            },
+"reissue_certificate":
+{ Args: { "p_certificate_id": string,"p_reason": string }; Returns: string
+                           },
+"revoke_certificate":
+{ Args: { "p_certificate_id": string,"p_reason": string }; Returns: undefined
+                           },
 "revoke_role":
 { Args: { "p_assignment_id": string }; Returns: undefined
                            },
 "save_badge":
 { Args: { "p_details": Json,"p_id": string,"p_organisation_id": string }; Returns: string
+                           },
+"save_certificate_template":
+{ Args: { "p_details": Json,"p_id": string }; Returns: undefined
                            },
 "save_training_level":
 { Args: { "p_details": Json,"p_id": string,"p_organisation_id": string }; Returns: string
@@ -623,6 +707,11 @@ isOneToOne: false
                            },
 "update_unit":
 { Args: { "p_code": string,"p_name": string,"p_unit_id": string,"p_wing": string }; Returns: undefined
+                           },
+"verify_certificate":
+{ Args: { "p_token": string }; Returns: {
+              "certificate_number": string,"issued_on": string,"level_name": string,"member_name": string,"organisation_name": string,"replaced": boolean,"revoked_on": string,"status": string,"title": string
+            }[]
                            }
           }
           Enums: {

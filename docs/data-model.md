@@ -353,3 +353,65 @@ Open questions for HSGA:
 6. How should a mistake in a verified or approved record be corrected, and
    by whom?
 7. Badge number format, and which badges need state approval.
+
+## Certificates
+
+PRD §14. A certificate is issued for a syllabus level once the member has
+completed it. Badges keep their own badge numbers (see Training) and do not
+get a separate certificate for now.
+
+- `certificate_templates`: one per level, with the title, the wording (with
+  placeholders such as `{member_name}`, `{unit_name}` and
+  `{completion_date}`), the signatory's name and designation, and whether
+  state approval is needed after district verification (on by default).
+  The Super Admin edits them on the web portal (Certificates → Templates).
+- `certificates`: one per member and level, except revoked ones. Status
+  moves recommended → verified → issued, or back to the leader (`rework`,
+  with a reason); an issued certificate can be revoked.
+- A unit leader recommends a member (`recommend_certificate`, from the
+  member record on the web or the member's Training page in the app). The
+  server refuses unless every mandatory requirement of the level is
+  complete; the completion date is the last requirement's date.
+- A District Official verifies (`decide_certificate`); a State Official
+  approves where the template asks for it. Nobody decides their own
+  recommendation, and eligibility is checked again at every step.
+- On issue the server gives it a number (`HSGA-TG-C-2026-000001`, one
+  sequence across years), a random verification code, and freezes the
+  printed details (`snapshot`): later changes to the member or template do
+  not change an issued certificate.
+- Corrections: a State Official reissues (the original is revoked and a new
+  certificate with a new number is issued from current records) or revokes,
+  each with a reason. Every step is audited.
+- Printing: the web portal renders an A4 landscape certificate with a QR code
+  (Print / save as PDF in the browser). No PDF files are stored.
+- Public check: the QR code opens `/verify/<code>` on the web portal, with no
+  sign-in. `verify_certificate` returns only what is printed on the
+  certificate (title, name, level, number, dates, organisation) and whether
+  it is valid, revoked or replaced. Codes are random, so certificates cannot
+  be listed by guessing.
+- Members see their own certificates in the app (ID & Certificates), with the
+  QR code; leaders and officials see the members in their scope.
+
+| Permission | Roles |
+| --- | --- |
+| `certificates.read` | Super Admin, State Official, District Official, School Coordinator, Scout Master, Guide Captain |
+| `certificates.recommend` | Super Admin, School Coordinator, Scout Master, Guide Captain |
+| `certificates.verify` | Super Admin, District Official |
+| `certificates.approve` (also revoke and reissue) | Super Admin, State Official |
+| `certificates.configure` | Super Admin |
+
+The QR address comes from `VITE_PUBLIC_PORTAL_URL` (web) and
+`EXPO_PUBLIC_PORTAL_URL` (app); set both to the live portal address before
+release.
+
+Open questions for HSGA:
+
+1. Is showing the member's full name on the public check page acceptable
+   (most members are minors)? Alternative: initials only.
+2. Who signs each certificate, and do they want printed signature and seal
+   images (to be uploaded once the documents module exists)?
+3. Certificate number format.
+4. Must levels be completed in order before a certificate is issued?
+5. Are certificates also needed for badges, camps and events?
+6. Does each level need state approval, or is district verification enough
+   for some levels?

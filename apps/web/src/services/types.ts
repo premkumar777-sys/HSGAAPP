@@ -32,6 +32,11 @@ export type PermissionCode =
   | 'training.verify'
   | 'training.approve'
   | 'training.configure'
+  | 'certificates.read'
+  | 'certificates.recommend'
+  | 'certificates.verify'
+  | 'certificates.approve'
+  | 'certificates.configure'
   // Planned; not yet in the database.
   | 'certificates.read'
   | 'reports.read';
@@ -461,4 +466,99 @@ export interface TrainingQueueItem {
   verifiedByName: string | null;
   /** Whether a state approval follows verification. */
   requiresApproval: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Certificates
+// ---------------------------------------------------------------------------
+
+export type CertificateStatus = 'recommended' | 'verified' | 'issued' | 'rework' | 'revoked';
+
+/** What is printed, frozen when the certificate is issued. */
+export interface CertificateSnapshot {
+  title: string;
+  body: string;
+  member_name: string;
+  member_code: string;
+  level_name: string;
+  unit_name: string;
+  school_name: string;
+  district_name: string;
+  completion_date: string;
+  issued_on: string;
+  certificate_number: string;
+  organisation_name: string;
+  signatory_name: string | null;
+  signatory_designation: string | null;
+}
+
+export interface Certificate {
+  id: string;
+  memberId: string;
+  memberCode: string;
+  memberName: string;
+  unitName: string;
+  levelId: string;
+  levelName: string;
+  status: CertificateStatus;
+  completionDate: string;
+  recommendedByName: string | null;
+  recommendedAt: string;
+  recommendationNote: string | null;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  decisionNote: string | null;
+  certificateNumber: string | null;
+  verificationToken: string | null;
+  issuedOn: string | null;
+  snapshot: CertificateSnapshot | null;
+  revokedByName: string | null;
+  revokedAt: string | null;
+  revocationReason: string | null;
+  replacesId: string | null;
+  /** The certificate that replaced this one, if it was reissued. */
+  replacedById: string | null;
+}
+
+export interface CertificateTemplate {
+  id: string;
+  levelId: string;
+  levelName: string;
+  levelSequence: number;
+  title: string;
+  body: string;
+  signatoryName: string;
+  signatoryDesignation: string;
+  requiresApproval: boolean;
+  active: boolean;
+}
+
+export interface CertificateQueueItem {
+  id: string;
+  step: 'verify' | 'approve';
+  memberId: string;
+  memberCode: string;
+  fullName: string;
+  unitName: string;
+  levelName: string;
+  completionDate: string;
+  recommendedByName: string | null;
+  recommendedAt: string;
+  recommendationNote: string | null;
+  verifiedByName: string | null;
+  requiresApproval: boolean;
+}
+
+export interface PublicVerification {
+  certificateNumber: string;
+  status: 'issued' | 'revoked';
+  title: string;
+  memberName: string;
+  levelName: string;
+  issuedOn: string;
+  revokedOn: string | null;
+  replaced: boolean;
+  organisationName: string;
 }

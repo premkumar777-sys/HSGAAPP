@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Award, ChevronDown, ChevronRight, Plus } from 'lucide-react-native';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '@/auth/AuthContext';
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Button, Card, EmptyState, ErrorState, LoadingIndicator, StatusBadge, StatusVariant } from '@/components/ui';
+import { Button, Card, EmptyState, ErrorState, LoadingIndicator, StatusBadge, StatusVariant, TextInput } from '@/components/ui';
 import { BadgeAssessmentSheet, RecordProgressSheet } from '@/components/training/TrainingForms';
+import { CERTIFICATE_STATUS, CertificateItem, certificateService } from '@/services/certificateService';
 import { MemberRecord, memberService } from '@/services/memberService';
 import {
   formatDay,
@@ -50,6 +51,7 @@ export default function MemberTrainingScreen() {
   const memberId = typeof params.memberId === 'string' ? params.memberId : '';
   const { can } = useAuth();
   const canRecord = can('training.record');
+  const canRecommend = can('certificates.recommend');
 
   const [member, setMember] = useState<MemberRecord | null>(null);
   const [training, setTraining] = useState<MemberTraining | null>(null);
@@ -60,13 +62,23 @@ export default function MemberTrainingScreen() {
   const [recording, setRecording] = useState<TrainingRequirement | null>(null);
   const [assessingBadge, setAssessingBadge] = useState(false);
   const [notice, setNotice] = useState('');
+  const [certificates, setCertificates] = useState<CertificateItem[]>([]);
+  const [recommending, setRecommending] = useState<string | null>(null);
+  const [recommendNote, setRecommendNote] = useState('');
+  const [recommendError, setRecommendError] = useState('');
+  const [recommendBusy, setRecommendBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!memberId) return;
     try {
-      const [m, t] = await Promise.all([memberService.getMember(memberId), trainingService.getMemberTraining(memberId)]);
+      const [m, t, c] = await Promise.all([
+        memberService.getMember(memberId),
+        trainingService.getMemberTraining(memberId),
+        certificateService.list(memberId),
+      ]);
       setMember(m);
       setTraining(t);
+      setCertificates(c);
       setError(m ? null : 'Member not found.');
       // Open the level the member is working on, the first time.
       setOpenLevel(
@@ -98,6 +110,23 @@ export default function MemberTrainingScreen() {
   if (!member || !training) return <LoadingIndicator message="Loading training records…" />;
 
   const editable = canRecord && member.status === 'active';
+  const liveCertificate = new Map(certificates.filter((c) => c.status !== 'revoked').map((c) => [c.levelId, c]));
+
+  const recommend = async (levelId: string, levelName: string) => {
+    setRecommendError('');
+    setRecommendBusy(true);
+    try {
+      await certificateService.recommend(memberId, levelId, recommendNote.trim());
+      setRecommending(null);
+      setRecommendNote('');
+      setNotice(`Recommended for the ${levelName} certificate. It goes to the district to verify.`);
+      await load();
+    } catch (err) {
+      setRecommendError(err instanceof Error ? err.message : 'Could not save the recommendation.');
+    } finally {
+      setRecommendBusy(false);
+    }
+  };
   const lockedBadgeIds = new Set(
     training.badges.filter((b) => b.status === 'verified' || b.status === 'issued').map((b) => b.badgeId),
   );
@@ -165,6 +194,26 @@ export default function MemberTrainingScreen() {
                       <ChevronRight size={18} color={Palette.slate500} />
                     )}
                   </Pressable>
+                  {complete ? (
+                    <CertificateRow
+                      certificate={liveCertificate.get(level.id)}
+                      canRecommend={canRecommend && member.status === 'active'}
+                      composing={recommending === level.id}
+                      note={recommendNote}
+                      error={recommending === level.id ? recommendError : ''}
+                      busy={recommendBusy}
+                      onStart={() => {
+                        setNotice('');
+                        setRecommendError('');
+                        setRecommendNote('');
+                        setRecommending(level.id);
+                      }}
+                      onNote={setRecommendNote}
+                      onCancel={() => setRecommending(null)}
+                      onSubmit={() => void recommend(level.id, level.name)}
+                      onOpen={() => router.push({ pathname: '/certificates', params: { memberId } })}
+                    />
+                  ) : null}
                   {open
                     ? level.requirements.map((r) => {
                         const p = training.progress.get(r.id);
@@ -295,7 +344,91 @@ export default function MemberTrainingScreen() {
   );
 }
 
+function CertificateRow({
+  certificate,
+  canRecommend,
+  composing,
+  note,
+  error,
+  busy,
+  onStart,
+  onNote,
+  onCancel,
+  onSubmit,
+  onOpen,
+}: {
+  certificate: CertificateItem | undefined;
+  canRecommend: boolean;
+  composing: boolean;
+  note: string;
+  error: string;
+  busy: boolean;
+  onStart: () => void;
+  onNote: (value: string) => void;
+  onCancel: () => void;
+  onSubmit: () => void;
+  onOpen: () => void;
+}) {
+  const mayRecommend = canRecommend && (!certificate || certificate.status === 'rework');
+  if (!certificate && !mayRecommend) return null;
+  return (
+    <View style={styles.certRow}>
+      {certificate ? (
+        <Pressable
+          onPress={onOpen}
+          accessibilityRole="button"
+          accessibilityLabel={`Certificate: ${CERTIFICATE_STATUS[certificate.status].label}`}
+          accessibilityHint="Shows this member's certificates"
+          style={styles.certStatus}>
+          <Award size={16} color={Palette.slate600} />
+          <Text style={styles.certLabel}>Certificate</Text>
+          <StatusBadge
+            label={CERTIFICATE_STATUS[certificate.status].label}
+            variant={CERTIFICATE_STATUS[certificate.status].variant}
+            size="sm"
+          />
+        </Pressable>
+      ) : null}
+      {certificate?.status === 'rework' && certificate.decisionNote ? (
+        <Text style={styles.reworkNote}>Sent back: {certificate.decisionNote}</Text>
+      ) : null}
+      {mayRecommend && !composing ? (
+        <Button
+          label={certificate ? 'Recommend again' : 'Recommend for certificate'}
+          variant="outline"
+          size="sm"
+          onPress={onStart}
+        />
+      ) : null}
+      {composing ? (
+        <View style={styles.recommendForm}>
+          <TextInput
+            label="Note for the district (optional)"
+            value={note}
+            onChangeText={onNote}
+            maxLength={500}
+            errorMessage={error || undefined}
+          />
+          <View style={styles.recommendActions}>
+            <Button label="Recommend" onPress={onSubmit} loading={busy} size="sm" />
+            <Button label="Cancel" variant="outline" onPress={onCancel} size="sm" />
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  certRow: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.md,
+    gap: Spacing.sm,
+  },
+  certStatus: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, minHeight: 36 },
+  certLabel: { fontSize: Typography.fontSizes.sm, color: Palette.slate700, fontWeight: Typography.fontWeights.medium },
+  recommendForm: { gap: Spacing.sm },
+  recommendActions: { flexDirection: 'row', gap: Spacing.sm },
   flex: { flex: 1 },
   container: { flex: 1, backgroundColor: Palette.slate50 },
   content: { padding: Spacing.lg, paddingBottom: Spacing.huge, gap: Spacing.md },

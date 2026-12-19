@@ -61,7 +61,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ user, unreadCount = 0 })
             onPress={() => router.push('/certificates')}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel="HSGA Telangana Official Emblem. Tap to view Digital ID & Certificates."
+            accessibilityLabel="HSGA Telangana Official Emblem. Tap to view your membership card and certificates."
             style={({ pressed }) => [styles.logoButton, pressed && styles.pressed]}>
             <BrandLogo size={36} variant="telangana" />
           </Pressable>
