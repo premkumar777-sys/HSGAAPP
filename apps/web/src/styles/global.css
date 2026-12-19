@@ -574,3 +574,64 @@ code {
   padding: 1px 6px;
   border-radius: 4px;
 }
+
+/* School page */
+.row-link {
+  cursor: pointer;
+}
+.row-link:hover td {
+  background: var(--slate-50);
+}
+.school-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: center;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.profile-section {
+  border: 0;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.profile-section h3,
+.profile-section legend,
+.unit-form h3 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--slate-500);
+  margin: 0 0 8px;
+}
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+.profile-grid dt {
+  font-size: 0.8rem;
+  color: var(--slate-500);
+}
+.profile-grid dd {
+  margin: 0;
+  color: var(--slate-900);
+}
+.unit-form {
+  margin-top: 20px;
+  border-top: 1px solid var(--slate-200);
+  padding-top: 16px;
+}
+.muted {
+  color: var(--slate-500);
+}
+.field-error {
+  color: var(--danger-text, #b91c1c);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}

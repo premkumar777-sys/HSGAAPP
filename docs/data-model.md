@@ -128,3 +128,40 @@ trusted infrastructure.
 This is a foundation, not a complete security certification. Before
 production use, review the policies, grants, trusted provisioning path,
 secrets handling, operational access and audit-retention requirements.
+
+## School master and organisation management
+
+Migration `20261219140000_school_master.sql` adds the PRD §9 school profile
+and write access to the hierarchy.
+
+- **Schools** have `status` (`pending` → `approved`). Approval issues a
+  permanent `hsgauid` that is never changed or reused. Profile fields:
+  UDISE code (11 digits), board, address, mandal, PIN, latitude/longitude
+  and attendance radius (10–2000 m), principal, coordinator, contact
+  phone/email, MOU number/date. The database enforces the formats.
+- **Units** have a `wing`: `scouts` or `guides`.
+- Clients still cannot write these tables directly. All writes go through
+  functions that check the permission and record an audit event with the
+  old and new values of the changed fields: `create_district`,
+  `update_district`, `create_school`, `update_school`, `approve_school`,
+  `create_unit`, `update_unit`.
+- Write checks use `private.has_permission_over`, which needs the
+  assignment to cover the target exactly. A school-level user can read
+  their district but cannot add schools to it.
+
+| Permission | Roles |
+| --- | --- |
+| `districts.manage` | Super Admin |
+| `schools.manage` | Super Admin, State Official, District Official (own district), School Coordinator (own school, edit only) |
+| `schools.approve` | Super Admin, State Official |
+| `units.manage` | Super Admin, State Official, District Official, School Coordinator |
+
+Open questions for HSGA:
+
+1. HSGAUID format. The placeholder is `HSGA-TG-S-000001`.
+2. Who approves schools: State Officials as well as Super Admin, or
+   District Officials too?
+3. Whether Scout Masters / Guide Captains may edit their own unit.
+4. PRD §9 also lists affiliation status, effective dates, unit strength and
+   classes/sections. They are not modelled yet: unit strength will come
+   from member records, and the rest needs HSGA's definitions.

@@ -8,6 +8,7 @@ import { DistrictsPage, SchoolsPage, UnitsPage } from '@/pages/OrganisationPages
 import { ComingSoonPage, NotFoundPage } from '@/pages/StatusPages';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
 import { UsersPage } from '@/pages/UsersPage';
+import { NewSchoolPage, SchoolPage } from '@/pages/SchoolPage';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -20,7 +21,14 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           { element: <RequirePermission permission="districts.read" />, children: [{ path: 'districts', element: <DistrictsPage /> }] },
-          { element: <RequirePermission permission="schools.read" />, children: [{ path: 'schools', element: <SchoolsPage /> }] },
+          {
+            element: <RequirePermission permission="schools.read" />,
+            children: [
+              { path: 'schools', element: <SchoolsPage /> },
+              { path: 'schools/:schoolId', element: <SchoolPage /> },
+            ],
+          },
+          { element: <RequirePermission permission="schools.manage" />, children: [{ path: 'schools/new', element: <NewSchoolPage /> }] },
           { element: <RequirePermission permission="units.read" />, children: [{ path: 'units', element: <UnitsPage /> }] },
           { path: 'members', element: <ComingSoonPage title="Members" phase="Phase 2" /> },
           { path: 'attendance', element: <ComingSoonPage title="Attendance" phase="Phase 3" /> },
