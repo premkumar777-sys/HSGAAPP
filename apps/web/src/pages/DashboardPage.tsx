@@ -3,9 +3,11 @@ import { Link } from 'react-router';
 import { useAuth } from '@/auth/AuthContext';
 import { ErrorState, LoadingState, PageHeader } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
+import { attendanceService } from '@/services/attendanceService';
 import { orgService } from '@/services/orgService';
 
 const fetchSummary = () => orgService.getDashboardSummary();
+const fetchToday = () => attendanceService.getToday();
 
 export function DashboardPage() {
   const { can } = useAuth();
@@ -29,18 +31,51 @@ export function DashboardPage() {
           <Stat label="Units" value={data.units} to="/units" />
           <Stat label="Schools pending approval" value={data.pendingSchools} to="/schools" />
           {can('members.read') ? <Stat label="Members" value={data.members} to="/members" /> : null}
+          {can('attendance.read') ? <TodayStat /> : null}
         </div>
       ) : null}
     </>
   );
 }
 
-function Stat({ label, value, to }: { label: string; value: number; to: string }) {
+/** Units that have taken today's roll, out of those with members. */
+function TodayStat() {
+  const { data, error } = useServiceData(fetchToday, 'Unable to load today’s attendance.');
+  if (error) return <Stat label="Rolls taken today" value="—" to="/attendance?tab=today" hint="Could not load" />;
+  if (!data) return <Stat label="Rolls taken today" value="…" to="/attendance?tab=today" />;
+  const withMembers = data.filter((u) => u.activeMembers > 0);
+  const taken = withMembers.filter((u) => u.sessionId).length;
+  const flagged = data.filter((u) => u.geofenceResult === 'outside' || u.geofenceResult === 'no_location').length;
+  return (
+    <Stat
+      label="Rolls taken today"
+      value={`${taken} of ${withMembers.length}`}
+      to="/attendance?tab=today"
+      hint={flagged ? `${flagged} flagged` : `${withMembers.length - taken} not yet`}
+      warn={flagged > 0}
+    />
+  );
+}
+
+function Stat({
+  label,
+  value,
+  to,
+  hint,
+  warn = false,
+}: {
+  label: string;
+  value: number | string;
+  to: string;
+  hint?: string;
+  warn?: boolean;
+}) {
   return (
     <Link to={to} className="card" style={{ textDecoration: 'none' }}>
       <div className="card-body">
         <div className="stat-label">{label}</div>
         <div className="stat-value">{value}</div>
+        {hint ? <div className={`stat-hint${warn ? ' stat-hint-warn' : ''}`}>{hint}</div> : null}
       </div>
     </Link>
   );

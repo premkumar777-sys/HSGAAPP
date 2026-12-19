@@ -23,7 +23,99 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_events": {
+            "attendance_exceptions": {
+                  Row: {
+                    "accuracy_m": number | null,"attempted_at": string,"attempted_by": string | null,"attempted_by_name": string | null,"blocked": boolean,"distance_m": number | null,"district_id": string,"geofence_radius_m": number | null,"id": string,"latitude": number | null,"location_mocked": boolean | null,"longitude": number | null,"organisation_id": string,"reason": string,"school_id": string,"session_date": string,"session_id": string | null,"unit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"attempted_at"?: string,"attempted_by"?: string | null,"attempted_by_name"?: string | null,"blocked": boolean,"distance_m"?: number | null,"district_id": string,"geofence_radius_m"?: number | null,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"organisation_id": string,"reason": string,"school_id": string,"session_date": string,"session_id"?: string | null,"unit_id": string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"attempted_at"?: string,"attempted_by"?: string | null,"attempted_by_name"?: string | null,"blocked"?: boolean,"distance_m"?: number | null,"district_id"?: string,"geofence_radius_m"?: number | null,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"organisation_id"?: string,"reason"?: string,"school_id"?: string,"session_date"?: string,"session_id"?: string | null,"unit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_exceptions_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "attendance_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_exceptions_unit_in_school"
+      columns: ["organisation_id","district_id","school_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["organisation_id","district_id","school_id","id"]
+    }
+                  ]
+                },"attendance_records": {
+                  Row: {
+                    "corrected_at": string | null,"corrected_by": string | null,"correction_reason": string | null,"id": string,"member_id": string,"session_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "corrected_at"?: string | null,"corrected_by"?: string | null,"correction_reason"?: string | null,"id"?: string,"member_id": string,"session_id": string,"status": string
+                  }
+                  Update: {
+                    "corrected_at"?: string | null,"corrected_by"?: string | null,"correction_reason"?: string | null,"id"?: string,"member_id"?: string,"session_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_records_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_records_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "attendance_sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"attendance_sessions": {
+                  Row: {
+                    "accuracy_m": number | null,"device_info": string | null,"device_time": string | null,"distance_m": number | null,"district_id": string,"geofence_latitude": number | null,"geofence_longitude": number | null,"geofence_radius_m": number | null,"geofence_result": string,"id": string,"latitude": number | null,"location_mocked": boolean | null,"longitude": number | null,"organisation_id": string,"school_id": string,"session_date": string,"submitted_at": string,"submitted_by": string | null,"submitted_by_name": string | null,"title": string,"unit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"device_info"?: string | null,"device_time"?: string | null,"distance_m"?: number | null,"district_id": string,"geofence_latitude"?: number | null,"geofence_longitude"?: number | null,"geofence_radius_m"?: number | null,"geofence_result": string,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"organisation_id": string,"school_id": string,"session_date": string,"submitted_at"?: string,"submitted_by"?: string | null,"submitted_by_name"?: string | null,"title": string,"unit_id": string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"device_info"?: string | null,"device_time"?: string | null,"distance_m"?: number | null,"district_id"?: string,"geofence_latitude"?: number | null,"geofence_longitude"?: number | null,"geofence_radius_m"?: number | null,"geofence_result"?: string,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"organisation_id"?: string,"school_id"?: string,"session_date"?: string,"submitted_at"?: string,"submitted_by"?: string | null,"submitted_by_name"?: string | null,"title"?: string,"unit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_sessions_unit_in_school"
+      columns: ["organisation_id","district_id","school_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["organisation_id","district_id","school_id","id"]
+    }
+                  ]
+                },"attendance_settings": {
+                  Row: {
+                    "default_radius_m": number,"geofence_mode": string,"late_submission_days": number,"organisation_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "default_radius_m"?: number,"geofence_mode"?: string,"late_submission_days"?: number,"organisation_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "default_radius_m"?: number,"geofence_mode"?: string,"late_submission_days"?: number,"organisation_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_settings_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: true
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_events": {
                   Row: {
                     "action": string,"actor_user_id": string | null,"details": NonNullable<Json>,"entity_id": string | null,"entity_type": string,"id": string,"occurred_at": string,"organisation_id": string | null
                   }
@@ -101,6 +193,26 @@ isOneToOne: true
 isOneToOne: false
       referencedRelation: "units"
       referencedColumns: ["organisation_id","district_id","school_id","id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "body": string,"created_at": string,"entity_id": string | null,"entity_type": string | null,"id": string,"kind": string,"link": string | null,"organisation_id": string,"read_at": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"entity_id"?: string | null,"entity_type"?: string | null,"id"?: string,"kind": string,"link"?: string | null,"organisation_id": string,"read_at"?: string | null,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"entity_id"?: string | null,"entity_type"?: string | null,"id"?: string,"kind"?: string,"link"?: string | null,"organisation_id"?: string,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
     }
                   ]
                 },"organisations": {
@@ -281,11 +393,32 @@ isOneToOne: false
 "assign_role":
 { Args: { "p_district_id"?: string,"p_organisation_id": string,"p_role_code": string,"p_school_id"?: string,"p_unit_id"?: string,"p_user_id": string }; Returns: string
                            },
+"attendance_context":
+{ Args: { "p_unit_id": string }; Returns: Json
+                           },
+"attendance_percentages":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "absent": number,"full_name": string,"member_code": string,"member_id": string,"on_leave": number,"percentage": number,"present": number,"unit_id": string
+            }[]
+                           },
+"attendance_session_summaries":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "absent": number,"corrected": number,"distance_m": number,"geofence_result": string,"id": string,"on_leave": number,"present": number,"school_id": string,"session_date": string,"submitted_at": string,"submitted_by_name": string,"title": string,"unit_id": string
+            }[]
+                           },
+"attendance_today":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active_members": number,"geofence_result": string,"school_name": string,"session_id": string,"submitted_at": string,"unit_id": string,"unit_name": string
+            }[]
+                           },
 "can_manage_users":
 { Args: { "p_organisation_id": string }; Returns: boolean
                            },
 "complete_password_change":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"correct_attendance":
+{ Args: { "p_reason": string,"p_record_id": string,"p_status": string }; Returns: undefined
                            },
 "create_district":
 { Args: { "p_code": string,"p_name": string,"p_organisation_id": string }; Returns: string
@@ -310,6 +443,9 @@ isOneToOne: false
               "assigned_at": string,"assignment_id": string,"display_name": string,"district_name": string,"email": string,"is_active": boolean,"role_code": string,"role_name": string,"school_name": string,"unit_name": string,"user_id": string
             }[]
                            },
+"mark_notifications_read":
+{ Args: { "p_ids"?: (string)[] }; Returns: number
+                           },
 "member_login_target":
 { Args: { "p_member_id": string }; Returns: {
               "full_name": string,"has_login": boolean,"member_code": string,"organisation_id": string
@@ -322,6 +458,12 @@ isOneToOne: false
                            },
 "revoke_role":
 { Args: { "p_assignment_id": string }; Returns: undefined
+                           },
+"submit_attendance":
+{ Args: { "p_location": Json,"p_records": Json,"p_session_date": string,"p_title": string,"p_unit_id": string }; Returns: Json
+                           },
+"update_attendance_settings":
+{ Args: { "p_default_radius_m": number,"p_geofence_mode": string,"p_late_submission_days": number,"p_organisation_id": string }; Returns: undefined
                            },
 "update_district":
 { Args: { "p_code": string,"p_district_id": string,"p_name": string }; Returns: undefined

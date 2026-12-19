@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -24,8 +24,6 @@ export const ScoutRosterMarkingView: React.FC<ScoutRosterMarkingViewProps> = ({
   onProceedToReview,
   onBackToLocation,
 }) => {
-  const [selectedPatrol, setSelectedPatrol] = useState<'All' | string>('All');
-
   const presentCount = roster.filter((r) => r.status === 'present').length;
   const absentCount = roster.filter((r) => r.status === 'absent').length;
   const leaveCount = roster.filter((r) => r.status === 'leave').length;
@@ -42,12 +40,7 @@ export const ScoutRosterMarkingView: React.FC<ScoutRosterMarkingViewProps> = ({
     onRosterChange(updated);
   };
 
-  const patrols = ['All', ...Array.from(new Set(roster.map((r) => r.patrolName)))];
-
-  const filteredRoster =
-    selectedPatrol === 'All'
-      ? roster
-      : roster.filter((r) => r.patrolName === selectedPatrol);
+  const filteredRoster = roster;
 
   return (
     <View style={styles.container}>
@@ -86,34 +79,13 @@ export const ScoutRosterMarkingView: React.FC<ScoutRosterMarkingViewProps> = ({
 
       {/* Bulk Action & Patrol Filter Bar */}
       <View style={styles.filterBar}>
-        <View style={styles.patrolPills}>
-          {patrols.map((patrol) => (
-            <Pressable
-              key={patrol}
-              onPress={() => setSelectedPatrol(patrol)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel={`Filter by ${patrol}`}
-              style={[
-                styles.patrolPill,
-                selectedPatrol === patrol && styles.patrolPillActive,
-              ]}>
-              <Text
-                style={[
-                  styles.patrolPillText,
-                  selectedPatrol === patrol && styles.patrolPillTextActive,
-                ]}>
-                {patrol}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <Text style={styles.tallyLabelMuted}>Everyone starts as present. Tap A or L to change.</Text>
 
         <Pressable
           onPress={handleMarkAllPresent}
           accessible={true}
           accessibilityRole="button"
-          accessibilityLabel="Mark all scouts as present"
+          accessibilityLabel="Mark everyone present"
           style={({ pressed }) => [styles.markAllBtn, pressed && styles.markAllPressed]}>
           <CheckCheck size={14} color={Palette.green800} style={styles.markAllIcon} />
           <Text style={styles.markAllText}>All Present</Text>
@@ -138,11 +110,9 @@ export const ScoutRosterMarkingView: React.FC<ScoutRosterMarkingViewProps> = ({
                 <View style={styles.scoutInfo}>
                   <Text style={styles.scoutName}>{scout.fullName}</Text>
                   <Text style={styles.scoutMeta}>
-                    {scout.memberId} • {scout.patrolName}
+                    {scout.memberId}
+                    {scout.classLabel ? ` • ${scout.classLabel}` : ''}
                   </Text>
-                  {scout.remarks ? (
-                    <Text style={styles.scoutRemarks}>Note: {scout.remarks}</Text>
-                  ) : null}
                 </View>
 
                 {/* Status Toggle Buttons */}
@@ -227,7 +197,7 @@ export const ScoutRosterMarkingView: React.FC<ScoutRosterMarkingViewProps> = ({
           style={styles.reviewBtn}
         />
         <Button
-          label="Re-Verify GPS Coordinates"
+          label="Check Location Again"
           onPress={onBackToLocation}
           variant="ghost"
           size="sm"
@@ -298,31 +268,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
     gap: Spacing.sm,
   },
-  patrolPills: {
-    flexDirection: 'row',
-    flex: 1,
-    gap: Spacing.xs,
-  },
-  patrolPill: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Palette.slate100,
-    borderWidth: 1,
-    borderColor: Palette.slate200,
-  },
-  patrolPillActive: {
-    backgroundColor: Palette.navy800,
-    borderColor: Palette.navy800,
-  },
-  patrolPillText: {
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate600,
-  },
-  patrolPillTextActive: {
-    color: Palette.white,
-    fontWeight: Typography.fontWeights.bold,
-  },
   markAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -376,12 +321,6 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.xs,
     color: Palette.slate500,
     marginTop: 1,
-  },
-  scoutRemarks: {
-    fontSize: 11,
-    color: Palette.amber700,
-    marginTop: 2,
-    fontStyle: 'italic',
   },
   toggleGroup: {
     flexDirection: 'row',

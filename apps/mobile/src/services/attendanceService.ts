@@ -1,255 +1,241 @@
+/**
+ * Attendance (PRD §11) against Supabase.
+ *
+ * The leader's phone captures its location once, when the roll is
+ * submitted. The server computes the distance from the school and applies
+ * HSGA's policy; `previewGeofence` is only a hint shown on screen before
+ * submitting and is never trusted.
+ */
+import { supabase } from '@/lib/supabase';
+import { classLabel } from '@/services/memberService';
+import { calculateDistanceMetres } from '@/utils/geo';
+
 import {
   AttendanceSession,
   AttendanceSubmissionPayload,
   AttendanceSubmissionResult,
+  GeofenceResult,
   GeofenceValidationResult,
   LocationEvidence,
   ScoutAttendanceItem,
 } from './types';
-import { calculateDistanceMetres } from '@/utils/geo';
 
-export interface IAttendanceService {
-  getTodaySession(): Promise<AttendanceSession>;
-  getRecentSessions(): Promise<AttendanceSession[]>;
-  getSessionRoster(sessionId: string): Promise<ScoutAttendanceItem[]>;
-  validateGeofence(
-    evidence: LocationEvidence,
-    session: AttendanceSession
-  ): Promise<GeofenceValidationResult>;
-  submitAttendance(
-    payload: AttendanceSubmissionPayload
-  ): Promise<AttendanceSubmissionResult>;
-  resetSessionForTesting(): Promise<void>;
+export interface AttendanceUnit {
+  id: string;
+  name: string;
 }
 
-/**
- * MockAttendanceService provides isolated, verified mock data
- * reflecting the HSGA Telangana session schedule, Amberpet campus geofence perimeter,
- * and roster marking lifecycle.
- */
-class MockAttendanceService implements IAttendanceService {
-  private todaySession: AttendanceSession = {
-    id: 'att_sess_today_01',
-    title: 'Morning Troop Parade & Flag Ceremony',
-    type: 'parade',
-    date: new Date().toISOString().split('T')[0],
-    displayDate: 'Tuesday, 13 Oct 2026',
-    timeWindow: '08:00 AM – 10:30 AM',
-    status: 'not_marked',
-    memberCount: 38,
-    presentCount: 0,
-    absentCount: 0,
-    geofenceRadiusMetres: 100,
-    geofenceLocationName: 'Amberpet Campus Parade Grounds',
-    isGeofenceActive: true,
-    latitude: 17.38714,
-    longitude: 78.51448,
-  };
+export class AttendanceError extends Error {}
 
-  private sampleRoster: ScoutAttendanceItem[] = [
-    {
-      studentId: 'std_001',
-      memberId: 'HSGA-TG-SC-2025-0101',
-      fullName: 'Aarav Sharma',
-      section: 'Scout',
-      patrolName: 'Patrol Cheetah',
-      rankDisplay: 'Dwitiya Sopan',
-      status: 'present',
-    },
-    {
-      studentId: 'std_002',
-      memberId: 'HSGA-TG-SC-2025-0102',
-      fullName: 'Vikram Reddy',
-      section: 'Scout',
-      patrolName: 'Patrol Cheetah (PL)',
-      rankDisplay: 'Tritiya Sopan',
-      status: 'present',
-    },
-    {
-      studentId: 'std_003',
-      memberId: 'HSGA-TG-GD-2025-0201',
-      fullName: 'Kavya Sree',
-      section: 'Guide',
-      patrolName: 'Patrol Falcon',
-      rankDisplay: 'Pratham Sopan',
-      status: 'present',
-    },
-    {
-      studentId: 'std_004',
-      memberId: 'HSGA-TG-SC-2025-0103',
-      fullName: 'Mohammed Zeeshan',
-      section: 'Scout',
-      patrolName: 'Patrol Tiger',
-      rankDisplay: 'Dwitiya Sopan',
-      status: 'absent',
-      remarks: 'Sick leave reported by guardian',
-    },
-    {
-      studentId: 'std_005',
-      memberId: 'HSGA-TG-GD-2025-0202',
-      fullName: 'Ananya Rao',
-      section: 'Guide',
-      patrolName: 'Patrol Falcon',
-      rankDisplay: 'Tritiya Sopan',
-      status: 'present',
-    },
-    {
-      studentId: 'std_006',
-      memberId: 'HSGA-TG-SC-2025-0104',
-      fullName: 'Karthik Varma',
-      section: 'Scout',
-      patrolName: 'Patrol Cheetah',
-      rankDisplay: 'Pratham Sopan',
-      status: 'present',
-    },
-    {
-      studentId: 'std_007',
-      memberId: 'HSGA-TG-SC-2025-0105',
-      fullName: 'Sai Charan',
-      section: 'Scout',
-      patrolName: 'Patrol Tiger',
-      rankDisplay: 'Dwitiya Sopan',
-      status: 'present',
-    },
-    {
-      studentId: 'std_008',
-      memberId: 'HSGA-TG-GD-2025-0203',
-      fullName: 'Divya Teja',
-      section: 'Guide',
-      patrolName: 'Patrol Falcon',
-      rankDisplay: 'Dwitiya Sopan',
-      status: 'present',
-    },
-  ];
+export interface IAttendanceService {
+  /** Units this user can take the roll for (one for a Scout Master; all of the school for a coordinator). */
+  getMyUnits(): Promise<AttendanceUnit[]>;
+  /** Today's session for a unit; the first of getMyUnits() when unitId is omitted. Null if the user takes no roll. */
+  getTodaySession(unitId?: string): Promise<AttendanceSession | null>;
+  getSessionRoster(unitId: string): Promise<ScoutAttendanceItem[]>;
+  previewGeofence(evidence: LocationEvidence, session: AttendanceSession): GeofenceValidationResult;
+  submitAttendance(payload: AttendanceSubmissionPayload): Promise<AttendanceSubmissionResult>;
+}
 
-  private recentSessions: AttendanceSession[] = [
-    {
-      id: 'att_sess_past_01',
-      title: 'Saturday Troop Meeting & Knotcraft',
-      type: 'troop_meeting',
-      date: '2026-10-10',
-      displayDate: 'Saturday, 10 Oct 2026',
-      timeWindow: '02:00 PM – 04:30 PM',
-      status: 'closed',
-      markedAt: '02:14 PM',
-      memberCount: 38,
-      presentCount: 36,
-      absentCount: 2,
-      geofenceRadiusMetres: 100,
-      geofenceLocationName: 'Amberpet Campus Parade Grounds',
-      isGeofenceActive: true,
-      latitude: 17.38714,
-      longitude: 78.51448,
-    },
-    {
-      id: 'att_sess_past_02',
-      title: 'Mid-Week Patrol Leader Council',
-      type: 'troop_meeting',
-      date: '2026-10-07',
-      displayDate: 'Wednesday, 07 Oct 2026',
-      timeWindow: '04:00 PM – 05:30 PM',
-      status: 'closed',
-      markedAt: '04:08 PM',
-      memberCount: 8,
-      presentCount: 8,
-      absentCount: 0,
-      geofenceRadiusMetres: 100,
-      geofenceLocationName: 'Scout Room 4B',
-      isGeofenceActive: true,
-      latitude: 17.38714,
-      longitude: 78.51448,
-    },
-  ];
+const DEFAULT_TITLE = 'Unit meeting';
 
-  async getTodaySession(): Promise<AttendanceSession> {
-    return Promise.resolve({ ...this.todaySession });
+const time = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+function displayDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+interface ContextRow {
+  unit_id: string;
+  unit_name: string;
+  school_name: string;
+  today: string;
+  geofence_latitude: number | null;
+  geofence_longitude: number | null;
+  geofence_radius_m: number;
+  geofence_mode: 'warn' | 'block';
+  today_sessions: {
+    title: string;
+    submitted_at: string;
+    geofence_result: GeofenceResult;
+    present: number;
+    absent: number;
+    leave: number;
+  }[];
+}
+
+function friendlySubmitError(error: { code?: string; message?: string }): string {
+  switch (error.code) {
+    case '23505':
+      return 'Attendance for today has already been submitted for this unit. Ask your School Coordinator to correct it if needed.';
+    case '42501':
+      return 'You are not allowed to take attendance for this unit.';
+    case '22023':
+      return error.message ?? 'The roll could not be accepted.';
+    default:
+      return 'Could not submit attendance. Check your connection and try again.';
+  }
+}
+
+class SupabaseAttendanceService implements IAttendanceService {
+  async getMyUnits(): Promise<AttendanceUnit[]> {
+    // RLS returns only the units in the user's scope.
+    const { data, error } = await supabase.from('units').select('id, name').order('name');
+    if (error) throw new AttendanceError('Unable to load your units. Check your connection and try again.');
+    return data;
   }
 
-  async getRecentSessions(): Promise<AttendanceSession[]> {
-    return Promise.resolve([...this.recentSessions]);
+  async getTodaySession(unitId?: string): Promise<AttendanceSession | null> {
+    let id = unitId;
+    if (!id) {
+      const units = await this.getMyUnits();
+      if (units.length === 0) return null;
+      id = units[0].id;
+    }
+    const { data, error } = await supabase.rpc('attendance_context', { p_unit_id: id });
+    if (error) {
+      if (error.code === '42501') return null;
+      throw new AttendanceError('Unable to load today’s attendance. Check your connection and try again.');
+    }
+    const ctx = data as unknown as ContextRow;
+
+    const { count } = await supabase
+      .from('members')
+      .select('id', { count: 'exact', head: true })
+      .eq('unit_id', ctx.unit_id)
+      .eq('status', 'active');
+
+    const done = ctx.today_sessions.find((s) => s.title.toLowerCase() === DEFAULT_TITLE.toLowerCase());
+    const hasGeofence = ctx.geofence_latitude !== null && ctx.geofence_longitude !== null;
+    return {
+      id: ctx.unit_id,
+      unitId: ctx.unit_id,
+      unitName: ctx.unit_name,
+      title: DEFAULT_TITLE,
+      date: ctx.today,
+      displayDate: displayDate(ctx.today),
+      status: done ? 'marked' : 'not_marked',
+      markedAt: done ? time(done.submitted_at) : undefined,
+      memberCount: count ?? 0,
+      presentCount: done?.present,
+      absentCount: done?.absent,
+      leaveCount: done?.leave,
+      geofenceResult: done?.geofence_result,
+      geofenceRadiusMetres: ctx.geofence_radius_m,
+      geofenceLocationName: ctx.school_name,
+      isGeofenceActive: hasGeofence,
+      latitude: Number(ctx.geofence_latitude ?? 0),
+      longitude: Number(ctx.geofence_longitude ?? 0),
+      geofenceMode: ctx.geofence_mode,
+    };
   }
 
-  async getSessionRoster(_sessionId: string): Promise<ScoutAttendanceItem[]> {
-    return Promise.resolve([...this.sampleRoster]);
+  async getSessionRoster(unitId: string): Promise<ScoutAttendanceItem[]> {
+    const { data, error } = await supabase
+      .from('members')
+      .select('id, member_code, full_name, class_name, section')
+      .eq('unit_id', unitId)
+      .eq('status', 'active')
+      .order('full_name');
+    if (error) throw new AttendanceError('Unable to load the roll. Check your connection and try again.');
+    return data.map((m) => ({
+      studentId: m.id,
+      memberId: m.member_code,
+      fullName: m.full_name,
+      classLabel: classLabel({ className: m.class_name, section: m.section }) ?? '',
+      status: 'present',
+    }));
   }
 
-  async validateGeofence(
-    evidence: LocationEvidence,
-    session: AttendanceSession
-  ): Promise<GeofenceValidationResult> {
+  previewGeofence(evidence: LocationEvidence, session: AttendanceSession): GeofenceValidationResult {
+    const fixTimestamp = new Date(evidence.timestamp).toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    const accuracyAcceptable = evidence.accuracy <= 50;
+    if (!session.isGeofenceActive) {
+      return {
+        isWithinGeofence: false,
+        calculatedDistanceMetres: 0,
+        geofenceRadiusMetres: session.geofenceRadiusMetres,
+        geofenceLocationName: session.geofenceLocationName,
+        accuracyAcceptable,
+        accuracyMetres: evidence.accuracy,
+        statusMessage:
+          'The school’s location has not been approved yet, so it cannot be checked. Your location is still recorded with the roll.',
+        fixTimestamp,
+      };
+    }
     const distance = calculateDistanceMetres(
       evidence.latitude,
       evidence.longitude,
       session.latitude,
-      session.longitude
+      session.longitude,
     );
-
-    const isWithin = distance <= session.geofenceRadiusMetres;
-    const accuracyAcceptable = evidence.accuracy <= 50;
-
-    let statusMessage = '';
-    if (!accuracyAcceptable) {
-      statusMessage = `GPS fix accuracy (±${evidence.accuracy.toFixed(1)}m) is too degraded. Move to an open area with clear sky view.`;
-    } else if (isWithin) {
-      statusMessage = `Verified within school boundary (${distance.toFixed(1)}m from center).`;
+    const inside = distance <= session.geofenceRadiusMetres;
+    let statusMessage: string;
+    if (inside) {
+      statusMessage = `About ${Math.round(distance)} m from ${session.geofenceLocationName}: inside the ${session.geofenceRadiusMetres} m area.`;
+    } else if (session.geofenceMode === 'block') {
+      statusMessage = `About ${Math.round(distance)} m from ${session.geofenceLocationName}, outside the ${session.geofenceRadiusMetres} m area. HSGA policy will not accept this roll from here.`;
     } else {
-      statusMessage = `Device is ${distance.toFixed(1)}m from center, exceeding the ${session.geofenceRadiusMetres}m perimeter.`;
+      statusMessage = `About ${Math.round(distance)} m from ${session.geofenceLocationName}, outside the ${session.geofenceRadiusMetres} m area. You can still submit; it will be flagged for review.`;
     }
-
-    return Promise.resolve({
-      isWithinGeofence: isWithin && accuracyAcceptable,
+    if (!accuracyAcceptable) {
+      statusMessage += ` GPS accuracy is low (±${Math.round(evidence.accuracy)} m); moving to an open area may help.`;
+    }
+    return {
+      isWithinGeofence: inside,
       calculatedDistanceMetres: distance,
       geofenceRadiusMetres: session.geofenceRadiusMetres,
       geofenceLocationName: session.geofenceLocationName,
       accuracyAcceptable,
       accuracyMetres: evidence.accuracy,
       statusMessage,
-      fixTimestamp: new Date(evidence.timestamp).toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      }),
-    });
+      fixTimestamp,
+    };
   }
 
-  async submitAttendance(
-    payload: AttendanceSubmissionPayload
-  ): Promise<AttendanceSubmissionResult> {
-    // Simulate brief network delay
-    await new Promise((resolve) => setTimeout(resolve, 800));
-
-    const presentCount = payload.roster.filter((r) => r.status === 'present').length;
-    const absentCount = payload.roster.filter((r) => r.status === 'absent').length;
-    const leaveCount = payload.roster.filter((r) => r.status === 'leave').length;
-
-    // Update in-memory session status for UI responsiveness
-    this.todaySession.status = 'marked';
-    this.todaySession.markedAt = new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
+  async submitAttendance(payload: AttendanceSubmissionPayload): Promise<AttendanceSubmissionResult> {
+    const loc = payload.locationEvidence;
+    const { data, error } = await supabase.rpc('submit_attendance', {
+      p_unit_id: payload.unitId,
+      p_session_date: payload.sessionDate,
+      p_title: payload.title,
+      p_records: payload.roster.map((r) => ({ member_id: r.studentId, status: r.status })),
+      p_location: loc
+        ? {
+            latitude: loc.latitude,
+            longitude: loc.longitude,
+            accuracy_m: Math.round(loc.accuracy * 10) / 10,
+            device_time: new Date(loc.timestamp).toISOString(),
+            mocked: loc.mocked ?? null,
+            device_info: 'HSGA mobile app',
+          }
+        : { device_info: 'HSGA mobile app' },
     });
-    this.todaySession.presentCount = presentCount;
-    this.todaySession.absentCount = absentCount;
-
-    return Promise.resolve({
-      success: true,
-      submissionId: `MOCK-ATT-${Date.now().toString().slice(-6)}`,
-      serverTimestamp: new Date().toISOString(),
-      presentCount,
-      absentCount,
-      leaveCount,
-      geofenceVerified: true,
-      isMockResponse: true,
-      message: 'Attendance record submitted successfully in Frontend Mock Mode.',
-    });
-  }
-
-  async resetSessionForTesting(): Promise<void> {
-    this.todaySession.status = 'not_marked';
-    this.todaySession.markedAt = undefined;
-    this.todaySession.presentCount = 0;
-    this.todaySession.absentCount = 0;
+    if (error) throw new AttendanceError(friendlySubmitError(error));
+    const r = data as Record<string, unknown>;
+    return {
+      blocked: r.blocked === true,
+      sessionId: typeof r.session_id === 'string' ? r.session_id : undefined,
+      geofenceResult: r.geofence_result as GeofenceResult,
+      distanceMetres: r.distance_m === null || r.distance_m === undefined ? null : Number(r.distance_m),
+      radiusMetres: Number(r.radius_m),
+      presentCount: Number(r.present ?? 0),
+      absentCount: Number(r.absent ?? 0),
+      leaveCount: Number(r.leave ?? 0),
+    };
   }
 }
 
-export const attendanceService: IAttendanceService = new MockAttendanceService();
+export const attendanceService: IAttendanceService = new SupabaseAttendanceService();

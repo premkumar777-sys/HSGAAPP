@@ -40,10 +40,8 @@ export const SubmissionStatusView: React.FC<SubmissionStatusViewProps> = ({
       <Card style={styles.card}>
         <CardBody style={styles.loadingBody}>
           <ActivityIndicator size="large" color={Palette.navy800} />
-          <Text style={styles.loadingTitle}>Transmitting Attendance Evidence</Text>
-          <Text style={styles.loadingSubtitle}>
-            Enforcing atomic transaction, verifying campus perimeter, and logging audit metadata...
-          </Text>
+          <Text style={styles.loadingTitle}>Submitting attendance…</Text>
+          <Text style={styles.loadingSubtitle}>Sending the roll and your location to HSGA.</Text>
         </CardBody>
       </Card>
     );
@@ -57,7 +55,7 @@ export const SubmissionStatusView: React.FC<SubmissionStatusViewProps> = ({
             <XCircle size={38} color={Palette.dangerText} />
           </View>
 
-          <Text style={styles.statusTitle}>Attendance Submission Failed</Text>
+          <Text style={styles.statusTitle}>Attendance not submitted</Text>
           <Text style={styles.statusDescription}>
             {errorMessage ||
               'A network failure or database validation error prevented committing this attendance record.'}
@@ -66,7 +64,7 @@ export const SubmissionStatusView: React.FC<SubmissionStatusViewProps> = ({
           <View style={styles.failureDetailBox}>
             <AlertTriangle size={16} color={Palette.dangerText} style={styles.boxIcon} />
             <Text style={styles.failureDetailText}>
-              Audit Rule: No partial records were created. You can retry with the same location fix or modify the roster.
+              Nothing was saved. You can try again with the same roll, or go back and change it.
             </Text>
           </View>
 
@@ -80,7 +78,7 @@ export const SubmissionStatusView: React.FC<SubmissionStatusViewProps> = ({
               style={styles.fullWidthBtn}
             />
             <Button
-              label="Back to Review Sheet"
+              label="Back to Review"
               onPress={onEdit}
               variant="outline"
               size="md"
@@ -92,6 +90,44 @@ export const SubmissionStatusView: React.FC<SubmissionStatusViewProps> = ({
     );
   }
 
+  // Refused by HSGA policy (block mode): nothing saved, the attempt is recorded.
+  if (result?.blocked) {
+    return (
+      <Card style={styles.card}>
+        <CardBody style={styles.statusBody}>
+          <View style={styles.failureIconCircle}>
+            <XCircle size={38} color={Palette.dangerText} />
+          </View>
+          <Text style={styles.statusTitle}>Roll not accepted</Text>
+          <Text style={styles.statusDescription}>
+            {result.geofenceResult === 'no_location'
+              ? 'HSGA requires a location with the roll, and none was sent.'
+              : `You were about ${Math.round(result.distanceMetres ?? 0)} m from the school; HSGA accepts rolls taken within ${result.radiusMetres} m.`}{' '}
+            The attempt has been recorded for your School Coordinator.
+          </Text>
+          <View style={styles.buttonStack}>
+            <Button
+              label="Back to Attendance"
+              onPress={onDone}
+              variant="primary"
+              size="lg"
+              style={styles.fullWidthBtn}
+            />
+          </View>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  const locationText =
+    result?.geofenceResult === 'inside'
+      ? 'At the school'
+      : result?.geofenceResult === 'outside'
+        ? `Outside the school area (about ${Math.round(result.distanceMetres ?? 0)} m): flagged`
+        : result?.geofenceResult === 'no_location'
+          ? 'No location: flagged'
+          : 'Recorded (school location not approved yet)';
+
   // SUCCESS state
   return (
     <Card style={styles.card}>
@@ -102,55 +138,48 @@ export const SubmissionStatusView: React.FC<SubmissionStatusViewProps> = ({
 
         <Text style={styles.statusTitle}>Attendance Recorded</Text>
         <Text style={styles.statusDescription}>
-          The session roll has been validated against the school geofence and signed with your Scout Master credentials.
+          Today’s roll is saved. Corrections are made by your School Coordinator on the HSGA web portal.
         </Text>
 
-        {/* Evidence Receipt Box */}
         {result ? (
           <View style={styles.receiptBox}>
             <View style={styles.receiptHeader}>
               <FileCheck2 size={16} color={Palette.navy800} style={styles.receiptIcon} />
-              <Text style={styles.receiptTitle}>Official Submission Receipt</Text>
+              <Text style={styles.receiptTitle}>Receipt</Text>
             </View>
 
             <View style={styles.receiptRow}>
-              <Text style={styles.receiptKey}>Transaction Ref:</Text>
-              <Text style={styles.receiptVal}>{result.submissionId}</Text>
+              <Text style={styles.receiptKey}>Reference:</Text>
+              <Text style={styles.receiptVal}>{result.sessionId?.slice(0, 8).toUpperCase()}</Text>
             </View>
-
             <View style={styles.receiptRow}>
-              <Text style={styles.receiptKey}>Total Present:</Text>
-              <Text style={[styles.receiptVal, styles.greenText]}>
-                {result.presentCount} Scouts
-              </Text>
+              <Text style={styles.receiptKey}>Present:</Text>
+              <Text style={[styles.receiptVal, styles.greenText]}>{result.presentCount}</Text>
             </View>
-
             <View style={styles.receiptRow}>
-              <Text style={styles.receiptKey}>Total Absent:</Text>
-              <Text style={[styles.receiptVal, styles.redText]}>
-                {result.absentCount} Scouts
-              </Text>
+              <Text style={styles.receiptKey}>Absent:</Text>
+              <Text style={[styles.receiptVal, styles.redText]}>{result.absentCount}</Text>
             </View>
-
             <View style={styles.receiptRow}>
-              <Text style={styles.receiptKey}>Geofence Verified:</Text>
-              <Text style={[styles.receiptVal, styles.greenText]}>
-                Confirmed within Perimeter
+              <Text style={styles.receiptKey}>On leave:</Text>
+              <Text style={styles.receiptVal}>{result.leaveCount}</Text>
+            </View>
+            <View style={styles.receiptRow}>
+              <Text style={styles.receiptKey}>Location:</Text>
+              <Text
+                style={[
+                  styles.receiptVal,
+                  result.geofenceResult === 'inside' ? styles.greenText : styles.redText,
+                ]}>
+                {locationText}
               </Text>
             </View>
           </View>
         ) : null}
 
-        {/* Explicit Mock Disclosure Banner */}
-        <View style={styles.mockNoticeBox}>
-          <Text style={styles.mockNoticeText}>
-            Prototype Validation Complete: This mock record is isolated in the frontend memory service layer. Full PostgreSQL persistence will connect in Phase 3.
-          </Text>
-        </View>
-
         <View style={styles.buttonStack}>
           <Button
-            label="Return to Operations Home"
+            label="Done"
             onPress={onDone}
             variant="primary"
             size="lg"
@@ -290,19 +319,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Palette.dangerText,
     lineHeight: 15,
-  },
-  mockNoticeBox: {
-    width: '100%',
-    backgroundColor: Palette.navy50,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.lg,
-  },
-  mockNoticeText: {
-    fontSize: 11,
-    color: Palette.slate600,
-    lineHeight: 15,
-    textAlign: 'center',
   },
   buttonStack: {
     width: '100%',

@@ -210,3 +210,68 @@ Open questions for HSGA:
 4. Membership validity and renewal rules (PRD §26).
 5. Should Secretary/Treasurer see member records (for fees)?
 6. Photograph: comes with the documents/uploads module.
+
+## Attendance
+
+Attendance is taken by unit leaders in the mobile app, at the school
+(PRD §11). The phone's location is read once, when the leader taps the
+button, and sent with the roll; it is never tracked in the background.
+
+- **`attendance_sessions`**: one roll for a unit on a date (unique per
+  unit, date and title; the app uses "Unit meeting"). Stores who submitted
+  it (with a snapshot of their name), the device time, the location,
+  accuracy and whether the phone reported a mocked location, a snapshot of
+  the school's geofence, the distance the server computed and the result
+  (`inside`, `outside`, `no_location`, `no_geofence`).
+- **`attendance_records`**: one row per active member of the unit:
+  `present`, `absent` or `leave`. Corrections keep who, when and why.
+- **`attendance_exceptions`**: every roll taken outside the school area or
+  without a location, whether it was accepted (flagged) or refused.
+- **`attendance_settings`**: the organisation's policy: `warn` (accept and
+  flag) or `block` (refuse) outside the geofence; default radius (used when
+  a school has none); how many days late a roll may be submitted.
+
+Rules, all enforced in the database:
+
+- `submit_attendance` checks the date (today back to the late-submission
+  limit, India Standard Time), that the roll lists exactly the unit's
+  active members, and computes the distance itself; the app's own check is
+  only a preview. Refused attempts are recorded and audited.
+- `correct_attendance` needs a reason (5–200 characters), cannot be used by
+  the person who took the roll, and is audited with the old and new mark.
+- Percentage = present ÷ (present + absent); leave is not counted.
+- The web portal (Attendance) shows the register, each roll with
+  corrections, percentages for a date range, location exceptions and, for
+  the Super Admin, the policy.
+
+| Permission | Roles |
+| --- | --- |
+| `attendance.read` | Super Admin, State Official, District Official, School Coordinator, Scout Master, Guide Captain |
+| `attendance.take` | Super Admin, School Coordinator, Scout Master, Guide Captain |
+| `attendance.correct` | Super Admin, District Official, School Coordinator |
+| `attendance.configure` | Super Admin |
+
+Notifications (PRD §22): when a roll is flagged or refused, the database
+creates an in-portal notification for every active user who can correct
+attendance there (School Coordinator, District Official, Super Admin),
+never for the leader who took it. Users read and mark only their own
+(`notifications`, `mark_notifications_read`); nobody writes them
+directly. The portal shows a bell with the unread count, and the dashboard
+and the Attendance "Today" tab show which units have taken today's roll
+(`attendance_today`). Email, SMS and WhatsApp come with the notifications
+module.
+
+Open questions for HSGA:
+
+1. Outside the school area: accept and flag (current default) or refuse?
+2. Default geofence radius (currently 100 m) and whether each school sets
+   its own.
+3. How many days late may a roll be submitted (currently 2)?
+4. Does leave count against attendance (currently it does not)?
+5. Should members check themselves in, or only leaders take the roll?
+6. What should happen when the phone reports a mocked (fake) location:
+   flag only (current) or refuse?
+7. More than one session a day (e.g. parade and meeting), and fixed
+   meeting days or times?
+8. Who should be alerted about flagged rolls, and should units that have
+   not taken the roll by a set time also raise an alert?
