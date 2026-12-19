@@ -251,6 +251,16 @@ Rules, all enforced in the database:
 | `attendance.correct` | Super Admin, District Official, School Coordinator |
 | `attendance.configure` | Super Admin |
 
+Notifications (PRD §22): when a roll is flagged or refused, the database
+creates an in-portal notification for every active user who can correct
+attendance there (School Coordinator, District Official, Super Admin),
+never for the leader who took it. Users read and mark only their own
+(`notifications`, `mark_notifications_read`); nobody writes them
+directly. The portal shows a bell with the unread count, and the dashboard
+and the Attendance "Today" tab show which units have taken today's roll
+(`attendance_today`). Email, SMS and WhatsApp come with the notifications
+module.
+
 Open questions for HSGA:
 
 1. Outside the school area: accept and flag (current default) or refuse?
@@ -263,3 +273,5 @@ Open questions for HSGA:
    flag only (current) or refuse?
 7. More than one session a day (e.g. parade and meeting), and fixed
    meeting days or times?
+8. Who should be alerted about flagged rolls, and should units that have
+   not taken the roll by a set time also raise an alert?

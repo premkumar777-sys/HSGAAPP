@@ -11,6 +11,7 @@ import { UsersPage } from '@/pages/UsersPage';
 import { NewSchoolPage, SchoolPage } from '@/pages/SchoolPage';
 import { MemberPage, MembersPage, NewMemberPage } from '@/pages/MemberPages';
 import { AttendancePage, AttendanceSessionPage } from '@/pages/AttendancePages';
+import { NotificationsPage } from '@/pages/NotificationsPage';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <DashboardPage /> },
+          { path: 'notifications', element: <NotificationsPage /> },
           { element: <RequirePermission permission="districts.read" />, children: [{ path: 'districts', element: <DistrictsPage /> }] },
           {
             element: <RequirePermission permission="schools.read" />,

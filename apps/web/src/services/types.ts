@@ -319,3 +319,28 @@ export interface AttendanceSettings {
   defaultRadiusM: number;
   lateSubmissionDays: number;
 }
+
+export interface AttendanceTodayRow {
+  id: string;
+  unitName: string;
+  schoolName: string;
+  activeMembers: number;
+  sessionId: string | null;
+  submittedAt: string | null;
+  geofenceResult: GeofenceResult | null;
+}
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+
+export interface NotificationItem {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  /** A path inside the portal. */
+  link: string | null;
+  createdAt: string;
+  read: boolean;
+}

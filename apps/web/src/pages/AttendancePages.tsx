@@ -13,6 +13,7 @@ import type {
   AttendanceSessionSummary,
   AttendanceSettings,
   AttendanceStatus,
+  AttendanceTodayRow,
   GeofenceResult,
 } from '@/services/types';
 
@@ -45,7 +46,9 @@ function GeofenceBadge({ result, distance }: { result: GeofenceResult; distance:
     case 'inside':
       return <StatusBadge label="At school" tone="success" />;
     case 'outside':
-      return <StatusBadge label={`Outside (${Math.round(distance ?? 0)} m)`} tone="warning" />;
+      return (
+        <StatusBadge label={distance === null ? 'Outside' : `Outside (${Math.round(distance)} m)`} tone="warning" />
+      );
     case 'no_location':
       return <StatusBadge label="No location" tone="warning" />;
     default:
@@ -153,7 +156,7 @@ function RangeTable<T extends { id: string }>({
 // Attendance overview (register, percentages, exceptions, settings)
 // ---------------------------------------------------------------------------
 
-type Tab = 'register' | 'percentages' | 'exceptions' | 'settings';
+type Tab = 'today' | 'register' | 'percentages' | 'exceptions' | 'settings';
 
 const listSessions = (from: string, to: string) => attendanceService.listSessions(from, to);
 const getPercentages = (from: string, to: string) => attendanceService.getPercentages(from, to);
@@ -163,13 +166,14 @@ export function AttendancePage() {
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
   const tabs: { id: Tab; label: string; show: boolean }[] = [
+    { id: 'today', label: 'Today', show: true },
     { id: 'register', label: 'Register', show: true },
     { id: 'percentages', label: 'Percentages', show: true },
     { id: 'exceptions', label: 'Location exceptions', show: can('attendance.correct') || can('attendance.take') },
     { id: 'settings', label: 'Settings', show: can('attendance.configure') },
   ];
   const requested = params.get('tab') as Tab | null;
-  const tab: Tab = tabs.find((t) => t.id === requested && t.show)?.id ?? 'register';
+  const tab: Tab = tabs.find((t) => t.id === requested && t.show)?.id ?? 'today';
   const from = params.get('from') ?? istDate(-29);
   const to = params.get('to') ?? istDate(0);
   const [search, setSearch] = useState('');
@@ -205,6 +209,8 @@ export function AttendancePage() {
 
       {tab === 'settings' ? (
         <SettingsCard />
+      ) : tab === 'today' ? (
+        <TodayCard />
       ) : (
         <>
           <div className="toolbar toolbar-wrap">
@@ -327,6 +333,70 @@ export function AttendancePage() {
           </div>
         </>
       )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Today: which units have taken the roll
+// ---------------------------------------------------------------------------
+
+const fetchToday = () => attendanceService.getToday();
+
+function TodayCard() {
+  const { data, loading, error, reload } = useServiceData(fetchToday, 'Unable to load today’s attendance.');
+  if (loading && !data) return <div className="card"><LoadingState /></div>;
+  if (error || !data) return <div className="card"><ErrorState message={error ?? 'Unable to load.'} onRetry={reload} /></div>;
+
+  const withMembers = data.filter((u) => u.activeMembers > 0);
+  const taken = withMembers.filter((u) => u.sessionId).length;
+  const flagged = data.filter((u) => u.geofenceResult === 'outside' || u.geofenceResult === 'no_location').length;
+  return (
+    <>
+      <p className="muted" style={{ marginBottom: 12 }}>
+        {dateLabel(istDate(0))}: {taken} of {withMembers.length} units with members have taken the
+        roll{flagged ? `; ${flagged} flagged` : ''}.{' '}
+        <Button variant="outline" onClick={reload} loading={loading}>
+          Refresh
+        </Button>
+      </p>
+      <div className="card">
+        {data.length === 0 ? (
+          <EmptyState title="No units in your area" />
+        ) : (
+          <Table<AttendanceTodayRow>
+            rows={data}
+            rowHref={(u) => (u.sessionId ? `/attendance/${u.sessionId}` : undefined)}
+            columns={[
+              { header: 'Unit', cell: (u) => u.unitName },
+              { header: 'School', cell: (u) => u.schoolName },
+              { header: 'Members', cell: (u) => u.activeMembers, numeric: true },
+              {
+                header: 'Roll',
+                cell: (u) =>
+                  u.sessionId && u.submittedAt ? (
+                    <Link to={`/attendance/${u.sessionId}`}>
+                      Taken{' '}
+                      {new Date(u.submittedAt).toLocaleTimeString('en-IN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Kolkata',
+                      })}
+                    </Link>
+                  ) : u.activeMembers === 0 ? (
+                    <span className="muted">No members</span>
+                  ) : (
+                    <StatusBadge label="Not yet" tone="neutral" />
+                  ),
+              },
+              {
+                header: 'Location',
+                cell: (u) => (u.geofenceResult ? <GeofenceBadge result={u.geofenceResult} distance={null} /> : '—'),
+              },
+            ]}
+          />
+        )}
+      </div>
     </>
   );
 }
@@ -493,7 +563,7 @@ export function AttendanceSessionPage() {
         title={`${s.unitName}: ${dateLabel(s.sessionDate)}`}
         description={`${s.title} · ${s.schoolName}`}
         actions={
-          <Link className="btn btn-outline" to="/attendance">
+          <Link className="btn btn-outline" to="/attendance?tab=register">
             Back to register
           </Link>
         }

@@ -195,6 +195,26 @@ isOneToOne: false
       referencedColumns: ["organisation_id","district_id","school_id","id"]
     }
                   ]
+                },"notifications": {
+                  Row: {
+                    "body": string,"created_at": string,"entity_id": string | null,"entity_type": string | null,"id": string,"kind": string,"link": string | null,"organisation_id": string,"read_at": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"entity_id"?: string | null,"entity_type"?: string | null,"id"?: string,"kind": string,"link"?: string | null,"organisation_id": string,"read_at"?: string | null,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"entity_id"?: string | null,"entity_type"?: string | null,"id"?: string,"kind"?: string,"link"?: string | null,"organisation_id"?: string,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"organisations": {
                   Row: {
                     "code": string,"created_at": string,"id": string,"name": string
@@ -386,6 +406,11 @@ isOneToOne: false
               "absent": number,"corrected": number,"distance_m": number,"geofence_result": string,"id": string,"on_leave": number,"present": number,"school_id": string,"session_date": string,"submitted_at": string,"submitted_by_name": string,"title": string,"unit_id": string
             }[]
                            },
+"attendance_today":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active_members": number,"geofence_result": string,"school_name": string,"session_id": string,"submitted_at": string,"unit_id": string,"unit_name": string
+            }[]
+                           },
 "can_manage_users":
 { Args: { "p_organisation_id": string }; Returns: boolean
                            },
@@ -417,6 +442,9 @@ isOneToOne: false
 { Args: { "p_organisation_id": string }; Returns: {
               "assigned_at": string,"assignment_id": string,"display_name": string,"district_name": string,"email": string,"is_active": boolean,"role_code": string,"role_name": string,"school_name": string,"unit_name": string,"user_id": string
             }[]
+                           },
+"mark_notifications_read":
+{ Args: { "p_ids"?: (string)[] }; Returns: number
                            },
 "member_login_target":
 { Args: { "p_member_id": string }; Returns: {

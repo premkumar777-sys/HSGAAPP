@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 
 import emblem from '@/assets/hsga-emblem.png';
 import { useAuth } from '@/auth/AuthContext';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Button } from '@/components/ui';
 import type { PermissionCode } from '@/services/types';
 
@@ -102,6 +103,7 @@ export function AppLayout() {
             {import.meta.env.DEV ? <span className="badge badge-warning">Local development</span> : null}
           </div>
           <div className="topbar-user">
+            <NotificationBell />
             <div>
               <strong>{session?.user.displayName}</strong>
               <span>

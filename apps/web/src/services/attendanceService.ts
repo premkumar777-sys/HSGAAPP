@@ -8,10 +8,13 @@ import type {
   AttendanceSessionSummary,
   AttendanceSettings,
   AttendanceStatus,
+  AttendanceTodayRow,
   GeofenceResult,
 } from './types';
 
 export interface IAttendanceService {
+  /** Every unit in the caller's scope with today's roll, if taken (not yet taken first). */
+  getToday(): Promise<AttendanceTodayRow[]>;
   listSessions(from: string, to: string): Promise<AttendanceSessionSummary[]>;
   getSession(id: string): Promise<AttendanceSessionDetail>;
   /** The server refuses corrections to a roll the caller submitted, and requires a reason. */
@@ -41,6 +44,20 @@ async function unitNames(): Promise<Map<string, { unit: string; school: string }
  * a reason, audited) and reports.
  */
 class SupabaseAttendanceService implements IAttendanceService {
+  async getToday(): Promise<AttendanceTodayRow[]> {
+    const { data, error } = await supabase.rpc('attendance_today');
+    if (error) throw new Error('Unable to load today’s attendance.');
+    return data.map((r) => ({
+      id: r.unit_id,
+      unitName: r.unit_name,
+      schoolName: r.school_name,
+      activeMembers: r.active_members,
+      sessionId: r.session_id ?? null,
+      submittedAt: r.submitted_at ?? null,
+      geofenceResult: (r.geofence_result as GeofenceResult | null) ?? null,
+    }));
+  }
+
   async listSessions(from: string, to: string): Promise<AttendanceSessionSummary[]> {
     const [rows, names] = await Promise.all([
       supabase.rpc('attendance_session_summaries', { p_from: from, p_to: to }),
@@ -163,7 +180,7 @@ class SupabaseAttendanceService implements IAttendanceService {
     if (rows.error) throw new Error('Unable to load attendance exceptions.');
     return rows.data.map((r) => ({
       id: r.id,
-      sessionId: r.session_id,
+      sessionId: r.session_id ?? null,
       sessionDate: r.session_date,
       attemptedAt: r.attempted_at,
       attemptedByName: r.attempted_by_name ?? '',
