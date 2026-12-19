@@ -20,9 +20,9 @@ export const AppConfig = {
     backgroundTrackingEnabled: false, // Invariant: Foreground only upon check-in initiation
   },
 
-  // Supabase Client Config (Placeholders for upcoming integration)
+  // Supabase: publishable key only (see src/lib/supabase.ts).
   supabase: {
-    url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://your-project.supabase.co',
-    anonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? 'your-publishable-anon-key-placeholder',
+    url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
+    publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
   },
 } as const;

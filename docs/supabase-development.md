@@ -117,6 +117,19 @@ Public sign-up is disabled in `config.toml`; only administrators create
 accounts. For a remote project, set the `ALLOWED_ORIGINS` function secret to
 the portal's real address.
 
+### Mobile app against local Supabase
+
+Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and paste the
+publishable key from `supabase status`. An Android emulator reaches your Mac
+at `10.0.2.2`; a physical phone needs your Mac's LAN address. Expo reads
+`.env.local` when it builds, and that file wins over shell variables, so
+change the file (and restart with `--clear`) when switching targets.
+
+Members without an email sign in with their Member ID, which the app maps to
+`<member id in lower case>@members.hsga-tg.invalid` (see
+`apps/mobile/src/lib/memberLogin.ts`). The Members module must create member
+accounts with exactly that address.
+
 ## Review and remote project workflow
 
 Before applying a schema change, review the migration diff and test it against

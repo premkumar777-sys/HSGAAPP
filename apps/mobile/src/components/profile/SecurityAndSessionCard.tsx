@@ -13,7 +13,6 @@ import {
   MapPin,
   RefreshCw,
   ShieldCheck,
-  UserCheck,
 } from 'lucide-react-native';
 import * as Location from 'expo-location';
 
@@ -22,13 +21,11 @@ import { AppConfig } from '@/constants/config';
 import { Button, Card, CardBody, ListRow, StatusBadge } from '@/components/ui';
 
 interface SecurityAndSessionCardProps {
-  onOpenRoleSwitcher: () => void;
   onLogout: () => void;
   isLoggingOut: boolean;
 }
 
 export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
-  onOpenRoleSwitcher,
   onLogout,
   isLoggingOut,
 }) => {
@@ -74,7 +71,7 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
   const handleLogoutPress = () => {
     Alert.alert(
       'Sign Out Confirmation',
-      'Are you sure you want to sign out of this device? Unsynced local drafts and active sessions will be preserved in offline storage.',
+      'Sign out of this device? You will need your password to sign in again.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -168,17 +165,8 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
         </CardBody>
       </Card>
 
-      {/* Account Operations & Role Switcher */}
+      {/* Account operations */}
       <View style={styles.actionsContainer}>
-        <Button
-          label="Switch Operational Role"
-          onPress={onOpenRoleSwitcher}
-          variant="outline"
-          size="md"
-          leftIcon={<UserCheck size={18} color={Palette.navy800} />}
-          style={styles.actionButton}
-        />
-
         <Button
           label="Sign Out of Device"
           onPress={handleLogoutPress}

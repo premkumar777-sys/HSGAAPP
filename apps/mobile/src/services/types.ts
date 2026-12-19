@@ -3,13 +3,17 @@
  * Organisation: Hindustan Scouts & Guides Association, Telangana State Branch
  */
 
+/** Role codes, matching public.roles.code in the database (PRD §6). */
 export type UserRole =
+  | 'super_admin'
+  | 'state_official'
+  | 'secretary'
+  | 'treasurer'
+  | 'district_official'
+  | 'school_coordinator'
   | 'scout_master'
   | 'guide_captain'
-  | 'district_commissioner'
-  | 'state_official'
-  | 'trainer'
-  | 'school_coordinator';
+  | 'member';
 
 export interface UserProfile {
   id: string;
@@ -17,7 +21,8 @@ export interface UserProfile {
   role: UserRole;
   roleDisplay: string;
   rankBadge?: string;
-  memberId: string;
+  /** HSGA Member ID; empty until the Members module issues one. */
+  memberId?: string;
   unitName: string;
   schoolName: string;
   districtName: string;
@@ -507,21 +512,12 @@ export interface PasswordSignInPayload {
 
 // TODO(auth): phone-OTP login is out of scope (needs paid SMS). Remove these
 // OTP payload types once userService no longer exposes OTP methods.
-export interface OtpRequestPayload {
-  mobileNumber: string;
-  role: UserRole;
-}
-
-export interface OtpVerifyPayload {
-  mobileNumber: string;
-  otpCode: string;
-}
-
 export interface AuthSession {
   user: UserProfile;
-  token: string;
-  expiresAt: string;
-  isMockSession: boolean;
+  /** Union of permission codes from all of the user's roles. UI hints only. */
+  permissions: string[];
+  /** Account was created with a temporary password that must be changed. */
+  mustChangePassword: boolean;
 }
 
 // -----------------------------------------------------------------------------

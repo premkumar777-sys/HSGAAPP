@@ -127,7 +127,14 @@ export default function CertificatesScreen() {
     userService
       .getCurrentUser()
       .then((user) => {
-        if (active) setSelectedMemberId((prev) => prev ?? user.memberId);
+        if (!active) return;
+        if (user.memberId) {
+          setSelectedMemberId((prev) => prev ?? user.memberId ?? null);
+        } else {
+          // Staff accounts have no Member ID until the Members module issues one.
+          setIdError('No HSGA Member ID is linked to your account yet.');
+          setLoadingId(false);
+        }
       })
       .catch(() => {
         if (active) {

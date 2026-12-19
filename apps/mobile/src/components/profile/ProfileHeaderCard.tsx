@@ -41,10 +41,12 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({ user }) =>
 
           <View style={styles.infoCol}>
             <Text style={styles.name}>{user.fullName}</Text>
-            <View style={styles.memberIdBadge}>
-              <Text style={styles.memberIdLabel}>ID: </Text>
-              <Text style={styles.memberIdText}>{user.memberId}</Text>
-            </View>
+            {user.memberId ? (
+              <View style={styles.memberIdBadge}>
+                <Text style={styles.memberIdLabel}>ID: </Text>
+                <Text style={styles.memberIdText}>{user.memberId}</Text>
+              </View>
+            ) : null}
 
             <View style={styles.badgeWrap}>
               <StatusBadge

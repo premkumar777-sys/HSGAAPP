@@ -1,54 +1,41 @@
-import {
-  AuthSession,
-  NotificationItem,
-  OtpRequestPayload,
-  OtpVerifyPayload,
-  PasswordSignInPayload,
-  UserProfile,
-  UserRole,
-} from './types';
+import { supabase } from '@/lib/supabase';
+import { isMemberLoginEmail, memberIdToLoginEmail } from '@/lib/memberLogin';
+
 import { notificationService } from './notificationService';
+import { AuthSession, NotificationItem, PasswordSignInPayload, UserProfile, UserRole } from './types';
 
 export interface IUserService {
+  /** The signed-in user's profile. Throws when nobody is signed in. */
   getCurrentUser(): Promise<UserProfile>;
   getNotifications(): Promise<NotificationItem[]>;
   getUnreadNotificationsCount(): Promise<number>;
   signInWithPassword(payload: PasswordSignInPayload): Promise<AuthSession>;
-  // TODO(auth): phone-OTP login is out of scope (needs paid SMS). The login
-  // screen no longer calls these; remove them when real Supabase auth lands.
-  requestOtp(payload: OtpRequestPayload): Promise<{ success: boolean; message: string }>;
-  verifyOtp(payload: OtpVerifyPayload): Promise<AuthSession>;
-  switchRole(role: UserRole): Promise<UserProfile>;
+  /** Session stored on the device from an earlier sign-in, or null. */
+  restoreSession(): Promise<AuthSession | null>;
+  /** Called when the session ends elsewhere (expired, revoked, signed out). */
+  onSignedOut(callback: () => void): () => void;
+  changePassword(newPassword: string): Promise<AuthSession | null>;
   logout(): Promise<void>;
 }
 
+export class AuthError extends Error {}
+
+type ScopeLevel = 'organisation' | 'district' | 'school' | 'unit';
+const SCOPE_RANK: Record<ScopeLevel, number> = { organisation: 0, district: 1, school: 2, unit: 3 };
+
 /**
- * MockUserService provides strictly typed, isolated sample data
- * for local development and UI verification prior to Supabase Auth integration.
+ * Supabase Auth. The app only reads what row-level security lets this user
+ * see: their own profile and assignments, the role catalog and the
+ * hierarchy rows in their scope. Permissions here drive the UI only; the
+ * database enforces access.
  */
-class MockUserService implements IUserService {
-  private user: UserProfile = {
-    id: 'usr_tel_sm_014',
-    fullName: 'Rajesh Varma',
-    role: 'scout_master',
-    roleDisplay: 'Scout Master (HWB)',
-    rankBadge: 'Himalayan Wood Badge',
-    memberId: 'HSGA-TG-SM-2024-089',
-    unitName: '14th East Hyderabad Scout Troop',
-    schoolName: 'Govt Model High School, Amberpet',
-    districtName: 'Hyderabad District',
-    stateBranch: 'Telangana State Branch',
-    phone: '+91 98490 12345',
-    email: 'rajesh.varma@telangana.hsga.org.in',
-    joinedDate: '12 Jan 2024',
-    validUntil: '31 Dec 2026',
-    membershipStatus: 'active',
-    warrantRef: 'HSGA-TG-WAR-2024-0089',
-    classificationDisplay: 'Leader (Scout Wing)',
-  };
+class SupabaseUserService implements IUserService {
+  private session: AuthSession | null = null;
 
   async getCurrentUser(): Promise<UserProfile> {
-    return Promise.resolve({ ...this.user });
+    const session = this.session ?? (await this.restoreSession());
+    if (!session) throw new AuthError('You are signed out. Please sign in again.');
+    return { ...session.user };
   }
 
   async getNotifications(): Promise<NotificationItem[]> {
@@ -59,124 +46,139 @@ class MockUserService implements IUserService {
     return notificationService.getUnreadCount();
   }
 
-  async signInWithPassword(payload: PasswordSignInPayload): Promise<AuthSession> {
-    await new Promise((resolve) => setTimeout(resolve, 700));
-
-    // Mock only: accepts any non-empty credentials. Real checks happen in
-    // Supabase Auth once it is wired in. No password is hardcoded here.
-    if (!payload.identifier.trim() || !payload.password) {
-      throw new Error('Please enter your credentials.');
+  async signInWithPassword({ method, identifier, password }: PasswordSignInPayload): Promise<AuthSession> {
+    const email = method === 'memberId' ? memberIdToLoginEmail(identifier) : identifier.trim().toLowerCase();
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      // Network failure or timeout (no HTTP status from the server).
+      if (error.name === 'AuthRetryableFetchError' || !error.status) {
+        throw new AuthError('Cannot reach the server. Check your internet connection.');
+      }
+      // One message for every credential failure: does not reveal which accounts exist.
+      throw new AuthError(
+        method === 'memberId' ? 'Member ID or password is incorrect.' : 'Email or password is incorrect.',
+      );
     }
-
-    return {
-      user: { ...this.user },
-      token: `mock_jwt_token_${Date.now()}`,
-      expiresAt: new Date(Date.now() + 86400000).toISOString(),
-      isMockSession: true,
-    };
+    const session = await this.loadSession();
+    if (!session) {
+      await supabase.auth.signOut();
+      throw new AuthError('Your account has no role yet. Ask your unit leader or administrator.');
+    }
+    return session;
   }
 
-  // TODO(auth): remove with phone-OTP login (see interface note).
-  async requestOtp(payload: OtpRequestPayload): Promise<{ success: boolean; message: string }> {
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    return Promise.resolve({
-      success: true,
-      message: `Mock OTP 123456 generated for ${payload.mobileNumber}. Use 123456 to verify.`,
+  async restoreSession(): Promise<AuthSession | null> {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+      this.session = null;
+      return null;
+    }
+    const session = await this.loadSession();
+    if (!session) await supabase.auth.signOut();
+    return session;
+  }
+
+  onSignedOut(callback: () => void): () => void {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        this.session = null;
+        callback();
+      }
     });
+    return () => data.subscription.unsubscribe();
   }
 
-  async verifyOtp(payload: OtpVerifyPayload): Promise<AuthSession> {
-    await new Promise((resolve) => setTimeout(resolve, 700));
-
-    if (payload.otpCode !== '123456' && payload.otpCode !== '000000') {
-      throw new Error('Invalid OTP. For test verification, use 123456.');
-    }
-
-    return Promise.resolve({
-      user: { ...this.user, phone: payload.mobileNumber },
-      token: `mock_jwt_token_${Date.now()}`,
-      expiresAt: new Date(Date.now() + 86400000).toISOString(),
-      isMockSession: true,
-    });
-  }
-
-  async switchRole(role: UserRole): Promise<UserProfile> {
-    switch (role) {
-      case 'guide_captain':
-        this.user = {
-          id: 'usr_tel_gc_022',
-          fullName: 'Sunita Devi',
-          role: 'guide_captain',
-          roleDisplay: 'Guide Captain',
-          rankBadge: 'Advanced Guide Leader',
-          memberId: 'HSGA-TG-GC-2024-034',
-          unitName: '22nd Secunderabad Guide Company',
-          schoolName: 'Govt Girls High School, Marredpally',
-          districtName: 'Hyderabad District',
-          stateBranch: 'Telangana State Branch',
-          phone: '+91 94400 54321',
-          email: 'sunita.devi@telangana.hsga.org.in',
-          joinedDate: '15 Mar 2024',
-          validUntil: '31 Dec 2026',
-          membershipStatus: 'active',
-          warrantRef: 'HSGA-TG-WAR-2024-0034',
-          classificationDisplay: 'Leader (Guide Wing)',
-        };
-        break;
-
-      case 'district_commissioner':
-        this.user = {
-          id: 'usr_tel_dc_001',
-          fullName: 'K. V. Rao',
-          role: 'district_commissioner',
-          roleDisplay: 'District Commissioner',
-          rankBadge: 'Wood Badge (Scouts)',
-          memberId: 'HSGA-TG-DC-2022-005',
-          unitName: 'District Headquarters Unit',
-          schoolName: 'District Education Office',
-          districtName: 'Hyderabad District',
-          stateBranch: 'Telangana State Branch',
-          phone: '+91 98480 98765',
-          email: 'kv.rao@telangana.hsga.org.in',
-          joinedDate: '01 Jun 2022',
-          validUntil: '31 Dec 2027',
-          membershipStatus: 'active',
-          warrantRef: 'HSGA-TG-WAR-2022-0005',
-          classificationDisplay: 'District Administrator',
-        };
-        break;
-
-      case 'scout_master':
-      default:
-        this.user = {
-          id: 'usr_tel_sm_014',
-          fullName: 'Rajesh Varma',
-          role: 'scout_master',
-          roleDisplay: 'Scout Master (HWB)',
-          rankBadge: 'Himalayan Wood Badge',
-          memberId: 'HSGA-TG-SM-2024-089',
-          unitName: '14th East Hyderabad Scout Troop',
-          schoolName: 'Govt Model High School, Amberpet',
-          districtName: 'Hyderabad District',
-          stateBranch: 'Telangana State Branch',
-          phone: '+91 98490 12345',
-          email: 'rajesh.varma@telangana.hsga.org.in',
-          joinedDate: '12 Jan 2024',
-          validUntil: '31 Dec 2026',
-          membershipStatus: 'active',
-          warrantRef: 'HSGA-TG-WAR-2024-0089',
-          classificationDisplay: 'Leader (Scout Wing)',
-        };
-        break;
-    }
-
-    return Promise.resolve({ ...this.user });
+  async changePassword(newPassword: string): Promise<AuthSession | null> {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw new AuthError(error.message);
+    const { error: rpcError } = await supabase.rpc('complete_password_change');
+    if (rpcError) throw new AuthError('Password changed, but your account could not be updated. Try again.');
+    return this.loadSession();
   }
 
   async logout(): Promise<void> {
-    // Session state cleared
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    this.session = null;
+    await supabase.auth.signOut();
+  }
+
+  /** Builds the session from the database; null when the user has no role. */
+  private async loadSession(): Promise<AuthSession | null> {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) {
+      this.session = null;
+      return null;
+    }
+    const authUser = userData.user;
+
+    const [profileRes, assignmentsRes] = await Promise.all([
+      supabase.from('profiles').select('display_name, must_change_password').eq('id', authUser.id).maybeSingle(),
+      supabase
+        .from('user_assignments')
+        .select('organisation_id, district_id, school_id, unit_id, role_id, roles(code, name, scope_level)')
+        .eq('user_id', authUser.id),
+    ]);
+    if (profileRes.error || assignmentsRes.error) {
+      throw new AuthError('Unable to load your account. Check your connection and try again.');
+    }
+    const assignments = assignmentsRes.data ?? [];
+    if (assignments.length === 0) {
+      this.session = null;
+      return null;
+    }
+
+    const permissionsRes = await supabase
+      .from('role_permissions')
+      .select('permissions(code)')
+      .in('role_id', [...new Set(assignments.map((a) => a.role_id))]);
+    if (permissionsRes.error) throw new AuthError('Unable to load your permissions.');
+    const permissions = [
+      ...new Set(
+        (permissionsRes.data ?? [])
+          .map((rp) => rp.permissions?.code)
+          .filter((code): code is string => Boolean(code)),
+      ),
+    ];
+
+    // Most specific assignment first: on the app a leader's unit matters most.
+    const primary = [...assignments].sort(
+      (a, b) =>
+        SCOPE_RANK[(b.roles?.scope_level ?? 'organisation') as ScopeLevel] -
+        SCOPE_RANK[(a.roles?.scope_level ?? 'organisation') as ScopeLevel],
+    )[0];
+
+    const nameOf = async (table: 'organisations' | 'districts' | 'schools' | 'units', id: string | null) => {
+      if (!id) return '';
+      const { data } = await supabase.from(table).select('name').eq('id', id).maybeSingle();
+      return data?.name ?? '';
+    };
+    const [organisationName, districtName, schoolName, unitName] = await Promise.all([
+      nameOf('organisations', primary.organisation_id),
+      nameOf('districts', primary.district_id),
+      nameOf('schools', primary.school_id),
+      nameOf('units', primary.unit_id),
+    ]);
+
+    const user: UserProfile = {
+      id: authUser.id,
+      fullName: profileRes.data?.display_name ?? 'HSGA user',
+      role: (primary.roles?.code ?? 'member') as UserRole,
+      roleDisplay: primary.roles?.name ?? 'Member',
+      unitName,
+      schoolName,
+      districtName,
+      stateBranch: organisationName,
+      // Member ID accounts use an internal address: never show it.
+      email: authUser.email && !isMemberLoginEmail(authUser.email) ? authUser.email : undefined,
+      membershipStatus: 'active',
+    };
+
+    this.session = {
+      user,
+      permissions,
+      mustChangePassword: profileRes.data?.must_change_password ?? false,
+    };
+    return this.session;
   }
 }
 
-export const userService: IUserService = new MockUserService();
+export const userService: IUserService = new SupabaseUserService();

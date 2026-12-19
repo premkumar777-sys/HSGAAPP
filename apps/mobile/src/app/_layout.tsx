@@ -1,16 +1,46 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { Palette, Typography } from '@/constants/theme';
-import { LaunchSplashTransition } from '@/components/ui';
+import { LaunchSplashTransition, LoadingIndicator } from '@/components/ui';
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <LaunchSplashTransition>
+      <AuthProvider>
+        <LaunchSplashTransition>
+          <RootNavigator />
+        </LaunchSplashTransition>
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}
+
+/**
+ * Screens are reachable only in the right session state. When the state
+ * changes (sign-in, sign-out, session expired, password changed) expo-router
+ * moves to the first screen the user may see.
+ */
+function RootNavigator() {
+  const { session, initialising } = useAuth();
+
+  if (initialising) {
+    return (
+      <View style={styles.loading}>
+        <LoadingIndicator message="Checking your session..." />
+      </View>
+    );
+  }
+
+  const signedIn = session !== null;
+  const mustChangePassword = session?.mustChangePassword ?? false;
+
+  return (
         <Stack
           screenOptions={{
             headerStyle: {
@@ -28,6 +58,7 @@ export default function RootLayout() {
               backgroundColor: Palette.slate50,
             },
           }}>
+        <Stack.Protected guard={signedIn && !mustChangePassword}>
           {/* Main Tab Navigation */}
           <Stack.Screen
             name="(tabs)"
@@ -72,15 +103,37 @@ export default function RootLayout() {
             headerTitle: 'Digital ID & Certificates',
           }}
         />
-        <Stack.Screen
-          name="login"
-          options={{
-            presentation: 'card',
-            headerTitle: 'HSGA Telangana Sign In',
-          }}
-        />
+        </Stack.Protected>
+
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen
+            name="login"
+            options={{
+              presentation: 'card',
+              headerTitle: 'HSGA Telangana Sign In',
+            }}
+          />
+        </Stack.Protected>
+
+        <Stack.Protected guard={signedIn && mustChangePassword}>
+          <Stack.Screen
+            name="change-password"
+            options={{
+              headerTitle: 'Choose a New Password',
+              headerBackVisible: false,
+              gestureEnabled: false,
+            }}
+          />
+        </Stack.Protected>
         </Stack>
-      </LaunchSplashTransition>
-    </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Palette.slate50,
+  },
+});

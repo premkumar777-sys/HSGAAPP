@@ -9,19 +9,17 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Eye, EyeOff, Info, Lock, LogIn, Mail, Shield } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
+import { Eye, EyeOff, Lock, LogIn, Mail, Shield } from 'lucide-react-native';
 
-import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { BrandLogo, Button, Card, CardBody, TextInput } from '@/components/ui';
-import { LoginMethod, UserRole } from '@/services/types';
-import { userService } from '@/services/userService';
+import { useAuth } from '@/auth/AuthContext';
+import { LoginMethod } from '@/services/types';
 
 export default function LoginScreen() {
-  const router = useRouter();
+  const { signIn } = useAuth();
 
   const [activeTab, setActiveTab] = useState<LoginMethod>('memberId');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('scout_master');
 
   // All credential fields start empty. Never pre-fill credentials.
   const [email, setEmail] = useState('');
@@ -55,22 +53,15 @@ export default function LoginScreen() {
 
     setIsSubmitting(true);
     try {
-      await userService.signInWithPassword({ method: activeTab, identifier, password });
-      // Prototype only: persona switch until roles come from the server.
-      await userService.switchRole(selectedRole);
-      router.replace('/(tabs)');
+      // On success the session changes and the protected routes in
+      // app/_layout.tsx move to the home (or change-password) screen.
+      await signIn({ method: activeTab, identifier, password });
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Authentication failed.');
-    } finally {
+      setErrorMessage(err instanceof Error ? err.message : 'Sign-in failed. Please try again.');
       setIsSubmitting(false);
     }
   };
 
-  const roleOptions: { role: UserRole; label: string; badge: string }[] = [
-    { role: 'scout_master', label: 'Scout Master', badge: 'Troop Leader' },
-    { role: 'guide_captain', label: 'Guide Captain', badge: 'Company Leader' },
-    { role: 'district_commissioner', label: 'District Official', badge: 'Admin Scope' },
-  ];
 
   const tabs: { key: LoginMethod; label: string }[] = [
     { key: 'memberId', label: 'Member ID' },
@@ -96,49 +87,9 @@ export default function LoginScreen() {
             <Text style={styles.branchName}>Telangana State Branch</Text>
           </View>
 
-          {/* Prototype notice (remove when Supabase Auth is wired in) */}
-          <View style={styles.mockBanner}>
-            <Info size={16} color={Palette.navy800} style={styles.mockBannerIcon} />
-            <Text style={styles.mockBannerText}>
-              Prototype mode: sign-in is not yet connected to the server.
-            </Text>
-          </View>
 
           <Card style={styles.card}>
             <CardBody style={styles.cardBody}>
-              {/* Prototype persona switcher (until roles come from the server) */}
-              <Text style={styles.sectionLabel}>Select Operational Role</Text>
-              <View style={styles.roleGrid}>
-                {roleOptions.map((item) => (
-                  <Pressable
-                    key={item.role}
-                    onPress={() => setSelectedRole(item.role)}
-                    accessible={true}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: selectedRole === item.role }}
-                    accessibilityLabel={item.label}
-                    style={[
-                      styles.roleChip,
-                      selectedRole === item.role && styles.roleChipActive,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.roleChipText,
-                        selectedRole === item.role && styles.roleChipTextActive,
-                      ]}>
-                      {item.label}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.roleChipSub,
-                        selectedRole === item.role && styles.roleChipSubActive,
-                      ]}>
-                      {item.badge}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-
               {/* Method Switcher Tabs */}
               <View style={styles.tabContainer} accessibilityRole="tablist">
                 {tabs.map((tab) => (
@@ -225,14 +176,6 @@ export default function LoginScreen() {
                 />
               </View>
 
-              <View style={styles.evaluatorNotice}>
-                <Text style={styles.evaluatorTitle}>Prototype Persona:</Text>
-                <Text style={styles.evaluatorBody}>
-                  Signing in as: <Text style={styles.boldText}>
-                    {roleOptions.find((r) => r.role === selectedRole)?.label}
-                  </Text>
-                </Text>
-              </View>
             </CardBody>
           </Card>
         </ScrollView>
@@ -282,77 +225,11 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
-  mockBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Palette.navy50,
-    borderWidth: 1,
-    borderColor: Palette.navy100,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-  },
-  mockBannerIcon: {
-    marginRight: Spacing.sm,
-  },
-  mockBannerText: {
-    flex: 1,
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate700,
-    lineHeight: 16,
-  },
   card: {
     backgroundColor: Palette.white,
   },
   cardBody: {
     padding: Spacing.lg,
-  },
-  sectionLabel: {
-    fontSize: Typography.fontSizes.xs,
-    fontWeight: Typography.fontWeights.semibold,
-    color: Palette.slate600,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: Spacing.sm,
-  },
-  roleGrid: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-    marginBottom: Spacing.lg,
-  },
-  roleChip: {
-    flex: 1,
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.xs,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1.5,
-    borderColor: Palette.slate200,
-    backgroundColor: Palette.slate50,
-    alignItems: 'center',
-    minHeight: TouchTarget.minHeight,
-    justifyContent: 'center',
-  },
-  roleChipActive: {
-    borderColor: Palette.navy800,
-    backgroundColor: Palette.navy50,
-  },
-  roleChipText: {
-    fontSize: Typography.fontSizes.xs,
-    fontWeight: Typography.fontWeights.semibold,
-    color: Palette.slate700,
-    textAlign: 'center',
-  },
-  roleChipTextActive: {
-    color: Palette.navy800,
-  },
-  roleChipSub: {
-    fontSize: 10,
-    color: Palette.slate500,
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  roleChipSubActive: {
-    color: Palette.navy700,
   },
   tabContainer: {
     flexDirection: 'row',
@@ -389,9 +266,6 @@ const styles = StyleSheet.create({
     width: '100%',
     marginTop: Spacing.sm,
   },
-  boldText: {
-    fontWeight: Typography.fontWeights.bold,
-  },
   errorBox: {
     backgroundColor: Palette.dangerBg,
     borderColor: Palette.dangerBorder,
@@ -404,22 +278,5 @@ const styles = StyleSheet.create({
     color: Palette.dangerText,
     fontSize: Typography.fontSizes.xs,
     fontWeight: Typography.fontWeights.medium,
-  },
-  evaluatorNotice: {
-    marginTop: Spacing.xl,
-    paddingTop: Spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: Palette.slate100,
-  },
-  evaluatorTitle: {
-    fontSize: 11,
-    color: Palette.slate500,
-    fontWeight: Typography.fontWeights.semibold,
-    textTransform: 'uppercase',
-  },
-  evaluatorBody: {
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate700,
-    marginTop: 2,
   },
 });
