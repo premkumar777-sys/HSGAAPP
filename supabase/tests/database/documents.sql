@@ -278,6 +278,11 @@ reset role;
 
 -- Expiry alerts ---------------------------------------------------------------------
 
+-- Leave out documents already in the local database (made while trying the
+-- app), so the counts below are this test's own. Rolled back at the end.
+update public.documents set status = 'archived'
+where id not in (select document_id from pg_temp.ids where document_id is not null);
+
 select extensions.is(private.send_document_expiry_alerts('2026-12-31'), 1,
     'a document expiring within 30 days is alerted');
 select extensions.is(

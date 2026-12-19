@@ -46,6 +46,14 @@
           "locationWhenInUsePermission": "HSGA Telangana uses your location only when you check in, to confirm attendance at your school or campsite.",
           "isAndroidBackgroundLocationEnabled": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "HSGA Telangana opens your photos only when you choose a document to upload, such as a signed consent form.",
+          "cameraPermission": "HSGA Telangana uses the camera only when you photograph a document to upload, such as a signed consent form.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

@@ -7,10 +7,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Info } from 'lucide-react-native';
+import { FileText, Info } from 'lucide-react-native';
+import { router } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
-import { ErrorState, Header, LoadingIndicator } from '@/components/ui';
+import { Card, CardBody, ErrorState, Header, ListRow, LoadingIndicator } from '@/components/ui';
 import {
   NotificationPreferencesCard,
   OrganisationalAssignmentCard,
@@ -99,6 +100,26 @@ export default function ProfileScreen() {
             {/* Primary Profile Header Card */}
             <ProfileHeaderCard user={user} />
 
+            {user.role !== 'member' ? (
+              <Card style={styles.documentsCard}>
+                <CardBody>
+                  <ListRow
+                    title="My documents"
+                    subtitle="Training certificates, appointment letter, police verification"
+                    leading={<FileText size={18} color={Palette.navy800} />}
+                    showChevron
+                    isLast
+                    onPress={() =>
+                      router.push({
+                        pathname: '/documents',
+                        params: { ownerType: 'leader', ownerId: user.id, name: user.fullName },
+                      })
+                    }
+                  />
+                </CardBody>
+              </Card>
+            ) : null}
+
             {/* Section: Organisational Assignment */}
             <Text style={styles.sectionTitle}>Organisational Assignment</Text>
             <OrganisationalAssignmentCard user={user} />
@@ -128,6 +149,9 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  documentsCard: {
+    marginTop: Spacing.md,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: Palette.white,
