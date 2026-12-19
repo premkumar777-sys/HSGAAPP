@@ -667,6 +667,15 @@ isOneToOne: false
 "record_badge_assessment":
 { Args: { "p_badge_id": string,"p_details": Json,"p_member_id": string }; Returns: string
                            },
+"record_failed_sign_in":
+{ Args: { "p_app": string,"p_identifier": string }; Returns: undefined
+                           },
+"record_sign_in":
+{ Args: { "p_app": string }; Returns: undefined
+                           },
+"record_sign_out":
+{ Args: { "p_app": string }; Returns: undefined
+                           },
 "record_training_progress":
 { Args: { "p_details": Json,"p_member_id": string,"p_requirement_id": string }; Returns: string
                            },

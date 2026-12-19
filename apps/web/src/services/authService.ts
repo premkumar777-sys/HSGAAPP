@@ -28,6 +28,13 @@ class SupabaseAuthService implements IAuthService {
       password,
     });
     if (error) {
+      // Reported for the audit log and security alerts; the reply never says whether the account exists.
+      if (error.code === 'invalid_credentials') {
+        await supabase.rpc('record_failed_sign_in', { p_identifier: email, p_app: 'web' }).then(
+          () => undefined,
+          () => undefined,
+        );
+      }
       // One message for every failure, so it does not reveal which accounts exist.
       throw new AuthError('Email or password is incorrect.');
     }
@@ -36,10 +43,19 @@ class SupabaseAuthService implements IAuthService {
       await supabase.auth.signOut();
       throw new AuthError('Your account has no role yet. Ask your administrator to assign one.');
     }
+    // Recorded in the audit log. A failure here does not stop the sign-in.
+    await supabase.rpc('record_sign_in', { p_app: 'web' }).then(
+      () => undefined,
+      () => undefined,
+    );
     return session;
   }
 
   async signOut(): Promise<void> {
+    await supabase.rpc('record_sign_out', { p_app: 'web' }).then(
+      () => undefined,
+      () => undefined,
+    );
     await supabase.auth.signOut();
   }
 
