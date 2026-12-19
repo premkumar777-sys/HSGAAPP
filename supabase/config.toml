@@ -60,3 +60,7 @@ enabled = false
 [functions.admin-create-user]
 # The gateway rejects calls without a valid signed-in user's token.
 verify_jwt = true
+
+[functions.create-member-login]
+# The gateway rejects calls without a valid signed-in user's token.
+verify_jwt = true

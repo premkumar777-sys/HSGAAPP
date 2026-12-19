@@ -635,3 +635,15 @@ code {
   font-size: 0.85rem;
   margin-top: 4px;
 }
+
+/* Members */
+.checkbox {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  color: var(--slate-700, #334155);
+}
+.checkbox input {
+  margin-top: 3px;
+}

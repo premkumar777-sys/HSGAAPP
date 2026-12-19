@@ -63,6 +63,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"member_contacts": {
+                  Row: {
+                    "address": string | null,"emergency_contact_name": string | null,"emergency_contact_phone": string | null,"guardian_name": string | null,"guardian_phone": string | null,"guardian_relationship": string | null,"member_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"guardian_name"?: string | null,"guardian_phone"?: string | null,"guardian_relationship"?: string | null,"member_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "address"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"guardian_name"?: string | null,"guardian_phone"?: string | null,"guardian_relationship"?: string | null,"member_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_contacts_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: true
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"members": {
+                  Row: {
+                    "academic_year": string | null,"class_name": string | null,"consent_given_by": string,"consent_recorded_at": string,"consent_recorded_by": string | null,"created_at": string,"created_by": string | null,"date_of_birth": string,"district_id": string,"full_name": string,"gender": string,"id": string,"joined_on": string,"member_code": string,"organisation_id": string,"school_id": string,"section": string | null,"status": string,"unit_id": string,"updated_at": string,"updated_by": string | null,"user_id": string | null,"valid_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "academic_year"?: string | null,"class_name"?: string | null,"consent_given_by": string,"consent_recorded_at"?: string,"consent_recorded_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"date_of_birth": string,"district_id": string,"full_name": string,"gender": string,"id"?: string,"joined_on"?: string,"member_code": string,"organisation_id": string,"school_id": string,"section"?: string | null,"status"?: string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null,"valid_until"?: string | null
+                  }
+                  Update: {
+                    "academic_year"?: string | null,"class_name"?: string | null,"consent_given_by"?: string,"consent_recorded_at"?: string,"consent_recorded_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string,"district_id"?: string,"full_name"?: string,"gender"?: string,"id"?: string,"joined_on"?: string,"member_code"?: string,"organisation_id"?: string,"school_id"?: string,"section"?: string | null,"status"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null,"valid_until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "members_unit_in_school"
+      columns: ["organisation_id","district_id","school_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["organisation_id","district_id","school_id","id"]
+    }
+                  ]
                 },"organisations": {
                   Row: {
                     "code": string,"created_at": string,"id": string,"name": string
@@ -250,15 +290,34 @@ isOneToOne: false
 "create_district":
 { Args: { "p_code": string,"p_name": string,"p_organisation_id": string }; Returns: string
                            },
+"create_member":
+{ Args: { "p_consent_confirmed": boolean,"p_contacts": Json,"p_details": Json,"p_unit_id": string }; Returns: string
+                           },
 "create_school":
 { Args: { "p_district_id": string,"p_organisation_id": string,"p_profile": Json }; Returns: string
                            },
 "create_unit":
 { Args: { "p_code": string,"p_name": string,"p_school_id": string,"p_wing": string }; Returns: string
                            },
+"get_member_contacts":
+{ Args: { "p_member_id": string }; Returns: Json
+                           },
+"link_member_account":
+{ Args: { "p_actor_user_id": string,"p_member_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "list_organisation_users":
 { Args: { "p_organisation_id": string }; Returns: {
               "assigned_at": string,"assignment_id": string,"display_name": string,"district_name": string,"email": string,"is_active": boolean,"role_code": string,"role_name": string,"school_name": string,"unit_name": string,"user_id": string
+            }[]
+                           },
+"member_login_target":
+{ Args: { "p_member_id": string }; Returns: {
+              "full_name": string,"has_login": boolean,"member_code": string,"organisation_id": string
+            }[]
+                           },
+"my_member_record":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "district_name": string,"full_name": string,"joined_on": string,"member_code": string,"school_name": string,"status": string,"unit_name": string,"unit_wing": string,"valid_until": string
             }[]
                            },
 "revoke_role":
@@ -266,6 +325,12 @@ isOneToOne: false
                            },
 "update_district":
 { Args: { "p_code": string,"p_district_id": string,"p_name": string }; Returns: undefined
+                           },
+"update_member":
+{ Args: { "p_details": Json,"p_member_id": string }; Returns: undefined
+                           },
+"update_member_contacts":
+{ Args: { "p_contacts": Json,"p_member_id": string }; Returns: undefined
                            },
 "update_school":
 { Args: { "p_profile": Json,"p_school_id": string }; Returns: undefined

@@ -84,7 +84,8 @@ export function SchoolPage() {
   const [approving, setApproving] = useState(false);
   const [approveError, setApproveError] = useState('');
 
-  if (school.loading) return <LoadingState />;
+  // Only on first load: a reload keeps the page (and one-time messages) on screen.
+  if (school.loading && !school.data) return <LoadingState />;
   if (school.error || !school.data) {
     return <ErrorState message={school.error ?? 'School not found.'} onRetry={school.reload} />;
   }
