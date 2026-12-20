@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { Button, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
 import { orgService } from '@/services/orgService';
+import { securityService } from '@/services/securityService';
 import type { CreateUserResult, District, Role, RoleCode, School, Unit, UserAssignmentRow } from '@/services/types';
 import { userAdminService } from '@/services/userAdminService';
 
@@ -24,7 +25,12 @@ const fetchHierarchy = async (): Promise<Hierarchy> => {
     orgService.getUnits(),
   ]);
   // Member accounts are created with member records (Members module), not here.
-  return { roles: roles.filter((r) => r.code !== 'member'), districts, schools, units };
+  return {
+    roles: roles.filter((r) => r.code !== 'member'),
+    districts,
+    schools,
+    units,
+  };
 };
 
 export function UsersPage() {
@@ -33,6 +39,9 @@ export function UsersPage() {
   const fetchUsers = useCallback(() => userAdminService.listUsers(organisationId), [organisationId]);
 
   const users = useServiceData(fetchUsers, 'Unable to load users.');
+  const fetchTwoStep = useCallback(() => securityService.twoStepStatus(organisationId), [organisationId]);
+  const twoStep = useServiceData(fetchTwoStep, 'Unable to load two-step sign-in status.');
+  const [resettingId, setResettingId] = useState<string | null>(null);
   const hierarchy = useServiceData(fetchHierarchy, 'Unable to load roles and places.');
   // ?q= comes from the header search's leader results.
   const [params] = useSearchParams();
@@ -70,9 +79,34 @@ export function UsersPage() {
     }
   };
 
+  const handleResetTwoStep = async (row: UserAssignmentRow) => {
+    const who = row.displayName ?? row.email;
+    if (
+      !window.confirm(
+        `Reset two-step sign-in for ${who}? Their authenticator code stops working. ` +
+          'If their role needs two-step sign-in, they set up a new code at their next sign-in.',
+      )
+    ) {
+      return;
+    }
+    setActionError('');
+    setResettingId(row.assignmentId);
+    try {
+      await securityService.resetTwoStep(row.userId);
+      twoStep.reload();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not reset two-step sign-in.');
+    } finally {
+      setResettingId(null);
+    }
+  };
+
   return (
     <>
-      <PageHeader title="Users & roles" description="Staff accounts and the roles they hold. Every change is recorded in the audit log." />
+      <PageHeader
+        title="Users & roles"
+        description="Staff accounts and the roles they hold. Every change is recorded in the audit log."
+      />
 
       {hierarchy.data ? (
         <CreateUserCard organisationId={organisationId} hierarchy={hierarchy.data} onCreated={users.reload} />
@@ -113,6 +147,7 @@ export function UsersPage() {
                     <th>Role</th>
                     <th>Where</th>
                     <th>Status</th>
+                    <th>Two-step</th>
                     <th aria-label="Actions" />
                   </tr>
                 </thead>
@@ -131,6 +166,17 @@ export function UsersPage() {
                         )}
                       </td>
                       <td>
+                        <TwoStepBadge status={twoStep.data?.get(row.userId)} />
+                      </td>
+                      <td className="row-actions">
+                        {row.userId !== session?.user.id && twoStep.data?.get(row.userId)?.setUp ? (
+                          <Button
+                            variant="outline"
+                            loading={resettingId === row.assignmentId}
+                            onClick={() => void handleResetTwoStep(row)}>
+                            Reset code
+                          </Button>
+                        ) : null}
                         {row.userId === session?.user.id ? null : (
                           <Button
                             variant="outline"
@@ -242,11 +288,24 @@ function CreateUserCard({
         <form onSubmit={handleSubmit} noValidate className="form-grid">
           <div className="field">
             <label htmlFor="new-email">Email address</label>
-            <input id="new-email" className="input" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input
+              id="new-email"
+              className="input"
+              type="email"
+              autoComplete="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
           <div className="field">
             <label htmlFor="new-name">Full name</label>
-            <input id="new-name" className="input" autoComplete="off" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+            <input
+              id="new-name"
+              className="input"
+              autoComplete="off"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+            />
           </div>
           <div className="field">
             <label htmlFor="new-role">Role</label>
@@ -313,7 +372,12 @@ function CreateUserCard({
           {needsUnit ? (
             <div className="field">
               <label htmlFor="new-unit">Unit</label>
-              <select id="new-unit" className="input" value={unitId} disabled={!schoolId} onChange={(e) => setUnitId(e.target.value)}>
+              <select
+                id="new-unit"
+                className="input"
+                value={unitId}
+                disabled={!schoolId}
+                onChange={(e) => setUnitId(e.target.value)}>
                 <option value="">Choose a unit</option>
                 {units.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -332,4 +396,11 @@ function CreateUserCard({
       </div>
     </div>
   );
+}
+
+function TwoStepBadge({ status }: { status: { setUp: boolean; required: boolean } | undefined }) {
+  if (!status) return <>—</>;
+  if (status.setUp) return <StatusBadge label="On" tone="success" />;
+  if (status.required) return <StatusBadge label="Needed, not set up" tone="warning" />;
+  return <StatusBadge label="Off" tone="neutral" />;
 }

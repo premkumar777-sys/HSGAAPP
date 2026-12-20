@@ -23,7 +23,7 @@ import { UserProfile } from '@/services/types';
 import { userService } from '@/services/userService';
 
 export default function ProfileScreen() {
-  const { signOut } = useAuth();
+  const { signOut, signOutEverywhere } = useAuth();
 
   // State
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -68,6 +68,17 @@ export default function ProfileScreen() {
       await signOut();
     } catch {
       Alert.alert('Sign Out', 'You were signed out on this device.');
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  const handleLogoutEverywhere = async () => {
+    setIsLoggingOut(true);
+    try {
+      await signOutEverywhere();
+    } catch (err: unknown) {
+      Alert.alert('Sign Out Everywhere', err instanceof Error ? err.message : 'Could not sign out everywhere.');
     } finally {
       setIsLoggingOut(false);
     }
@@ -131,6 +142,7 @@ export default function ProfileScreen() {
             {/* Section: Permissions, Security, and App Details */}
             <SecurityAndSessionCard
               onLogout={handleLogout}
+              onLogoutEverywhere={handleLogoutEverywhere}
               isLoggingOut={isLoggingOut}
             />
 

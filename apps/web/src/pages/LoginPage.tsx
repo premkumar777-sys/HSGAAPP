@@ -4,10 +4,12 @@ import { Navigate, useLocation, useNavigate } from 'react-router';
 
 import emblem from '@/assets/hsga-emblem.png';
 import { useAuth } from '@/auth/AuthContext';
+import { TwoStepCodeForm, TwoStepSetUpPanel } from '@/components/TwoStep';
 import { Button } from '@/components/ui';
 
 export function LoginPage() {
-  const { session, signIn } = useAuth();
+  const { session, twoStep, signedOutReason, signIn, verifyTwoStep, startTwoStepSetUp, confirmTwoStepSetUp, signOut } =
+    useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
@@ -19,6 +21,55 @@ export function LoginPage() {
   const [error, setError] = useState('');
 
   if (session) return <Navigate to={from} replace />;
+
+  if (twoStep) {
+    return (
+      <div className="login-page">
+        <div className={`login-card${twoStep === 'set_up' ? ' login-card-wide' : ''}`}>
+          <div className="login-brand">
+            <img src={emblem} alt="HSGA Telangana emblem" />
+            <h1>HSGA Admin Portal</h1>
+          </div>
+          <div className="card">
+            <div className="card-body">
+              {twoStep === 'verify' ? (
+                <>
+                  <h2>Enter your code</h2>
+                  <p className="muted">Open your authenticator app and enter the 6-digit code for HSGA Telangana.</p>
+                  <TwoStepCodeForm
+                    submitLabel="Continue"
+                    onSubmit={async (code) => {
+                      await verifyTwoStep(code);
+                      navigate(from, { replace: true });
+                    }}
+                  />
+                  <p className="muted small">Lost your phone? Ask your administrator to reset your two-step sign-in.</p>
+                </>
+              ) : (
+                <>
+                  <h2>Set up two-step sign-in</h2>
+                  <p className="muted">
+                    Your role needs a code from your phone as well as your password. This protects members' data if your
+                    password is ever leaked. It takes about two minutes, once.
+                  </p>
+                  <TwoStepSetUpPanel
+                    start={startTwoStepSetUp}
+                    confirm={async (factorId, code) => {
+                      await confirmTwoStepSetUp(factorId, code);
+                      navigate(from, { replace: true });
+                    }}
+                  />
+                </>
+              )}
+              <Button variant="outline" block type="button" onClick={() => void signOut()}>
+                Cancel and sign out
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -50,6 +101,12 @@ export function LoginPage() {
         <div className="card">
           <div className="card-body">
             <h2>Sign in</h2>
+
+            {signedOutReason && !error ? (
+              <div className="alert alert-info" role="status">
+                {signedOutReason}
+              </div>
+            ) : null}
 
             {error ? (
               <div className="alert alert-danger" role="alert">

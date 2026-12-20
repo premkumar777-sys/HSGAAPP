@@ -531,6 +531,26 @@ isOneToOne: false
       referencedColumns: ["organisation_id","id"]
     }
                   ]
+                },"session_settings": {
+                  Row: {
+                    "mobile_idle_minutes": number,"organisation_id": string,"updated_at": string,"updated_by": string | null,"web_idle_minutes": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "mobile_idle_minutes"?: number,"organisation_id": string,"updated_at"?: string,"updated_by"?: string | null,"web_idle_minutes"?: number
+                  }
+                  Update: {
+                    "mobile_idle_minutes"?: number,"organisation_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"web_idle_minutes"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_settings_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: true
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"training_levels": {
                   Row: {
                     "active": boolean,"code": string,"created_at": string,"description": string | null,"duration_months": number | null,"id": string,"name": string,"organisation_id": string,"sequence": number,"updated_at": string,"updated_by": string | null
@@ -574,6 +594,32 @@ isOneToOne: false
       columns: ["organisation_id"]
 isOneToOne: false
       referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"two_step_required_roles": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"organisation_id": string,"role_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"organisation_id": string,"role_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"organisation_id"?: string,"role_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "two_step_required_roles_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "two_step_required_roles_role_id_fkey"
+      columns: ["role_id"]
+isOneToOne: false
+      referencedRelation: "roles"
       referencedColumns: ["id"]
     }
                   ]
@@ -690,6 +736,9 @@ isOneToOne: false
 "can_manage_users":
 { Args: { "p_organisation_id": string }; Returns: boolean
                            },
+"can_reset_two_step":
+{ Args: { "p_user_id": string }; Returns: boolean
+                           },
 "certificate_queue":
 { Args: Record<PropertyKey, never>; Returns: {
               "completion_date": string,"full_name": string,"id": string,"level_name": string,"member_code": string,"member_id": string,"recommendation_note": string,"recommended_at": string,"recommended_by_name": string,"requires_approval": boolean,"step": string,"unit_id": string,"verified_by_name": string
@@ -744,6 +793,9 @@ isOneToOne: false
 "get_member_contacts":
 { Args: { "p_member_id": string }; Returns: Json
                            },
+"get_security_settings":
+{ Args: { "p_organisation_id": string }; Returns: Json
+                           },
 "global_search":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: {
               "id": string,"kind": string,"subtitle": string,"target_id": string,"title": string
@@ -767,6 +819,11 @@ isOneToOne: false
               "assigned_at": string,"assignment_id": string,"display_name": string,"district_name": string,"email": string,"is_active": boolean,"role_code": string,"role_name": string,"school_name": string,"unit_name": string,"user_id": string
             }[]
                            },
+"list_two_step_status":
+{ Args: { "p_organisation_id": string }; Returns: {
+              "required": boolean,"set_up": boolean,"user_id": string
+            }[]
+                           },
 "log_report_export":
 { Args: { "p_filters": Json,"p_report": string,"p_rows": number }; Returns: undefined
                            },
@@ -788,6 +845,11 @@ isOneToOne: false
               "district_name": string,"full_name": string,"joined_on": string,"member_code": string,"school_name": string,"status": string,"unit_name": string,"unit_wing": string,"valid_until": string
             }[]
                            },
+"my_sign_in_requirements":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code_entered": boolean,"mobile_idle_minutes": number,"two_step_required": boolean,"two_step_set_up": boolean,"web_idle_minutes": number
+            }[]
+                           },
 "recommend_certificate":
 { Args: { "p_level_id": string,"p_member_id": string,"p_note"?: string }; Returns: string
                            },
@@ -797,6 +859,9 @@ isOneToOne: false
 "record_failed_sign_in":
 { Args: { "p_app": string,"p_identifier": string }; Returns: undefined
                            },
+"record_failed_two_step":
+{ Args: { "p_app": string }; Returns: undefined
+                           },
 "record_sign_in":
 { Args: { "p_app": string }; Returns: undefined
                            },
@@ -805,6 +870,12 @@ isOneToOne: false
                            },
 "record_training_progress":
 { Args: { "p_details": Json,"p_member_id": string,"p_requirement_id": string }; Returns: string
+                           },
+"record_two_step_reset":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"record_two_step_set_up":
+{ Args: { "p_app": string }; Returns: undefined
                            },
 "reissue_certificate":
 { Args: { "p_certificate_id": string,"p_reason": string }; Returns: string
@@ -846,6 +917,12 @@ isOneToOne: false
 { Args: { "p_actor_user_id"?: string,"p_before_at"?: string,"p_before_id"?: string,"p_entity_id"?: string,"p_from"?: string,"p_limit"?: number,"p_module"?: string,"p_to"?: string }; Returns: {
               "action": string,"actor_name": string,"actor_roles": string,"actor_user_id": string,"details": Json,"entity_id": string,"entity_label": string,"entity_type": string,"id": string,"occurred_at": string
             }[]
+                           },
+"set_session_timeouts":
+{ Args: { "p_mobile_idle_minutes": number,"p_organisation_id": string,"p_web_idle_minutes": number }; Returns: undefined
+                           },
+"set_two_step_required":
+{ Args: { "p_organisation_id": string,"p_required": boolean,"p_role_code": string }; Returns: undefined
                            },
 "submit_attendance":
 { Args: { "p_location": Json,"p_records": Json,"p_session_date": string,"p_title": string,"p_unit_id": string }; Returns: Json

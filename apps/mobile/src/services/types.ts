@@ -423,4 +423,22 @@ export interface AuthSession {
   permissions: string[];
   /** Account was created with a temporary password that must be changed. */
   mustChangePassword: boolean;
+  /** Sign out when the app was not opened for this many minutes (organisation setting). */
+  idleMinutes: number;
+}
+
+/**
+ * After the password: signed in, or a code from an authenticator app is
+ * still needed ('verify') or must first be set up ('set_up').
+ */
+export type MobileAuthState =
+  | { kind: 'signed_in'; session: AuthSession }
+  | { kind: 'two_step'; mode: 'verify' | 'set_up' };
+
+export interface TwoStepSetUp {
+  factorId: string;
+  /** The key to type into the authenticator app. */
+  secret: string;
+  /** otpauth:// link: opens the authenticator app with the key filled in. */
+  uri: string;
 }

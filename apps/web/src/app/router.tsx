@@ -16,6 +16,7 @@ import { TrainingPage } from '@/pages/TrainingPages';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
 import { ReportsPage } from '@/pages/ReportsPage';
+import { AccountSecurityPage, SignInSecurityPage } from '@/pages/SecurityPages';
 import { CertificatePage, CertificatePrintPage, CertificatesPage } from '@/pages/CertificatePages';
 import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
 
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
+          { path: 'account', element: <AccountSecurityPage /> },
           { element: <RequirePermission permission="districts.read" />, children: [{ path: 'districts', element: <DistrictsPage /> }] },
           {
             element: <RequirePermission permission="schools.read" />,
@@ -72,7 +74,13 @@ export const router = createBrowserRouter([
           { element: <RequirePermission permission="documents.read" />, children: [{ path: 'documents', element: <DocumentsPage /> }] },
           { element: <RequirePermission permission="members.read" />, children: [{ path: 'reports', element: <ReportsPage /> }] },
           { element: <RequirePermission permission="finance.read" />, children: [{ path: 'finance', element: <ComingSoonPage title="Finance" phase="Phase 5" /> }] },
-          { element: <RequirePermission permission="users.manage" />, children: [{ path: 'users', element: <UsersPage /> }] },
+          {
+            element: <RequirePermission permission="users.manage" />,
+            children: [
+              { path: 'users', element: <UsersPage /> },
+              { path: 'security', element: <SignInSecurityPage /> },
+            ],
+          },
           { element: <RequirePermission permission="audit.read" />, children: [{ path: 'audit', element: <AuditLogPage /> }] },
           { path: '*', element: <NotFoundPage /> },
         ],

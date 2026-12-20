@@ -57,6 +57,16 @@ minimum_password_length = 10
 # Accounts are created by administrators only (admin-create-user function).
 enable_signup = false
 
+# Two-step sign-in: a code from an authenticator app (TOTP). Free plan, no
+# SMS. Which roles must use it is set in the web portal (Sign-in security).
+# On the hosted project: Authentication > Multi-Factor > TOTP enabled.
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 [analytics]
 enabled = false
 
@@ -65,6 +75,10 @@ enabled = false
 verify_jwt = true
 
 [functions.create-member-login]
+# The gateway rejects calls without a valid signed-in user's token.
+verify_jwt = true
+
+[functions.reset-two-step]
 # The gateway rejects calls without a valid signed-in user's token.
 verify_jwt = true
 

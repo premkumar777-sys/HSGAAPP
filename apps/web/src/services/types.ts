@@ -59,10 +59,32 @@ export interface AdminUser {
   permissions: PermissionCode[];
   /** Account was created with a temporary password that must be changed. */
   mustChangePassword: boolean;
+  /** The user has set up an authenticator code (two-step sign-in). */
+  twoStepSetUp: boolean;
+  /** The user's role needs two-step sign-in (or they set it up themselves). */
+  twoStepRequired: boolean;
+  /** Sign out after this many minutes without activity (organisation setting). */
+  idleMinutes: number;
 }
 
 export interface AdminSession {
   user: AdminUser;
+}
+
+/**
+ * After the password: either signed in, or a code from an authenticator app
+ * is still needed ('verify') or must first be set up ('set_up').
+ */
+export type AuthState =
+  | { kind: 'signed_in'; session: AdminSession }
+  | { kind: 'two_step'; mode: 'verify' | 'set_up' };
+
+export interface TwoStepSetUp {
+  factorId: string;
+  /** SVG image (data URL) of the QR code for the authenticator app. */
+  qrCode: string;
+  /** The same key, for typing in by hand. */
+  secret: string;
 }
 
 export interface SignInPayload {

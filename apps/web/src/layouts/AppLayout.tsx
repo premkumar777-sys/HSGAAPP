@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 
 import emblem from '@/assets/hsga-emblem.png';
 import { useAuth } from '@/auth/AuthContext';
@@ -48,6 +48,7 @@ const NAV: NavSection[] = [
     title: 'Restricted',
     items: [
       { to: '/users', label: 'Users & roles', permission: 'users.manage' },
+      { to: '/security', label: 'Sign-in security', permission: 'users.manage' },
       // Only Secretary, Treasurer and Super Admin hold this (PRD §15).
       { to: '/finance', label: 'Finance', permission: 'finance.read', soon: true },
       { to: '/audit', label: 'Audit log', permission: 'audit.read' },
@@ -108,13 +109,13 @@ export function AppLayout() {
           </div>
           <div className="topbar-user">
             <NotificationBell />
-            <div>
+            <Link to="/account" className="topbar-account" title="Account security">
               <strong>{session?.user.displayName}</strong>
               <span>
                 {session?.user.roleName} · {session?.user.scopeLabel}
                 {session && session.user.extraRoleCount > 0 ? ` · +${session.user.extraRoleCount} more` : ''}
               </span>
-            </div>
+            </Link>
             <Button variant="outline" onClick={handleSignOut}>
               Sign out
             </Button>

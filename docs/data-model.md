@@ -626,3 +626,32 @@ shows the leader's unit (active members, attendance this month) and a
 "Needs your attention" list. Mobile notifications now read the same
 notifications as the portal (no sample notices). With 1,500 members and
 27,000 attendance marks the call takes about 0.2 s.
+
+## Two-step sign-in and session timeouts
+
+PRD §28. Two-step sign-in is a 6-digit code from an authenticator app
+(TOTP, Supabase Auth MFA, free plan, no SMS). It is off by default.
+
+- `two_step_required_roles` (organisation, role): roles whose holders must
+  use it. Changed by organisation-level administrators with
+  `set_two_step_required`; turning it on for your own role needs your own
+  code first, so nobody locks themselves out mid-session.
+- `private.is_active_user()`, behind every permission check and row
+  policy, is now false for a user who must use a code (their role needs it,
+  or they set one up) until this session has entered it (JWT `aal2`). With
+  only the password they can read nothing, not even their own profile.
+- `my_sign_in_requirements()` works before the code: it tells the apps to
+  ask for the code, or to set one up, and gives the idle timeouts.
+- Wrong codes go to `private.two_step_failures` and the audit log; five in
+  15 minutes alert the owner and their administrators (the password was
+  right, so it may be known).
+- Lost phone: the `reset-two-step` Edge Function removes a user's codes for
+  an administrator who manages users over one of their roles
+  (`can_reset_two_step`), then `record_two_step_reset` audits it and tells
+  the user.
+- `session_settings` (organisation): web portal idle minutes (5 to 480,
+  default 30) and mobile "not opened for" minutes (15 to 43,200, default 7
+  days). The apps sign out after that time; ending idle sessions on the
+  server is a paid Supabase feature. "Sign out everywhere" revokes all
+  refresh tokens.
+

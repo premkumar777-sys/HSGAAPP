@@ -17,7 +17,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { LoginMethod } from '@/services/types';
 
 export default function LoginScreen() {
-  const { signIn } = useAuth();
+  const { signIn, signedOutReason } = useAuth();
 
   const [activeTab, setActiveTab] = useState<LoginMethod>('memberId');
 
@@ -113,6 +113,10 @@ export default function LoginScreen() {
               {errorMessage ? (
                 <View style={styles.errorBox}>
                   <Text style={styles.errorText}>{errorMessage}</Text>
+                </View>
+              ) : signedOutReason ? (
+                <View style={styles.infoBox} accessibilityLiveRegion="polite">
+                  <Text style={styles.infoText}>{signedOutReason}</Text>
                 </View>
               ) : null}
 
@@ -278,5 +282,17 @@ const styles = StyleSheet.create({
     color: Palette.dangerText,
     fontSize: Typography.fontSizes.xs,
     fontWeight: Typography.fontWeights.medium,
+  },
+  infoBox: {
+    backgroundColor: Palette.navy50,
+    borderColor: Palette.navy100,
+    borderWidth: 1,
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  infoText: {
+    color: Palette.slate700,
+    fontSize: Typography.fontSizes.xs,
   },
 });
