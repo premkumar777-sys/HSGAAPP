@@ -13,6 +13,7 @@ import { MemberPage, MembersPage, NewMemberPage } from '@/pages/MemberPages';
 import { AttendancePage, AttendanceSessionPage } from '@/pages/AttendancePages';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { TrainingPage } from '@/pages/TrainingPages';
+import { AuditLogPage } from '@/pages/AuditLogPage';
 import { CertificatePage, CertificatePrintPage, CertificatesPage } from '@/pages/CertificatePages';
 import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
 
@@ -69,7 +70,7 @@ export const router = createBrowserRouter([
           { path: 'reports', element: <ComingSoonPage title="Reports" phase="Phase 8" /> },
           { element: <RequirePermission permission="finance.read" />, children: [{ path: 'finance', element: <ComingSoonPage title="Finance" phase="Phase 5" /> }] },
           { element: <RequirePermission permission="users.manage" />, children: [{ path: 'users', element: <UsersPage /> }] },
-          { element: <RequirePermission permission="audit.read" />, children: [{ path: 'audit', element: <ComingSoonPage title="Audit log" phase="Phase 1" /> }] },
+          { element: <RequirePermission permission="audit.read" />, children: [{ path: 'audit', element: <AuditLogPage /> }] },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

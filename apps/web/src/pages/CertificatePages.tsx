@@ -592,9 +592,16 @@ export function CertificatePage() {
         title={`${c.levelName} certificate`}
         description={`${c.memberName} · ${c.memberCode} · ${c.unitName}`}
         actions={
-          <Link className="btn btn-outline" to="/certificates?tab=register">
-            Back to register
-          </Link>
+          <>
+            {can('audit.read') ? (
+              <Link className="btn btn-outline" to={`/audit?record=${c.id}`}>
+                Audit history
+              </Link>
+            ) : null}{' '}
+            <Link className="btn btn-outline" to="/certificates?tab=register">
+              Back to register
+            </Link>
+          </>
         }
       />
       {notice ? (
