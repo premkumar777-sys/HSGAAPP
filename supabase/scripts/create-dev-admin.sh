@@ -4,7 +4,8 @@
 #
 # Usage: supabase/scripts/create-dev-admin.sh <email> [display name]
 # A random password is generated and written to supabase/.dev-admin.local
-# (git-ignored). Never use this against a remote project.
+# (git-ignored); set DEV_TEST_PASSWORD (10+ characters) to choose one.
+# Never use this against a remote project.
 set -euo pipefail
 
 EMAIL="${1:?usage: create-dev-admin.sh <email> [display name]}"
@@ -17,7 +18,10 @@ case "$API_URL" in
   *) echo "Refusing: API_URL is not local ($API_URL)" >&2; exit 1 ;;
 esac
 
-PASSWORD="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
+PASSWORD="${DEV_TEST_PASSWORD:-$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)}"
+if [ "${#PASSWORD}" -lt 10 ]; then
+  echo "DEV_TEST_PASSWORD must be at least 10 characters" >&2; exit 1
+fi
 
 USER_JSON="$(curl -sf "$API_URL/auth/v1/admin/users" \
   -H "apikey: $SECRET_KEY" -H "Authorization: Bearer $SECRET_KEY" \
