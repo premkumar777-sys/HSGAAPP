@@ -3,6 +3,7 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,22 +14,13 @@ import {
   AttendanceActionCard,
   HomeHeader,
   QuickActionsGrid,
-  RecentActivityList,
   RosterSummaryWidget,
-  UpcomingEventCard,
 } from '@/components/home';
 import { LoadingIndicator, OfflineBanner } from '@/components/ui';
-import {
-  ActivityItem,
-  AttendanceSession,
-  CampEvent,
-  PendingTask,
-  UserProfile,
-} from '@/services/types';
+import { AttendanceSession, UserProfile } from '@/services/types';
 import { userService } from '@/services/userService';
 import { attendanceService } from '@/services/attendanceService';
-import { StudentRosterMetrics, studentService } from '@/services/studentService';
-import { eventService } from '@/services/eventService';
+import { DashboardMetrics, dashboardService } from '@/services/dashboardService';
 
 export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
@@ -38,38 +30,27 @@ export default function HomeScreen() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [session, setSession] = useState<AttendanceSession | null>(null);
-  const [rosterMetrics, setRosterMetrics] = useState<StudentRosterMetrics | null>(null);
-  const [tasks, setTasks] = useState<PendingTask[]>([]);
-  const [campEvent, setCampEvent] = useState<CampEvent | null>(null);
-  const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [metricsError, setMetricsError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
-      const [
-        userData,
-        unread,
-        sessionData,
-        metricsData,
-        tasksData,
-        campData,
-        activityData,
-      ] = await Promise.all([
+      const [userData, unread, sessionData] = await Promise.all([
         userService.getCurrentUser(),
         userService.getUnreadNotificationsCount(),
         attendanceService.getTodaySession(),
-        studentService.getRosterMetrics(),
-        eventService.getPendingTasks(),
-        eventService.getUpcomingCamp(),
-        eventService.getRecentActivities(),
       ]);
-
       setUser(userData);
       setUnreadCount(unread);
       setSession(sessionData);
-      setRosterMetrics(metricsData);
-      setTasks(tasksData);
-      setCampEvent(campData);
-      setActivities(activityData);
+      // The unit whose roll is shown above; numbers for the whole area
+      // when the user has no unit of their own.
+      try {
+        setMetrics(await dashboardService.metrics(sessionData?.unitId));
+        setMetricsError(null);
+      } catch (err) {
+        setMetricsError(err instanceof Error ? err.message : 'Unable to load your unit summary.');
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -87,7 +68,7 @@ export default function HomeScreen() {
     loadData();
   }, [loadData]);
 
-  if (loading || !user || !rosterMetrics || !campEvent) {
+  if (loading || !user) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <LoadingIndicator message="Loading HSGA Operations Workspace..." style={styles.loader} />
@@ -118,16 +99,11 @@ export default function HomeScreen() {
         {session ? <AttendanceActionCard session={session} /> : null}
 
         {/* 5 Operational Quick Action Modules */}
-        <QuickActionsGrid />
+        <QuickActionsGrid enrolled={metrics?.membersActive} />
 
-        {/* Assigned Roster & Pending Actions Summary */}
-        <RosterSummaryWidget metrics={rosterMetrics} tasks={tasks} />
-
-        {/* Upcoming State / District Camp Card */}
-        <UpcomingEventCard event={campEvent} />
-
-        {/* Recent Unit Activity Feed */}
-        <RecentActivityList activities={activities} />
+        {/* The unit's real numbers and what needs attention */}
+        {metrics ? <RosterSummaryWidget metrics={metrics} /> : null}
+        {metricsError ? <Text style={styles.metricsError}>{metricsError}</Text> : null}
 
         {/* Bottom breathing space */}
         <View style={styles.footerSpace} />
@@ -151,6 +127,12 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 24,
+  },
+  metricsError: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    fontSize: 13,
+    color: Palette.dangerText,
   },
   footerSpace: {
     height: 16,

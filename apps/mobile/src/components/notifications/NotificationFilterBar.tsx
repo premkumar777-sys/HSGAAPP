@@ -30,11 +30,9 @@ interface NotificationFilterBarProps {
 
 const CATEGORY_TABS: { label: string; value: NotificationCategoryFilter }[] = [
   { label: 'All Categories', value: 'all' },
-  { label: 'Circulars & Directives', value: 'circular' },
-  { label: 'Badge Assessments', value: 'assessment' },
-  { label: 'Certificates & Merit', value: 'certificate' },
-  { label: 'Troop Attendance', value: 'attendance' },
-  { label: 'Administrative', value: 'administrative' },
+  { label: 'Attendance', value: 'attendance' },
+  { label: 'Documents', value: 'reminder' },
+  { label: 'Sign-in security', value: 'system' },
 ];
 
 export const NotificationFilterBar: React.FC<NotificationFilterBarProps> = ({

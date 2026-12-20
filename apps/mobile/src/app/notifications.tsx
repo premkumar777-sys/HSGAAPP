@@ -173,7 +173,7 @@ export default function NotificationsScreen() {
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <Stack.Screen
         options={{
-          headerTitle: 'Notifications & Circulars',
+          headerTitle: 'Notifications',
           headerShown: true,
         }}
       />
@@ -192,7 +192,7 @@ export default function NotificationsScreen() {
 
             <View style={styles.headerTextWrapper}>
               <View style={styles.headerTitleRow}>
-                <Text style={styles.headerTitle}>State & District Inbox</Text>
+                <Text style={styles.headerTitle}>Your notifications</Text>
                 {unreadCount > 0 ? (
                   <StatusBadge
                     label={`${unreadCount} New`}
@@ -208,7 +208,7 @@ export default function NotificationsScreen() {
                 )}
               </View>
               <Text style={styles.headerSubtitle}>
-                Official state directives, testing board updates, and troop operational alerts.
+                Rolls flagged outside the school area, documents expiring and sign-in security alerts.
               </Text>
             </View>
           </View>
@@ -245,7 +245,7 @@ export default function NotificationsScreen() {
             description={
               hasActiveFilters
                 ? 'No notifications match your current search terms or filter selection. Try clearing filters.'
-                : 'You have no unread directives or administrative notices at this time.'
+                : 'You have no notifications right now.'
             }
             icon={
               hasActiveFilters ? (
@@ -274,7 +274,7 @@ export default function NotificationsScreen() {
         <View style={styles.prototypeNotice}>
           <Info size={14} color={Palette.slate500} style={styles.disclaimerIcon} />
           <Text style={styles.disclaimerText}>
-            Hindustan Scouts & Guides Association (HSGA) Telangana State Branch mobile prototype. Dispatches, dates, and circular codes are simulated demonstration records. Production push notifications via Expo Notifications will be integrated upon backend infrastructure deployment.
+            Notifications appear here and on the HSGA web portal. Phone push alerts are not set up yet.
           </Text>
         </View>
       </ScrollView>

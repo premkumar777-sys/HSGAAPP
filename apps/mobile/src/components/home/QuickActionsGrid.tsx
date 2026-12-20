@@ -19,14 +19,14 @@ interface QuickActionItem {
   badgeCount?: number;
 }
 
-export const QuickActionsGrid: React.FC = () => {
+export const QuickActionsGrid: React.FC<{ enrolled?: number | null }> = ({ enrolled }) => {
   const router = useRouter();
 
   const actions: QuickActionItem[] = [
     {
       id: 'students',
       label: 'My Students',
-      sublabel: '38 Enrolled',
+      sublabel: enrolled === null || enrolled === undefined ? 'Your unit roster' : `${enrolled} active`,
       route: '/(tabs)/students',
       icon: <Users size={22} color={Palette.navy800} />,
     },
@@ -40,7 +40,7 @@ export const QuickActionsGrid: React.FC = () => {
     {
       id: 'camps',
       label: 'Camps & Events',
-      sublabel: 'State Rally Open',
+      sublabel: 'Coming soon',
       route: '/camps-events',
       icon: <Calendar size={22} color={Palette.navy700} />,
     },
