@@ -1,0 +1,161 @@
+# HSGA meeting: open questions and known limits
+
+One list to take to the HSGA meeting. Each question says what the app does
+today, so nothing is blocked while we wait. When HSGA answers, write the
+answer under the question (with the date), then change the app and move the
+item to "Answered" at the end.
+
+Details for each area are in [data-model.md](data-model.md).
+
+Last updated: 20 Dec 2026.
+
+---
+
+## Part 1: Questions for HSGA
+
+### Schools and units
+
+1. **HSGA UID format.** Today: `HSGA-TG-S-000001`. What is the real format?
+2. **Who approves schools?** Today: Super Admin and State Officials. Should
+   District Officials approve too?
+3. **May Scout Masters / Guide Captains edit their own unit** (name, code)?
+   Today: no.
+4. **Extra school details from PRD §9** (affiliation status, effective
+   dates, classes/sections). What do they mean for HSGA, and are they
+   needed?
+
+### Members
+
+5. **Member ID format.** Today: `HSGA-TG-M-000001`. Should the number
+   restart each year?
+6. **Guardian consent.** Today the leader confirms consent was given. Must a
+   signed consent form also be uploaded (now possible with Documents)?
+7. **Required fields**, and does a new registration need approval?
+8. **Membership validity and renewal rules** (how long, when to renew).
+9. **Should the Secretary / Treasurer see member records** (for fees)?
+   Today: no, they see schools only.
+
+### Attendance
+
+10. **Roll taken outside the school area:** accept and flag (today) or
+    refuse?
+11. **Default school area radius** (today 100 m). Does each school set its
+    own?
+12. **How many days late may a roll be submitted?** Today: 2 days.
+13. **Does leave count against attendance?** Today: no.
+14. **Should members check themselves in**, or only leaders take the roll
+    (today)?
+15. **Fake (mocked) phone location:** flag only (today) or refuse?
+16. **More than one session a day**, and fixed meeting days or times?
+17. **Who is alerted about flagged rolls**, and should a unit that has not
+    taken the roll by a set time raise an alert?
+18. **Storing exact GPS coordinates:** the app keeps the leader's
+    coordinates with each roll as evidence (PRD §11). How long should they
+    be kept, and who may see them?
+
+### Training, badges and certificates
+
+19. **The syllabus:** the requirements of each level, which are mandatory,
+    and which need state approval.
+20. **Who verifies and who approves:** district and state officials (today),
+    or separate examiners / a testing board?
+21. **Scores:** is there a score and a pass mark? Today: optional, 0–100.
+22. **Do Scouts and Guides (and Cubs / Bulbuls) follow the same levels?**
+23. **Must levels be done in order**, with a minimum time at each level?
+24. **Correcting a mistake** in a verified or approved record: how, and by
+    whom?
+25. **Badge number format**, and which badges need state approval.
+26. **Public certificate check page:** is showing the member's full name
+    acceptable (most are minors), or initials only?
+27. **Who signs certificates**, and should printed signature and seal images
+    be used?
+28. **Certificate number format.**
+29. **Certificates for badges, camps and events too?**
+30. **Does every level need state approval**, or is district verification
+    enough for some?
+
+### Audit log and security
+
+31. **Should State Officials read the audit log** for their area? Today:
+    Super Admin only.
+32. **Lock an account after repeated wrong passwords?** Needs a paid
+    Supabase plan or our own sign-in service. Today: alert only.
+33. **Who else gets security alerts** (for example District Officials for
+    their district)? Today: the Super Admin and the account owner.
+
+### Reports
+
+34. **Which reports do state and district offices send regularly**, and in
+    what layout, so the exports can match?
+35. **Is June to April the usual reporting year?**
+
+### Documents
+
+36. **Which document types do schools, members and leaders actually keep?**
+    Today: a starting list of 12.
+37. **Who may open restricted documents** (medical, police verification)?
+    Today: Super Admin, District Officials, School Coordinators; not unit
+    leaders or State Officials.
+38. **How long should documents be kept** after a member or leader leaves?
+
+### Modules waiting on HSGA (not started)
+
+39. **Finance (PRD §15):** fee rules, who collects and approves payments,
+    receipt format, and the approval chain for expenses.
+40. **Uniform and inventory (PRD §16):** items, sizes, stock locations, who
+    approves stock changes.
+41. **Vendors (PRD §17):** what is recorded about vendors and purchases.
+42. **Camps and events (PRD §18):** deferred by us; types of camps, who
+    plans and approves them, fees.
+
+### Hosting
+
+43. **Paid database plan:** the free Supabase plan pauses after a week
+    without use and has no automatic backups. When will HSGA pay for the
+    Pro plan (about $25 / month), or who checks the app weekly until then?
+
+---
+
+## Part 2: Known limits (what the app does not do yet)
+
+These are not questions; they are things to tell HSGA honestly.
+
+### Because of the free Supabase plan
+
+- **No account lockout** after wrong passwords, only alerts (see question
+  32). Someone calling the sign-in service directly, not through our app,
+  is not recorded, though Supabase still slows them down.
+- **Storage is 1 GB:** about 2,000 scanned documents of 500 KB. Larger
+  needs the paid plan.
+- **The project pauses after 7 days without use**, and there are no
+  automatic backups (see question 43).
+
+### Not built yet
+
+- **Mobile app:** archiving documents, editing document details and old
+  versions are on the web portal only.
+- **Mobile camera and photo picker** for documents has not been tried on a
+  real Android phone yet, only in the browser preview. The next APK build is
+  needed for it.
+- **Reports:** CSV only (opens in Excel); no PDF or Excel files yet.
+- **Search:** District Officials (and others who don't manage users) don't
+  see district-level leaders in search, because there is no page for them
+  to open.
+- **Member history** will gain camps, projects and finance once those
+  modules exist.
+- **Dashboards:** some numbers on the mobile home screen are still sample
+  data (for example the attendance percentage).
+- **Translations (Telugu / Hindi):** planned for the end.
+- **Online test environment** for HSGA to try the app: not set up yet.
+
+### Setup to remember when going live
+
+- Set "Minimum password length" to 10 in the hosted Supabase dashboard.
+- Deploy the `document-file` function and set its allowed web address.
+- Build a new APK (camera and file pickers are new native parts).
+
+---
+
+## Answered
+
+(Move questions here with HSGA's answer and the date.)

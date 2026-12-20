@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import type { FormEvent } from 'react';
 
 import { useAuth } from '@/auth/AuthContext';
@@ -33,7 +34,15 @@ export function UsersPage() {
 
   const users = useServiceData(fetchUsers, 'Unable to load users.');
   const hierarchy = useServiceData(fetchHierarchy, 'Unable to load roles and places.');
-  const [search, setSearch] = useState('');
+  // ?q= comes from the header search's leader results.
+  const [params] = useSearchParams();
+  const linked = params.get('q') ?? '';
+  const [search, setSearch] = useState(linked);
+  const [lastLinked, setLastLinked] = useState(linked);
+  if (linked !== lastLinked) {
+    setLastLinked(linked);
+    setSearch(linked);
+  }
   const [actionError, setActionError] = useState('');
   const [removingId, setRemovingId] = useState<string | null>(null);
 

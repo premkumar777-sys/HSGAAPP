@@ -577,3 +577,28 @@ Open questions for HSGA:
    (The list above is a starting point; it can be changed.)
 2. Who may open restricted documents? Today: Super Admin, District
    Officials and School Coordinators, not unit leaders or State Officials.
+
+## Search and member history
+
+PRD §32.
+
+- **Search** (`global_search`): the box at the top of every portal page
+  ("/" jumps to it) finds members (name or Member ID), schools (name, HSGA
+  UID, UDISE code or code), units, leaders and certificate numbers, five of
+  each at most. Each result is checked on the server against the caller's
+  access to that record, so a unit leader finds only their unit, a district
+  official only their district, and the Secretary and Treasurer (no member
+  access) only schools. Leaders link to Users & roles for those who manage
+  users, otherwise to the leader's school; district-level leaders are left
+  out for those who cannot manage users, as there is no page to open.
+- **Mobile**: the Students tab already searches the leader's own roster by
+  name and Member ID.
+- **Member history** (`member_history`): a History card on the member page
+  (web and mobile), newest first: joined (in the unit the member started
+  in), transfers, marked inactive / active, attendance per academic year
+  (June–May), training approved per level, badges, certificates issued or
+  revoked, and documents added (type only, never a restricted title). Each
+  part appears only with the permission its own page needs. Camps, events,
+  projects and finance status join it with those modules.
+- **Speed**: with 1,500 extra members a broad search takes about 45 ms and
+  an exact Member ID about 5 ms, without extra indexes on names.

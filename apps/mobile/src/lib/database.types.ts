@@ -739,6 +739,11 @@ isOneToOne: false
 "get_member_contacts":
 { Args: { "p_member_id": string }; Returns: Json
                            },
+"global_search":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: {
+              "id": string,"kind": string,"subtitle": string,"target_id": string,"title": string
+            }[]
+                           },
 "link_member_account":
 { Args: { "p_actor_user_id": string,"p_member_id": string,"p_user_id": string }; Returns: undefined
                            },
@@ -762,6 +767,11 @@ isOneToOne: false
                            },
 "mark_notifications_read":
 { Args: { "p_ids"?: (string)[] }; Returns: number
+                           },
+"member_history":
+{ Args: { "p_member_id": string }; Returns: {
+              "detail": string,"kind": string,"occurred_on": string,"title": string
+            }[]
                            },
 "member_login_target":
 { Args: { "p_member_id": string }; Returns: {

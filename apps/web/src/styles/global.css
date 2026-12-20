@@ -417,7 +417,131 @@ select {
   border-bottom: 1px solid var(--slate-200);
 }
 
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
 .topbar-env {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- Global search ---------- */
+
+.global-search {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+  min-width: 160px;
+}
+
+.global-search-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--slate-300);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 13px;
+  background: var(--slate-50);
+}
+
+.global-search-input:focus {
+  outline: 2px solid var(--navy-600);
+  outline-offset: 1px;
+  background: var(--white);
+}
+
+.global-search-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(520px, 90vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px rgb(15 37 55 / 0.15);
+  z-index: 50;
+  padding: 6px 0;
+}
+
+.global-search-group {
+  padding: 8px 14px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--slate-500);
+}
+
+.global-search-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.global-search-item strong {
+  display: block;
+  font-size: 13px;
+  color: var(--slate-900);
+}
+
+.global-search-item span {
+  display: block;
+  font-size: 12px;
+  color: var(--slate-500);
+}
+
+.global-search-item.active {
+  background: var(--navy-50);
+}
+
+.global-search-empty {
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--slate-500);
+}
+
+/* ---------- Member history ---------- */
+
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--slate-100);
+  font-size: 13px;
+}
+
+.history li:first-child {
+  border-top: 0;
+}
+
+.history time {
+  color: var(--slate-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.history .history-detail {
+  display: block;
+  color: var(--slate-500);
   font-size: 12px;
 }
 

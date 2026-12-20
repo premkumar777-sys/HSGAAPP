@@ -40,11 +40,20 @@ export interface GuardianContacts {
 
 export class MemberServiceError extends Error {}
 
+/** One line of the member's timeline (PRD §32), newest first. */
+export interface MemberHistoryEntry {
+  occurredOn: string;
+  kind: string;
+  title: string;
+  detail: string | null;
+}
+
 export interface IMemberService {
   listMembers(): Promise<MemberListItem[]>;
   getMember(id: string): Promise<MemberRecord | null>;
   /** Restricted: every call is recorded in the audit log. */
   getGuardianContacts(id: string): Promise<GuardianContacts>;
+  getHistory(id: string): Promise<MemberHistoryEntry[]>;
 }
 
 const LOAD_ERROR = 'Unable to load members. Check your connection and try again.';
@@ -136,6 +145,18 @@ class SupabaseMemberService implements IMemberService {
       emergencyContactName: c.emergency_contact_name ?? null,
       emergencyContactPhone: c.emergency_contact_phone ?? null,
     };
+  }
+
+  async getHistory(id: string): Promise<MemberHistoryEntry[]> {
+    const { data, error } = await supabase.rpc('member_history', { p_member_id: id });
+    if (error) {
+      throw new MemberServiceError(
+        error.code === '42501'
+          ? 'You are not allowed to view this history.'
+          : 'Unable to load the history. Check your connection and try again.',
+      );
+    }
+    return (data ?? []).map((r) => ({ occurredOn: r.occurred_on, kind: r.kind, title: r.title, detail: r.detail }));
   }
 }
 
