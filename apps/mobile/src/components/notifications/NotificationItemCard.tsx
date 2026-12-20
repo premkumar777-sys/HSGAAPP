@@ -115,20 +115,9 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
             {/* Unread Dot or Mark Read Action */}
             <View style={styles.headerRight}>
               {notification.unread ? (
-                <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    onMarkRead(notification.id);
-                  }}
-                  hitSlop={8}
-                  accessible={true}
-                  accessibilityRole="button"
-                  accessibilityLabel="Mark notification as read"
-                  style={styles.markReadBtn}
-                >
-                  <View style={styles.unreadDot} />
-                  <Text style={styles.markReadText}>Mark read</Text>
-                </Pressable>
+                // Keeps room for the Mark read button, which sits outside
+                // this pressable card (a button may not contain a button).
+                <View style={styles.markReadSpacer} />
               ) : (
                 <View style={styles.readCheckWrap}>
                   <CheckCheck size={14} color={Palette.slate400} />
@@ -182,6 +171,20 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
           </View>
         </CardBody>
       </Pressable>
+
+      {notification.unread ? (
+        <Pressable
+          onPress={() => onMarkRead(notification.id)}
+          hitSlop={8}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={`Mark as read: ${notification.title}`}
+          style={[styles.markReadBtn, styles.markReadOverlay]}
+        >
+          <View style={styles.unreadDot} />
+          <Text style={styles.markReadText}>Mark read</Text>
+        </Pressable>
+      ) : null}
     </Card>
   );
 };
@@ -277,6 +280,15 @@ const styles = StyleSheet.create({
   },
   headerRight: {
     alignItems: 'flex-end',
+  },
+  markReadSpacer: {
+    width: 96,
+    height: TouchTarget.minHeight,
+  },
+  markReadOverlay: {
+    position: 'absolute',
+    top: Spacing.md,
+    right: Spacing.md,
   },
   markReadBtn: {
     flexDirection: 'row',
