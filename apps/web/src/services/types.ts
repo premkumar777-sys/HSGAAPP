@@ -37,6 +37,9 @@ export type PermissionCode =
   | 'certificates.verify'
   | 'certificates.approve'
   | 'certificates.configure'
+  | 'documents.read'
+  | 'documents.manage'
+  | 'documents.sensitive'
   // Planned; not yet in the database.
   | 'certificates.read'
   | 'reports.read';

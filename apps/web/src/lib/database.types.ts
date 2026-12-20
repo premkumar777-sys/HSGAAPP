@@ -239,6 +239,84 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"document_types": {
+                  Row: {
+                    "active": boolean,"applies_to": string,"code": string,"expiry_required": boolean,"name": string,"sensitive": boolean,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"applies_to": string,"code": string,"expiry_required"?: boolean,"name": string,"sensitive"?: boolean,"sort_order"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"applies_to"?: string,"code"?: string,"expiry_required"?: boolean,"name"?: string,"sensitive"?: boolean,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"document_versions": {
+                  Row: {
+                    "completed_at": string | null,"created_at": string,"document_id": string,"expiry_date": string | null,"file_name": string,"id": string,"issue_date": string | null,"mime_type": string,"size_bytes": number,"status": string,"storage_path": string,"title": string,"uploaded_by": string | null,"version_no": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string | null,"created_at"?: string,"document_id": string,"expiry_date"?: string | null,"file_name": string,"id"?: string,"issue_date"?: string | null,"mime_type": string,"size_bytes": number,"status"?: string,"storage_path": string,"title": string,"uploaded_by"?: string | null,"version_no"?: number | null
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"created_at"?: string,"document_id"?: string,"expiry_date"?: string | null,"file_name"?: string,"id"?: string,"issue_date"?: string | null,"mime_type"?: string,"size_bytes"?: number,"status"?: string,"storage_path"?: string,"title"?: string,"uploaded_by"?: string | null,"version_no"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_versions_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"documents": {
+                  Row: {
+                    "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"created_at": string,"created_by": string | null,"current_version_id": string | null,"expiry_alert_stage": string | null,"expiry_date": string | null,"id": string,"issue_date": string | null,"leader_user_id": string | null,"member_id": string | null,"organisation_id": string,"owner_type": string,"school_id": string | null,"sensitive": boolean,"status": string,"title": string,"type_code": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_version_id"?: string | null,"expiry_alert_stage"?: string | null,"expiry_date"?: string | null,"id"?: string,"issue_date"?: string | null,"leader_user_id"?: string | null,"member_id"?: string | null,"organisation_id": string,"owner_type": string,"school_id"?: string | null,"sensitive"?: boolean,"status"?: string,"title": string,"type_code": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_version_id"?: string | null,"expiry_alert_stage"?: string | null,"expiry_date"?: string | null,"id"?: string,"issue_date"?: string | null,"leader_user_id"?: string | null,"member_id"?: string | null,"organisation_id"?: string,"owner_type"?: string,"school_id"?: string | null,"sensitive"?: boolean,"status"?: string,"title"?: string,"type_code"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "documents_current_version_fk"
+      columns: ["current_version_id"]
+isOneToOne: false
+      referencedRelation: "document_versions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_type_code_fkey"
+      columns: ["type_code"]
+isOneToOne: false
+      referencedRelation: "document_types"
+      referencedColumns: ["code"]
+    }
+                  ]
                 },"member_badges": {
                   Row: {
                     "assessed_on": string,"badge_id": string,"badge_number": string | null,"decision_note": string | null,"evidence_note": string | null,"examiner_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"issued_by_name": string | null,"issued_on": string | null,"member_id": string,"result": string,"status": string,"submitted_at": string | null,"submitted_by": string | null,"submitted_by_name": string | null,"updated_at": string,"updated_by": string | null,"verified_at": string | null,"verified_by": string | null,"verified_by_name": string | null
@@ -572,6 +650,9 @@ isOneToOne: false
             "approve_school":
 { Args: { "p_school_id": string }; Returns: string
                            },
+"archive_document":
+{ Args: { "p_document_id": string,"p_reason": string }; Returns: undefined
+                           },
 "assign_role":
 { Args: { "p_district_id"?: string,"p_organisation_id": string,"p_role_code": string,"p_school_id"?: string,"p_unit_id"?: string,"p_user_id": string }; Returns: string
                            },
@@ -595,6 +676,16 @@ isOneToOne: false
                            },
 "audit_filter_options":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"authorise_document_download":
+{ Args: { "p_document_id": string,"p_version_id"?: string }; Returns: {
+              "file_name": string,"storage_path": string
+            }[]
+                           },
+"begin_document_upload":
+{ Args: { "p_document_id": string,"p_expiry_date": string,"p_file_name": string,"p_issue_date": string,"p_mime_type": string,"p_owner_id": string,"p_owner_type": string,"p_sensitive": boolean,"p_size_bytes": number,"p_title": string,"p_type_code": string }; Returns: {
+              "document_id": string,"version_id": string
+            }[]
                            },
 "can_manage_users":
 { Args: { "p_organisation_id": string }; Returns: boolean
@@ -631,14 +722,35 @@ isOneToOne: false
 "decide_training_progress":
 { Args: { "p_decision": string,"p_note"?: string,"p_progress_id": string }; Returns: string
                            },
+"document_leader_options":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "display_name": string,"roles": string,"user_id": string
+            }[]
+                           },
+"document_upload_path":
+{ Args: { "p_version_id": string }; Returns: string
+                           },
 "export_audit_events":
 { Args: { "p_actor_user_id"?: string,"p_entity_id"?: string,"p_from"?: string,"p_module"?: string,"p_to"?: string }; Returns: Json[]
+                           },
+"finish_document_upload":
+{ Args: { "p_version_id": string }; Returns: string
                            },
 "get_member_contacts":
 { Args: { "p_member_id": string }; Returns: Json
                            },
 "link_member_account":
 { Args: { "p_actor_user_id": string,"p_member_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"list_document_versions":
+{ Args: { "p_document_id": string }; Returns: {
+              "expiry_date": string,"file_name": string,"id": string,"is_current": boolean,"issue_date": string,"mime_type": string,"size_bytes": number,"title": string,"uploaded_at": string,"uploaded_by_name": string,"version_no": number
+            }[]
+                           },
+"list_documents":
+{ Args: { "p_owner_id"?: string,"p_owner_type"?: string,"p_view"?: string }; Returns: {
+              "archive_reason": string,"can_manage": boolean,"can_open": boolean,"expiry_date": string,"file_name": string,"id": string,"issue_date": string,"mime_type": string,"owner_detail": string,"owner_id": string,"owner_name": string,"owner_type": string,"sensitive": boolean,"size_bytes": number,"status": string,"title": string,"type_code": string,"type_name": string,"uploaded_at": string,"uploaded_by_name": string,"version_no": number
+            }[]
                            },
 "list_organisation_users":
 { Args: { "p_organisation_id": string }; Returns: {
@@ -733,6 +845,9 @@ isOneToOne: false
                            },
 "update_district":
 { Args: { "p_code": string,"p_district_id": string,"p_name": string }; Returns: undefined
+                           },
+"update_document_details":
+{ Args: { "p_document_id": string,"p_expiry_date": string,"p_issue_date": string,"p_sensitive": boolean,"p_title": string }; Returns: undefined
                            },
 "update_member":
 { Args: { "p_details": Json,"p_member_id": string }; Returns: undefined

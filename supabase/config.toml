@@ -67,3 +67,7 @@ verify_jwt = true
 [functions.create-member-login]
 # The gateway rejects calls without a valid signed-in user's token.
 verify_jwt = true
+
+[functions.document-file]
+# The gateway rejects calls without a valid signed-in user's token.
+verify_jwt = true

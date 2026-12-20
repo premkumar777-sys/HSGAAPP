@@ -1,3 +1,4 @@
+import { DocumentsCard } from '@/components/Documents';
 import { useCallback, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -416,6 +417,9 @@ export function MemberPage() {
 
       {can('training.read') ? <MemberTrainingCard memberId={m.id} /> : null}
       {can('certificates.read') ? <MemberCertificatesCard memberId={m.id} memberActive={m.status === 'active'} /> : null}
+      {can('documents.read') ? (
+        <DocumentsCard ownerType="member" ownerId={m.id} canManage={can('documents.manage')} />
+      ) : null}
       {can('members.contacts.read') ? <ContactsCard memberId={m.id} canEdit={canManage} /> : null}
       {canManage ? <AppLoginCard member={m} onCreated={member.reload} /> : null}
     </>
