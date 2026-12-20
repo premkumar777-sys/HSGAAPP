@@ -1,3 +1,4 @@
+import { MemberHistoryCard } from '@/components/MemberHistory';
 import { DocumentsCard } from '@/components/Documents';
 import { useCallback, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -415,6 +416,7 @@ export function MemberPage() {
         <MemberDetailsView member={m} onEdit={canManage ? () => setEditing(true) : undefined} />
       )}
 
+      <MemberHistoryCard memberId={m.id} />
       {can('training.read') ? <MemberTrainingCard memberId={m.id} /> : null}
       {can('certificates.read') ? <MemberCertificatesCard memberId={m.id} memberActive={m.status === 'active'} /> : null}
       {can('documents.read') ? (

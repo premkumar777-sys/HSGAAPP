@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { FileQuestion, FileText, Phone, ShieldAlert, ShieldCheck } from 'lucide-react-native';
+import { FileQuestion, FileText, History, Phone, ShieldAlert, ShieldCheck } from 'lucide-react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useAuth } from '@/auth/AuthContext';
@@ -11,6 +11,7 @@ import {
   classLabel,
   formatDate,
   GuardianContacts,
+  MemberHistoryEntry,
   MemberRecord,
   memberService,
 } from '@/services/memberService';
@@ -133,6 +134,8 @@ export default function StudentDetailScreen() {
           </View>
         </Card>
 
+        <HistoryCard memberId={student.id} />
+
         <GuardianCard memberId={student.id} />
 
         {can('documents.read') ? (
@@ -224,6 +227,72 @@ function GuardianCard({ memberId }: { memberId: string }) {
   );
 }
 
+/** The member's timeline, newest first; first five lines until expanded. */
+function HistoryCard({ memberId }: { memberId: string }) {
+  const [entries, setEntries] = useState<MemberHistoryEntry[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    memberService
+      .getHistory(memberId)
+      .then((rows) => {
+        if (!active) return;
+        setEntries(rows);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load the history.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [memberId, reloadKey]);
+
+  const visible = entries ? (showAll ? entries : entries.slice(0, 5)) : [];
+
+  return (
+    <Card style={styles.sectionCard}>
+      <View style={styles.cardTitleRow}>
+        <History size={18} color={Palette.navy800} />
+        <Text style={styles.cardTitle}>History</Text>
+      </View>
+      {error ? (
+        <>
+          <Text style={styles.errorText}>{error}</Text>
+          <Button label="Try again" variant="outline" onPress={() => setReloadKey((k) => k + 1)} />
+        </>
+      ) : !entries ? (
+        <Text style={styles.helpText}>Loading…</Text>
+      ) : entries.length === 0 ? (
+        <Text style={styles.helpText}>Nothing recorded yet.</Text>
+      ) : (
+        <>
+          {visible.map((entry, index) => (
+            <View key={`${entry.occurredOn}-${entry.title}-${index}`} style={styles.historyRow}>
+              <Text style={styles.historyDate}>{formatDate(entry.occurredOn)}</Text>
+              <View style={styles.historyText}>
+                <Text style={styles.historyTitle}>{entry.title}</Text>
+                {entry.detail ? <Text style={styles.historyDetail}>{entry.detail}</Text> : null}
+              </View>
+            </View>
+          ))}
+          {entries.length > 5 ? (
+            <Button
+              label={showAll ? 'Show less' : `Show all ${entries.length}`}
+              variant="ghost"
+              size="sm"
+              onPress={() => setShowAll((v) => !v)}
+            />
+          ) : null}
+        </>
+      )}
+    </Card>
+  );
+}
+
 function PhoneField({ label, phone }: { label: string; phone: string | null }) {
   if (!phone) return <Field label={label} value="—" />;
   const dial = phone.replace(/[^\d+]/g, '');
@@ -244,6 +313,31 @@ function PhoneField({ label, phone }: { label: string; phone: string | null }) {
 }
 
 const styles = StyleSheet.create({
+  historyRow: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: Palette.slate100,
+  },
+  historyDate: {
+    width: 92,
+    fontSize: Typography.fontSizes.sm,
+    color: Palette.slate500,
+  },
+  historyText: {
+    flex: 1,
+  },
+  historyTitle: {
+    fontSize: Typography.fontSizes.sm,
+    color: Palette.slate900,
+    fontWeight: Typography.fontWeights.medium,
+  },
+  historyDetail: {
+    fontSize: Typography.fontSizes.xs,
+    color: Palette.slate500,
+    marginTop: Spacing.xxs,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: Palette.slate50,
