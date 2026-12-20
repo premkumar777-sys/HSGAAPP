@@ -7,7 +7,7 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 20 Dec 2026 (camps and events).
+Last updated: 20 Dec 2026 (camp photos, documents and member history).
 
 ---
 
@@ -114,7 +114,8 @@ Last updated: 20 Dec 2026 (camps and events).
 40. **Uniform and inventory (PRD §16):** items, sizes, stock locations, who
     approves stock changes.
 41. **Vendors (PRD §17):** what is recorded about vendors and purchases.
-42. **Camps and events (PRD §18):** the first part is built (see
+42. **Camps and events (PRD §18):** planning, approval, registration, camp
+    roll, photos and documents, and camps in member history are built (see
     "Camps and events" below); fees and expenses wait for the finance
     answers (question 39).
 
@@ -137,6 +138,15 @@ Last updated: 20 Dec 2026 (camps and events).
     event. Is that right for large campsites?
 51. **Can Members see camps and register themselves**, or only through
     their unit leader? Today: only through their leader.
+52. **Photo consent for camp photos.** Camp photos usually show children.
+    Does HSGA have (or need) a guardian's consent to photograph members and
+    keep the photos? Who may see them? Today: everyone who can see the camp
+    and has document access (leaders and officials in its area); any photo
+    can be marked restricted. Photos are never public.
+53. **Should State Officials upload camp documents?** Today they plan and
+    approve state camps but can only view documents (they have no document
+    upload right anywhere). The camp head, staff and District Officials
+    upload.
 
 ### Hosting
 
@@ -176,12 +186,13 @@ These are not questions; they are things to tell HSGA honestly.
 - **Search:** District Officials (and others who don't manage users) don't
   see district-level leaders in search, because there is no page for them
   to open.
-- **Member history** will gain camps, projects and finance once those
-  modules exist.
-- **Camps and events, still to come:** photos and documents per event
-  (the documents module needs event owners first), budget and expenses
-  (finance), certificates of participation, member self-registration,
-  and the camp roll without signal (it needs the internet today).
+- **Member history** will gain projects and finance once those modules
+  exist.
+- **Camps and events, still to come:** budget and expenses (finance),
+  certificates of participation (question 29), member self-registration
+  (question 51), and the camp roll without signal (it needs the internet
+  today). Camp photos are a list of files, opened one at a time; there is
+  no photo gallery yet.
 - **Phone push notifications** are not set up: notifications show in the
   app and on the portal when opened.
 - **Translations (Telugu / Hindi):** planned for the end.

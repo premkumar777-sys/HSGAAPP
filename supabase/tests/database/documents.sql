@@ -66,7 +66,7 @@ grant all on pg_temp.ids to authenticated;
 
 set local role authenticated;
 select pg_temp.act_as('1d000000-0000-0000-0000-000000000004');
-select extensions.is((select count(*) from public.document_types), 12::bigint, 'signed-in users see the document types');
+select extensions.is((select count(*) from public.document_types), 15::bigint, 'signed-in users see the document types');
 select extensions.throws_ok($$select * from public.documents$$, '42501', null, 'documents are not readable directly');
 select extensions.throws_ok($$select * from public.document_versions$$, '42501', null, 'versions are not readable directly');
 reset role;

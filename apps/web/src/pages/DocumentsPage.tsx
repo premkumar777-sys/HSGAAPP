@@ -9,7 +9,11 @@ import { type DocumentView, documentService } from '@/services/documentService';
 
 const TABS: { id: DocumentView; label: string; empty: string }[] = [
   { id: 'expiring', label: 'Expiring', empty: 'Nothing expires in the next 30 days, and nothing has expired.' },
-  { id: 'active', label: 'All current', empty: 'No documents yet. Add them from a school or member page, or for a leader here.' },
+  {
+    id: 'active',
+    label: 'All current',
+    empty: 'No documents yet. Add them from a school, member or camp page, or for a leader here.',
+  },
   { id: 'archived', label: 'Archived', empty: 'No archived documents.' },
 ];
 
@@ -20,7 +24,7 @@ export function DocumentsPage() {
     <>
       <PageHeader
         title="Documents"
-        description="Documents of the schools, members and leaders in your area. Add school and member documents from their pages. Restricted documents open only for district officials, school coordinators and the Super Admin."
+        description="Documents of the schools, members, leaders, camps and events in your area. Add school, member and camp documents from their pages. Restricted documents open only for district officials, school coordinators and the Super Admin."
       />
       <div className="tabs" role="tablist" aria-label="Documents">
         {TABS.map((t) => (
@@ -60,8 +64,18 @@ function DocumentList({ view, empty }: { view: DocumentView; empty: string }) {
     );
   }, [data, query]);
 
-  if (loading && !data) return <div className="card"><LoadingState /></div>;
-  if (error || !data) return <div className="card"><ErrorState message={error ?? 'Unable to load.'} onRetry={reload} /></div>;
+  if (loading && !data)
+    return (
+      <div className="card">
+        <LoadingState />
+      </div>
+    );
+  if (error || !data)
+    return (
+      <div className="card">
+        <ErrorState message={error ?? 'Unable to load.'} onRetry={reload} />
+      </div>
+    );
   const [, types] = data;
 
   const changed = (message: string) => {
@@ -79,7 +93,7 @@ function DocumentList({ view, empty }: { view: DocumentView; empty: string }) {
             id="document-search"
             className="input"
             style={{ minWidth: 260 }}
-            placeholder="School, member, leader or type"
+            placeholder="School, member, leader, event or type"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

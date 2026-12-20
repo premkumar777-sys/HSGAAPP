@@ -14,7 +14,7 @@ export interface SearchResult {
   targetId: string | null;
 }
 
-export type HistoryKind = 'membership' | 'attendance' | 'training' | 'badge' | 'certificate' | 'document';
+export type HistoryKind = 'membership' | 'attendance' | 'training' | 'badge' | 'event' | 'certificate' | 'document';
 
 export interface HistoryEntry {
   occurredOn: string;

@@ -49,6 +49,8 @@ export interface EventDetail extends EventSummary {
   canRegister: boolean;
   canTakeRoll: boolean;
   runsEvent: boolean;
+  seeDocuments: boolean;
+  addDocuments: boolean;
   staff: { name: string; duty: string | null }[];
   schedule: { id: string; day: string; startsAt: string | null; endsAt: string | null; title: string; details: string | null }[];
 }
@@ -194,6 +196,8 @@ export const eventService = {
       canRegister: !!can.register,
       canTakeRoll: !!can.take_roll,
       runsEvent: !!can.see_participants,
+      seeDocuments: !!can.see_documents,
+      addDocuments: !!can.add_documents,
       staff: ((r.staff ?? []) as { name: string; duty: string | null }[]).map((s) => ({ name: s.name, duty: s.duty })),
       schedule: (
         (r.schedule ?? []) as { id: string; day: string; starts_at: string | null; ends_at: string | null; title: string; details: string | null }[]

@@ -22,19 +22,24 @@ import {
 } from '@/services/documentService';
 
 /**
- * Documents of one member (from the member's page) or of the signed-in
- * leader (from Profile). Archiving, editing details and older versions are
- * on the web portal.
+ * Documents of one member (from the member's page), of the signed-in leader
+ * (from Profile) or of a camp or event (photos and documents, from the
+ * event). Archiving, editing details and older versions are on the web
+ * portal.
  */
 export default function DocumentsScreen() {
-  const params = useLocalSearchParams<{ ownerType?: string; ownerId?: string; name?: string }>();
+  const params = useLocalSearchParams<{ ownerType?: string; ownerId?: string; name?: string; canAdd?: string }>();
   const ownerType: DocumentOwnerType | null =
-    params.ownerType === 'member' || params.ownerType === 'leader' ? params.ownerType : null;
+    params.ownerType === 'member' || params.ownerType === 'leader' || params.ownerType === 'event'
+      ? params.ownerType
+      : null;
   const ownerId = typeof params.ownerId === 'string' ? params.ownerId : '';
   const name = typeof params.name === 'string' ? params.name : '';
   const { can, session } = useAuth();
   const own = ownerType === 'leader' && ownerId === session?.user.id;
-  const mayAdd = own || can('documents.manage');
+  const forEvent = ownerType === 'event';
+  // For an event the server says whether this person runs it; the server checks again on upload.
+  const mayAdd = forEvent ? params.canAdd === '1' : own || can('documents.manage');
 
   const [documents, setDocuments] = useState<DocumentItem[] | null>(null);
   const [types, setTypes] = useState<DocumentType[]>([]);
@@ -81,7 +86,7 @@ export default function DocumentsScreen() {
       .finally(() => setOpening(null));
   };
 
-  const title = own ? 'My documents' : 'Documents';
+  const title = own ? 'My documents' : forEvent ? 'Photos & documents' : 'Documents';
   if (!ownerType || !ownerId) return <ErrorState message="No record selected." />;
   if (error) return <ErrorState message={error} onRetry={() => void load()} />;
   if (!documents) return <LoadingIndicator message="Loading documents…" />;
@@ -116,7 +121,7 @@ export default function DocumentsScreen() {
             }}
           />
         ) : mayAdd ? (
-          <Button label="Add document" onPress={() => { setNotice(''); setForm({}); }} variant="outline" style={styles.addButton} />
+          <Button label={forEvent ? 'Add photo or document' : 'Add document'} onPress={() => { setNotice(''); setForm({}); }} variant="outline" style={styles.addButton} />
         ) : null}
 
         {documents.length === 0 ? (
@@ -138,11 +143,13 @@ export default function DocumentsScreen() {
                   </View>
                 ) : null}
               </View>
-              <View style={styles.badges}>
-                <ExpiryBadge date={doc.expiryDate} />
-              </View>
+              {forEvent ? null : (
+                <View style={styles.badges}>
+                  <ExpiryBadge date={doc.expiryDate} />
+                </View>
+              )}
               <Text style={styles.meta}>
-                {[doc.issueDate ? `Issued ${formatDocDate(doc.issueDate)}` : '', `v${doc.versionNo}`, formatSize(doc.sizeBytes), doc.uploadedByName]
+                {[doc.issueDate ? `${forEvent ? 'Dated' : 'Issued'} ${formatDocDate(doc.issueDate)}` : '', `v${doc.versionNo}`, formatSize(doc.sizeBytes), doc.uploadedByName]
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
@@ -253,6 +260,7 @@ function DocumentForm({
     if (!file) return setError('Photograph the document or choose a file.');
     if (!validDate(issueDate) || !validDate(expiryDate)) return setError('Enter dates as YYYY-MM-DD, for example 2026-06-01.');
     if (type?.expiryRequired && !expiryDate.trim()) return setError('Enter the expiry date for this document.');
+    if (ownerType === 'event' && expiryDate.trim()) return setError('Camp and event documents have no expiry date.');
     setBusy(true);
     try {
       await documentService.upload({
@@ -299,21 +307,23 @@ function DocumentForm({
       ) : null}
       <TextInput label="Title (optional)" value={title} onChangeText={setTitle} placeholder={type?.name} maxLength={120} />
       <TextInput
-        label="Issued on (optional)"
+        label={ownerType === 'event' ? 'Date (optional)' : 'Issued on (optional)'}
         value={issueDate}
         onChangeText={setIssueDate}
         placeholder="YYYY-MM-DD"
         keyboardType="numbers-and-punctuation"
         maxLength={10}
       />
-      <TextInput
-        label={type?.expiryRequired ? 'Expires on' : 'Expires on (if any)'}
-        value={expiryDate}
-        onChangeText={setExpiryDate}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
-      />
+      {ownerType === 'event' ? null : (
+        <TextInput
+          label={type?.expiryRequired ? 'Expires on' : 'Expires on (if any)'}
+          value={expiryDate}
+          onChangeText={setExpiryDate}
+          placeholder="YYYY-MM-DD"
+          keyboardType="numbers-and-punctuation"
+          maxLength={10}
+        />
+      )}
       {type?.sensitive ? (
         <Text style={styles.muted}>This type is always restricted.</Text>
       ) : (

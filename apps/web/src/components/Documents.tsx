@@ -26,7 +26,11 @@ const day = (value: string | null) =>
     : '';
 
 const size = (bytes: number | null) =>
-  bytes === null ? '' : bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+  bytes === null
+    ? ''
+    : bytes < 1024 * 1024
+      ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+      : `${(bytes / 1048576).toFixed(1)} MB`;
 
 /** Days from today (IST) to the date; negative once past. */
 function daysUntil(date: string): number {
@@ -45,6 +49,7 @@ const OWNER_LINK: Record<DocumentOwnerType, (id: string) => string | null> = {
   school: (id) => `/schools/${id}`,
   member: (id) => `/members/${id}`,
   leader: () => null,
+  event: (id) => `/events/${id}`,
 };
 
 // ---------------------------------------------------------------------------
@@ -70,6 +75,8 @@ export function DocumentForm({
   const id = useId();
   const existing = mode.kind === 'add' ? null : mode.document;
   const choices = mode.kind === 'add' ? types.filter((t) => t.appliesTo === mode.ownerType) : [];
+  // Camp and event documents have no expiry date; the database refuses one.
+  const forEvent = (mode.kind === 'add' ? mode.ownerType : mode.document.ownerType) === 'event';
   const [typeCode, setTypeCode] = useState(existing?.typeCode ?? choices[0]?.code ?? '');
   const type = types.find((t) => t.code === typeCode);
   const [details, setDetails] = useState<DocumentDetails>({
@@ -118,7 +125,11 @@ export function DocumentForm({
   };
 
   const heading =
-    mode.kind === 'add' ? 'Add a document' : mode.kind === 'replace' ? `Upload a new version: ${existing?.typeName}` : `Edit details: ${existing?.typeName}`;
+    mode.kind === 'add'
+      ? 'Add a document'
+      : mode.kind === 'replace'
+        ? `Upload a new version: ${existing?.typeName}`
+        : `Edit details: ${existing?.typeName}`;
 
   return (
     <form className="card-body document-form" onSubmit={(e) => void submit(e)} noValidate>
@@ -138,7 +149,9 @@ export function DocumentForm({
           </div>
         ) : null}
         <div className="field">
-          <label htmlFor={`${id}-title`}>Title {mode.kind === 'edit' ? '' : <span className="muted">(optional)</span>}</label>
+          <label htmlFor={`${id}-title`}>
+            Title {mode.kind === 'edit' ? '' : <span className="muted">(optional)</span>}
+          </label>
           <input
             id={`${id}-title`}
             className="input"
@@ -149,7 +162,7 @@ export function DocumentForm({
           />
         </div>
         <div className="field">
-          <label htmlFor={`${id}-issued`}>Issued on</label>
+          <label htmlFor={`${id}-issued`}>{forEvent ? 'Date' : 'Issued on'}</label>
           <input
             id={`${id}-issued`}
             className="input"
@@ -159,19 +172,21 @@ export function DocumentForm({
             onChange={(e) => set({ issueDate: e.target.value })}
           />
         </div>
-        <div className="field">
-          <label htmlFor={`${id}-expires`}>
-            Expires on {type?.expiryRequired ? null : <span className="muted">(if any)</span>}
-          </label>
-          <input
-            id={`${id}-expires`}
-            className="input"
-            type="date"
-            min={details.issueDate || undefined}
-            value={details.expiryDate}
-            onChange={(e) => set({ expiryDate: e.target.value })}
-          />
-        </div>
+        {forEvent ? null : (
+          <div className="field">
+            <label htmlFor={`${id}-expires`}>
+              Expires on {type?.expiryRequired ? null : <span className="muted">(if any)</span>}
+            </label>
+            <input
+              id={`${id}-expires`}
+              className="input"
+              type="date"
+              min={details.issueDate || undefined}
+              value={details.expiryDate}
+              onChange={(e) => set({ expiryDate: e.target.value })}
+            />
+          </div>
+        )}
         {mode.kind !== 'edit' ? (
           <div className="field">
             <label htmlFor={`${id}-file`}>File</label>
@@ -249,7 +264,12 @@ function VersionHistory({ documentId }: { documentId: string }) {
                   .join(', ') || '—'}
               </td>
               <td className="small">
-                {v.uploadedByName}, {new Date(v.uploadedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}
+                {v.uploadedByName},{' '}
+                {new Date(v.uploadedAt).toLocaleString('en-IN', {
+                  timeZone: 'Asia/Kolkata',
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
               </td>
               <td>
                 <button
@@ -257,7 +277,9 @@ function VersionHistory({ documentId }: { documentId: string }) {
                   className="link-button"
                   onClick={() => {
                     setDownloadError('');
-                    void documentService.download(documentId, v.id).catch((err: Error) => setDownloadError(err.message));
+                    void documentService
+                      .download(documentId, v.id)
+                      .catch((err: Error) => setDownloadError(err.message));
                   }}>
                   Download
                 </button>
@@ -384,7 +406,10 @@ export function DocumentsTable({
                 {d.canOpen ? (d.title ?? d.typeName) : 'Restricted document'}
                 {d.sensitive ? <StatusBadge label="Restricted" tone="neutral" /> : null}
                 <div className="muted small">
-                  {[d.canOpen && d.title !== d.typeName ? d.typeName : '', d.issueDate ? `issued ${day(d.issueDate)}` : '']
+                  {[
+                    d.canOpen && d.title !== d.typeName ? d.typeName : '',
+                    d.issueDate ? `issued ${day(d.issueDate)}` : '',
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </div>
@@ -395,11 +420,12 @@ export function DocumentsTable({
             ),
           },
           {
-            header: 'Expiry',
+            // Camp and event documents have no expiry date.
+            header: rows.every((r) => r.ownerType === 'event') ? '' : 'Expiry',
             cell: (d) =>
               d.status === 'archived' ? (
                 <span className="muted small">Archived: {d.archiveReason}</span>
-              ) : (
+              ) : d.ownerType === 'event' ? null : (
                 <ExpiryBadge date={d.expiryDate} />
               ),
           },
@@ -453,10 +479,12 @@ export function DocumentsCard({
   ownerType,
   ownerId,
   canManage,
+  title = 'Documents',
 }: {
   ownerType: DocumentOwnerType;
   ownerId: string;
   canManage: boolean;
+  title?: string;
 }) {
   const [view, setView] = useState<'active' | 'archived'>('active');
   const fetch = useCallback(
@@ -476,7 +504,7 @@ export function DocumentsCard({
   return (
     <div className="card" style={{ marginBottom: 16 }}>
       <div className="card-body section-head">
-        <h2>Documents</h2>
+        <h2>{title}</h2>
         <div>
           <select
             aria-label="Which documents"
@@ -501,7 +529,12 @@ export function DocumentsCard({
         </div>
       ) : null}
       {adding && data ? (
-        <DocumentForm mode={{ kind: 'add', ownerType, ownerId }} types={data[1]} onDone={done} onCancel={() => setAdding(false)} />
+        <DocumentForm
+          mode={{ kind: 'add', ownerType, ownerId }}
+          types={data[1]}
+          onDone={done}
+          onCancel={() => setAdding(false)}
+        />
       ) : null}
       {loading && !data ? (
         <LoadingState />

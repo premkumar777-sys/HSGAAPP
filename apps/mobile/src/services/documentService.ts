@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase';
  * portal.
  */
 
-export type DocumentOwnerType = 'school' | 'member' | 'leader';
+export type DocumentOwnerType = 'school' | 'member' | 'leader' | 'event';
 
 export interface DocumentType {
   code: string;

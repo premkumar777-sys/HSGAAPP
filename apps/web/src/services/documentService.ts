@@ -3,7 +3,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { friendlyDbError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
-export type DocumentOwnerType = 'school' | 'member' | 'leader';
+export type DocumentOwnerType = 'school' | 'member' | 'leader' | 'event';
 export type DocumentView = 'active' | 'archived' | 'expiring';
 
 export interface DocumentType {
