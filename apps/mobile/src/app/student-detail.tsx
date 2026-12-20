@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { FileQuestion, Phone, ShieldAlert, ShieldCheck } from 'lucide-react-native';
+import { FileQuestion, FileText, Phone, ShieldAlert, ShieldCheck } from 'lucide-react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
+import { useAuth } from '@/auth/AuthContext';
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Button, Card, EmptyState, ErrorState, LoadingIndicator, StatusBadge } from '@/components/ui';
 import {
@@ -16,6 +17,7 @@ import {
 
 export default function StudentDetailScreen() {
   const router = useRouter();
+  const { can } = useAuth();
   const params = useLocalSearchParams<{ studentId?: string }>();
   const studentId = typeof params.studentId === 'string' ? params.studentId : undefined;
 
@@ -133,11 +135,30 @@ export default function StudentDetailScreen() {
 
         <GuardianCard memberId={student.id} />
 
+        {can('documents.read') ? (
+          <Card style={styles.sectionCard}>
+            <View style={styles.cardTitleRow}>
+              <FileText size={18} color={Palette.navy800} />
+              <Text style={styles.cardTitle}>Documents</Text>
+            </View>
+            <Text style={styles.helpText}>Consent forms, medical certificates and other documents for this member.</Text>
+            <Button
+              label="Open documents"
+              variant="outline"
+              onPress={() =>
+                router.push({
+                  pathname: '/documents',
+                  params: { ownerType: 'member', ownerId: student.id, name: student.fullName },
+                })
+              }
+            />
+          </Card>
+        ) : null}
+
         <View style={styles.footerNote}>
           <ShieldAlert size={14} color={Palette.slate400} style={styles.footerIcon} />
           <Text style={styles.footerNoteText}>
-            Attendance, syllabus progress, badges and camps will appear here when those modules are built. Member
-            details are edited on the HSGA web portal.
+            Syllabus progress and badges are under Training. Member details are edited on the HSGA web portal.
           </Text>
         </View>
       </ScrollView>

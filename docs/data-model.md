@@ -521,7 +521,15 @@ PRD §20. Documents of schools, members and leaders, on the web portal: a
 Documents card on each school and member page, and a Documents page
 (Expiring, All current, Archived) where leaders' documents are added too.
 Vendors, camps, events, projects and finance records get documents with
-those modules. The mobile app does not show documents yet.
+those modules.
+
+On the mobile app, a member's page has "Open documents" and Profile has
+"My documents" (for leaders). Leaders photograph a paper form with the
+camera (or choose a photo or PDF), see expiry status, open files and upload
+new versions; archiving, editing details and earlier versions stay on the
+portal. Photos are compressed on the phone (quality 0.6, no location data)
+before upload. The camera and photo permissions are asked only when the
+leader chooses that option.
 
 - **Types** (`document_types`): school recognition / affiliation letter,
   HSGA registration form, fire safety certificate; guardian consent form,
@@ -569,5 +577,3 @@ Open questions for HSGA:
    (The list above is a starting point; it can be changed.)
 2. Who may open restricted documents? Today: Super Admin, District
    Officials and School Coordinators, not unit leaders or State Officials.
-3. Should documents be uploaded from the mobile app (for example a guardian
-   consent form photographed by the unit leader)?

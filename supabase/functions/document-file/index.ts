@@ -18,7 +18,12 @@ const BUCKET = 'documents';
 const DOWNLOAD_SECONDS = 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const allowedOrigins = (Deno.env.get('ALLOWED_ORIGINS') ?? 'http://localhost:5180,http://127.0.0.1:5180')
+const allowedOrigins = (
+  Deno.env.get('ALLOWED_ORIGINS') ??
+  // Local development: web portal and the mobile app's web preview. The
+  // phone app sends no Origin, so it needs no entry.
+  'http://localhost:5180,http://127.0.0.1:5180,http://localhost:8082'
+)
   .split(',')
   .map((o) => o.trim());
 
