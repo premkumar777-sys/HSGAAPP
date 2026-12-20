@@ -8,6 +8,8 @@ import {
 import { BookOpen, Calendar, FileBadge, Users } from 'lucide-react-native';
 import { Href, useRouter } from 'expo-router';
 
+import { useAuth } from '@/auth/AuthContext';
+
 import { BorderRadius, Elevation, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
 
 interface QuickActionItem {
@@ -17,10 +19,12 @@ interface QuickActionItem {
   route: Href;
   icon: React.ReactNode;
   badgeCount?: number;
+  hidden?: boolean;
 }
 
 export const QuickActionsGrid: React.FC<{ enrolled?: number | null }> = ({ enrolled }) => {
   const router = useRouter();
+  const { can } = useAuth();
 
   const actions: QuickActionItem[] = [
     {
@@ -40,8 +44,9 @@ export const QuickActionsGrid: React.FC<{ enrolled?: number | null }> = ({ enrol
     {
       id: 'camps',
       label: 'Camps & Events',
-      sublabel: 'Coming soon',
+      sublabel: 'Register & camp roll',
       route: '/camps-events',
+      hidden: !can('events.read'),
       icon: <Calendar size={22} color={Palette.navy700} />,
     },
     {
@@ -58,7 +63,7 @@ export const QuickActionsGrid: React.FC<{ enrolled?: number | null }> = ({ enrol
       <Text style={styles.sectionHeader}>Operational Modules</Text>
 
       <View style={styles.grid}>
-        {actions.map((item) => (
+        {actions.filter((item) => !item.hidden).map((item) => (
           <Pressable
             key={item.id}
             onPress={() => router.push(item.route)}

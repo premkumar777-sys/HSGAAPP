@@ -40,6 +40,10 @@ export type PermissionCode =
   | 'documents.read'
   | 'documents.manage'
   | 'documents.sensitive'
+  | 'events.read'
+  | 'events.manage'
+  | 'events.approve'
+  | 'events.register'
   // Planned; not yet in the database.
   | 'certificates.read'
   | 'reports.read';
@@ -75,9 +79,7 @@ export interface AdminSession {
  * After the password: either signed in, or a code from an authenticator app
  * is still needed ('verify') or must first be set up ('set_up').
  */
-export type AuthState =
-  | { kind: 'signed_in'; session: AdminSession }
-  | { kind: 'two_step'; mode: 'verify' | 'set_up' };
+export type AuthState = { kind: 'signed_in'; session: AdminSession } | { kind: 'two_step'; mode: 'verify' | 'set_up' };
 
 export interface TwoStepSetUp {
   factorId: string;
@@ -683,4 +685,135 @@ export interface BadgeRegisterRow {
   examinerName: string | null;
 }
 
-export type ReportName = 'summary' | 'members' | 'attendance_members' | 'attendance_sessions' | 'badges' | 'certificates';
+export type ReportName =
+  'summary' | 'members' | 'attendance_members' | 'attendance_sessions' | 'badges' | 'certificates';
+
+// ---------------------------------------------------------------------------
+// Camps and events
+// ---------------------------------------------------------------------------
+
+export type EventStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'cancelled' | 'completed';
+export type EventLevel = 'state' | 'district' | 'school';
+export type EventKind = 'camp' | 'rally' | 'jamboree' | 'hike' | 'training_camp' | 'competition' | 'service' | 'other';
+export type EventOpenTo = 'all' | 'scouts' | 'guides';
+
+export interface EventSummary {
+  id: string;
+  code: string;
+  title: string;
+  kind: EventKind;
+  level: EventLevel;
+  status: EventStatus;
+  venue: string;
+  startsOn: string;
+  endsOn: string;
+  districtName: string | null;
+  schoolName: string | null;
+  openTo: EventOpenTo;
+  capacity: number | null;
+  registered: number;
+  myUnitsRegistered: number;
+  needsMyApproval: boolean;
+  registrationOpen: boolean;
+}
+
+/** What the planner fills in. Dates are YYYY-MM-DD, times HH:MM; empty means not set. */
+export interface EventInput {
+  title: string;
+  kind: EventKind;
+  level: EventLevel;
+  districtId: string;
+  schoolId: string;
+  openTo: EventOpenTo;
+  description: string;
+  venue: string;
+  latitude: string;
+  longitude: string;
+  radiusM: string;
+  startsOn: string;
+  endsOn: string;
+  startTime: string;
+  endTime: string;
+  registrationClosesOn: string;
+  capacity: string;
+  requirements: string;
+  emergencyContacts: string;
+  headUserId: string;
+}
+
+export interface EventScheduleItem {
+  id: string;
+  day: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  title: string;
+  details: string | null;
+}
+
+export interface EventDay {
+  date: string;
+  present: number;
+  absent: number;
+  flagged: number;
+}
+
+export interface EventDetail extends EventInput {
+  id: string;
+  organisationId: string;
+  code: string;
+  status: EventStatus;
+  districtName: string | null;
+  schoolName: string | null;
+  headName: string | null;
+  createdByName: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  cancelReason: string | null;
+  reportSummary: string | null;
+  reportSubmittedAt: string | null;
+  registered: number;
+  registrationOpen: boolean;
+  today: string;
+  can: {
+    edit: boolean;
+    submit: boolean;
+    decide: boolean;
+    cancel: boolean;
+    manageStaff: boolean;
+    editProgramme: boolean;
+    takeRoll: boolean;
+    report: boolean;
+    register: boolean;
+    seeParticipants: boolean;
+  };
+  staff: { userId: string; name: string; duty: string | null }[];
+  schedule: EventScheduleItem[];
+  days: EventDay[];
+}
+
+export interface EventParticipant {
+  id: string;
+  memberCode: string;
+  fullName: string;
+  unitName: string;
+  schoolName: string;
+  districtName: string;
+  registeredAt: string;
+  daysPresent: number;
+}
+
+export interface EventCandidate {
+  id: string;
+  memberCode: string;
+  fullName: string;
+  unitName: string;
+  schoolName: string;
+  registered: boolean;
+}
+
+export interface EventPerson {
+  userId: string;
+  name: string;
+  roleName: string;
+}

@@ -22,6 +22,7 @@ const MODULES: Record<string, string> = {
   certificate: 'Certificates',
   certificate_template: 'Certificate templates',
   district: 'Districts',
+  event: 'Camps & events',
   document: 'Documents',
   member: 'Members',
   member_contacts: 'Member contacts (restricted)',
@@ -70,6 +71,16 @@ const VERBS: Record<string, string> = {
   uploaded: 'Uploaded',
   replaced: 'New version uploaded',
   downloaded: 'Downloaded',
+  cancelled: 'Cancelled',
+  staff_added: 'Staff added',
+  staff_removed: 'Staff removed',
+  programme_changed: 'Programme changed',
+  members_registered: 'Members registered',
+  member_withdrawn: 'Member withdrawn',
+  roll_submitted: 'Camp roll taken',
+  roll_blocked: 'Camp roll refused (location)',
+  attendance_corrected: 'Camp attendance corrected',
+  report_submitted: 'Final report submitted',
 };
 
 const humanise = (text: string) => text.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
