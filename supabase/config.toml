@@ -51,6 +51,9 @@ enabled = true
 site_url = "http://localhost:5180"
 additional_redirect_urls = ["http://localhost:5180", "http://127.0.0.1:5180"]
 jwt_expiry = 3600
+# Matches the apps' change-password screens. Set the same under
+# Authentication > Providers > Email on the hosted project.
+minimum_password_length = 10
 # Accounts are created by administrators only (admin-create-user function).
 enable_signup = false
 

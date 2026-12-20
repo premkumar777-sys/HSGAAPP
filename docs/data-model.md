@@ -475,3 +475,42 @@ Open questions for HSGA:
 1. Which reports do state and district offices send regularly, and in what
    layout (so the exports can match)?
 2. Is the academic year (June to April) the usual reporting period?
+
+## Sign-in security
+
+PRD §22 (failed login / security alert), §23 and §35.
+
+- Every successful sign-in and sign-out, on the web portal and the app, is
+  in the audit log under "Sign-in & security", with the network address and
+  browser or device (`record_sign_in`, `record_sign_out`). The apps record
+  it as the signed-in user, so nobody can record an event for someone else.
+- Each wrong password for a known account is in the audit log too, with no
+  actor ("Not signed in"). The sign-in screens report it through
+  `record_failed_sign_in`, which can be called before sign-in. It never says
+  whether the account exists, and never stores what was typed for an account
+  that does not exist. Reports are capped at 50 per network address per 10
+  minutes; attempts are kept 90 days.
+- **Alerts:** 5 wrong passwords for one account within 15 minutes notify the
+  account owner and the administrators over that account (users.manage:
+  today the Super Admin), at most once an hour. The administrator's alert
+  opens that account's sign-in history. 20 attempts for accounts that do not
+  exist from one network address alert the organisation's administrators.
+- Password changes are audited (`auth.password_changed`).
+- Passwords must be at least 10 characters, on the server as well as in the
+  apps. **On the hosted project, set "Minimum password length" to 10 under
+  Authentication > Providers > Email**; `config.toml` covers only local
+  development.
+- Limits, because of the Supabase free plan: Supabase Auth's hook on password
+  checks is a paid (Teams) feature, and triggers on its tables are not
+  allowed, so failed attempts are reported by our sign-in screens. Someone
+  calling the Supabase sign-in API directly is not recorded; Supabase Auth's
+  own per-address rate limit still slows them down. Accounts are not locked
+  after failures. Network addresses come from request headers and are
+  evidence, not proof.
+
+Open questions for HSGA:
+
+1. Should an account be locked for a while after repeated wrong passwords
+   (needs a paid plan or our own sign-in service)?
+2. Who besides the Super Admin should get security alerts (for example
+   District Officials for their district)?

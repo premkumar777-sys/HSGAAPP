@@ -54,6 +54,13 @@ class SupabaseUserService implements IUserService {
       if (error.name === 'AuthRetryableFetchError' || !error.status) {
         throw new AuthError('Cannot reach the server. Check your internet connection.');
       }
+      // Reported for the audit log and security alerts; the reply never says whether the account exists.
+      if (error.code === 'invalid_credentials') {
+        await supabase.rpc('record_failed_sign_in', { p_identifier: email, p_app: 'mobile' }).then(
+          () => undefined,
+          () => undefined,
+        );
+      }
       // One message for every credential failure: does not reveal which accounts exist.
       throw new AuthError(
         method === 'memberId' ? 'Member ID or password is incorrect.' : 'Email or password is incorrect.',
@@ -64,6 +71,11 @@ class SupabaseUserService implements IUserService {
       await supabase.auth.signOut();
       throw new AuthError('Your account has no role yet. Ask your unit leader or administrator.');
     }
+    // Recorded in the audit log. A failure here does not stop the sign-in.
+    await supabase.rpc('record_sign_in', { p_app: 'mobile' }).then(
+      () => undefined,
+      () => undefined,
+    );
     return session;
   }
 
@@ -98,6 +110,10 @@ class SupabaseUserService implements IUserService {
 
   async logout(): Promise<void> {
     this.session = null;
+    await supabase.rpc('record_sign_out', { p_app: 'mobile' }).then(
+      () => undefined,
+      () => undefined,
+    );
     await supabase.auth.signOut();
   }
 

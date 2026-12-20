@@ -16,6 +16,7 @@ const MODULES: Record<string, string> = {
   attendance: 'Attendance',
   attendance_settings: 'Attendance settings',
   audit: 'Audit log',
+  auth: 'Sign-in & security',
   auth_user: 'User accounts',
   badge: 'Badges',
   certificate: 'Certificates',
@@ -53,6 +54,12 @@ const VERBS: Record<string, string> = {
   viewed: 'Viewed',
   exported: 'Exported',
   archived: 'Archived',
+  signed_in: 'Signed in',
+  signed_out: 'Signed out',
+  sign_in_failed: 'Wrong password',
+  sign_in_alert: 'Alert sent: repeated wrong passwords',
+  unknown_account_alert: 'Alert sent: many unknown accounts tried',
+  password_changed: 'Password changed',
 };
 
 const humanise = (text: string) => text.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -99,18 +106,25 @@ const show = (value: unknown): string => {
 };
 
 /** Changes as field / before / after; anything else as field / value. */
+const FIELDS: Record<string, string> = {
+  ip: 'Network address',
+  user_agent: 'Browser or device',
+  failures_15_min: 'Wrong passwords in 15 minutes',
+};
+const fieldLabel = (key: string) => FIELDS[key] ?? humanise(key);
+
 function detailRows(details: Record<string, unknown>): { field: string; before?: string; after: string }[] {
   const rows: { field: string; before?: string; after: string }[] = [];
   const oldValues = details.old as Record<string, unknown> | undefined;
   const newValues = details.new as Record<string, unknown> | undefined;
   if (oldValues && newValues && typeof oldValues === 'object' && typeof newValues === 'object') {
     for (const key of new Set([...Object.keys(oldValues), ...Object.keys(newValues)])) {
-      rows.push({ field: humanise(key), before: show(oldValues[key]), after: show(newValues[key]) });
+      rows.push({ field: fieldLabel(key), before: show(oldValues[key]), after: show(newValues[key]) });
     }
   }
   for (const [key, value] of Object.entries(details)) {
     if (key === 'old' || key === 'new') continue;
-    rows.push({ field: humanise(key), after: show(value) });
+    rows.push({ field: fieldLabel(key), after: show(value) });
   }
   return rows;
 }
@@ -321,7 +335,7 @@ function AuditResults({ filters }: { filters: AuditFilters }) {
               header: 'Who',
               cell: (e) => (
                 <div>
-                  {e.actorName}
+                  {e.actorName === 'System' && e.action.startsWith('auth.') ? 'Not signed in' : e.actorName}
                   {e.actorRoles ? <div className="muted small">{e.actorRoles}</div> : null}
                 </div>
               ),
@@ -377,8 +391,8 @@ function AuditResults({ filters }: { filters: AuditFilters }) {
         </div>
       ) : null}
       <p className="muted small card-body" style={{ paddingTop: 0 }}>
-        Viewing a member’s restricted contact details is recorded too. Device and network details are not
-        recorded yet.
+        Viewing a member’s restricted contact details is recorded too. Sign-ins, sign-outs, wrong passwords and
+        password changes record the network address and browser or device.
       </p>
     </div>
   );
