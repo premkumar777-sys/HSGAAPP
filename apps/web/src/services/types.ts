@@ -786,6 +786,8 @@ export interface EventDetail extends EventInput {
     report: boolean;
     register: boolean;
     seeParticipants: boolean;
+    seeDocuments: boolean;
+    addDocuments: boolean;
   };
   staff: { userId: string; name: string; duty: string | null }[];
   schedule: EventScheduleItem[];

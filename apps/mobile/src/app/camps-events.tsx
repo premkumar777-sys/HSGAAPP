@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Calendar, CheckSquare, MapPin, Square, Tent, Users } from 'lucide-react-native';
+import { Calendar, CheckSquare, ImageIcon, MapPin, Square, Tent, Users } from 'lucide-react-native';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
@@ -158,6 +158,7 @@ function EventListScreen() {
 // ---------------------------------------------------------------------------
 
 function EventScreen({ eventId }: { eventId: string }) {
+  const router = useRouter();
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [participants, setParticipants] = useState<EventParticipant[]>([]);
   const [candidates, setCandidates] = useState<EventCandidate[]>([]);
@@ -375,6 +376,35 @@ function EventScreen({ eventId }: { eventId: string }) {
           </Card>
         ) : null}
 
+        {event.seeDocuments ? (
+          <Card style={styles.card}>
+            <View style={styles.titleRow}>
+              <ImageIcon size={18} color={Palette.navy800} />
+              <Text style={styles.sectionTitle}>Photos & documents</Text>
+            </View>
+            <Text style={styles.muted}>
+              {event.addDocuments
+                ? 'Add camp photos, the venue permission letter and other files.'
+                : 'Camp photos, the venue permission letter and other files.'}
+            </Text>
+            <Button
+              label="Open photos & documents"
+              variant="outline"
+              onPress={() =>
+                router.push({
+                  pathname: '/documents',
+                  params: {
+                    ownerType: 'event',
+                    ownerId: event.id,
+                    name: event.title,
+                    canAdd: event.addDocuments ? '1' : '0',
+                  },
+                })
+              }
+            />
+          </Card>
+        ) : null}
+
         <Text style={styles.footer}>Planning, approval, staff and the final report are on the web portal.</Text>
       </ScrollView>
     </SafeAreaView>
@@ -483,6 +513,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   gapXs: { gap: Spacing.xs },
   card: { padding: Spacing.lg, gap: Spacing.sm },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
   title: { fontSize: Typography.fontSizes.md, fontWeight: Typography.fontWeights.semibold, color: Palette.slate900 },
   heading: { fontSize: Typography.fontSizes.xl, fontWeight: Typography.fontWeights.bold, color: Palette.slate900 },

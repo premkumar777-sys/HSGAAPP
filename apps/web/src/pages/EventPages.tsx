@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useAuth } from '@/auth/AuthContext';
 import { DataTable, ErrorAlert } from '@/components/DataTable';
+import { DocumentsCard } from '@/components/Documents';
 import { Button, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
 import { eventService } from '@/services/eventService';
@@ -543,6 +544,14 @@ export function EventPage() {
           ) : null}
           {data.can.seeParticipants && data.days.length > 0 && ['approved', 'completed'].includes(data.status) ? (
             <AttendanceCard event={data} />
+          ) : null}
+          {data.can.seeDocuments ? (
+            <DocumentsCard
+              ownerType="event"
+              ownerId={data.id}
+              canManage={data.can.addDocuments}
+              title="Photos and documents"
+            />
           ) : null}
           {data.can.report || data.reportSummary ? <ReportCard event={data} onDone={done} /> : null}
         </div>

@@ -517,11 +517,11 @@ Open questions for HSGA:
 
 ## Documents
 
-PRD §20. Documents of schools, members and leaders, on the web portal: a
-Documents card on each school and member page, and a Documents page
-(Expiring, All current, Archived) where leaders' documents are added too.
-Vendors, camps, events, projects and finance records get documents with
-those modules.
+PRD §20. Documents of schools, members, leaders, and camps and events, on
+the web portal: a Documents card on each school and member page, a "Photos
+and documents" card on each camp or event, and a Documents page (Expiring,
+All current, Archived) where leaders' documents are added too. Vendors,
+projects and finance records get documents with those modules.
 
 On the mobile app, a member's page has "Open documents" and Profile has
 "My documents" (for leaders). Leaders photograph a paper form with the
@@ -598,8 +598,9 @@ PRD §32.
   in), transfers, marked inactive / active, attendance per academic year
   (June–May), training approved per level, badges, certificates issued or
   revoked, and documents added (type only, never a restricted title). Each
-  part appears only with the permission its own page needs. Camps, events,
-  projects and finance status join it with those modules.
+  part appears only with the permission its own page needs. Camps and
+  events were added later (see "Camps and events"); projects and finance
+  status join it with those modules.
 - **Speed**: with 1,500 extra members a broad search takes about 45 ms and
   an exact Member ID about 5 ms, without extra indexes on names.
 
@@ -706,3 +707,20 @@ leaders register members and staff take the camp roll in the mobile app
   Treasurer read; District Official read, plan, approve, register; School
   Coordinator read, plan, register; Scout Master and Guide Captain read,
   register. Members: none yet.
+- **Photos and documents** (migration `20261220180000`): `documents` has an
+  `event` owner (`event_id`), with three types: Photo, Venue or permission
+  letter, Other event document. They use the same audited upload, new
+  version, archive and download flow as other documents, on the portal and
+  in the mobile app (camera, photo or PDF).
+  - See: anyone who can see the event and holds `documents.read`.
+  - Add, replace, edit, archive: those who run the event (head, staff, or
+    `events.manage` over its area) and hold `documents.manage`.
+  - Restricted ones: `documents.sensitive` over the event's area, or event
+    staff holding `documents.sensitive`.
+  - They take no expiry date (a table check enforces it), so expiry alerts
+    and the dashboard's document counts are unchanged.
+  - `event_detail` returns `can.see_documents` and `can.add_documents`.
+- **Member history**: one line per camp or event the member is registered
+  for (approved, completed or cancelled; withdrawn registrations are left
+  out), with the event code and days present out of days marked. Needs
+  `events.read` over the member, or being the member.

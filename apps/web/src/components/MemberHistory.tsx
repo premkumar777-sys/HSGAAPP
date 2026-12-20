@@ -9,6 +9,7 @@ const KIND_LABEL: Record<HistoryKind, string> = {
   attendance: 'Attendance',
   training: 'Training',
   badge: 'Badge',
+  event: 'Camp or event',
   certificate: 'Certificate',
   document: 'Document',
 };
@@ -18,9 +19,9 @@ const formatDay = (value: string) =>
 
 /**
  * One timeline for the member (PRD §32): joining, transfers, attendance by
- * academic year, training, badges, certificates and documents. Each part
- * appears only for those allowed to see it; camps, projects and finance
- * join it as those modules are built.
+ * academic year, training, badges, camps and events, certificates and
+ * documents. Each part appears only for those allowed to see it; projects
+ * and finance join it as those modules are built.
  */
 export function MemberHistoryCard({ memberId }: { memberId: string }) {
   const fetchHistory = useCallback(() => searchService.memberHistory(memberId), [memberId]);

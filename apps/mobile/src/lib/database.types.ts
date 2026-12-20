@@ -275,14 +275,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"created_at": string,"created_by": string | null,"current_version_id": string | null,"expiry_alert_stage": string | null,"expiry_date": string | null,"id": string,"issue_date": string | null,"leader_user_id": string | null,"member_id": string | null,"organisation_id": string,"owner_type": string,"school_id": string | null,"sensitive": boolean,"status": string,"title": string,"type_code": string,"updated_at": string
+                    "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"created_at": string,"created_by": string | null,"current_version_id": string | null,"event_id": string | null,"expiry_alert_stage": string | null,"expiry_date": string | null,"id": string,"issue_date": string | null,"leader_user_id": string | null,"member_id": string | null,"organisation_id": string,"owner_type": string,"school_id": string | null,"sensitive": boolean,"status": string,"title": string,"type_code": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_version_id"?: string | null,"expiry_alert_stage"?: string | null,"expiry_date"?: string | null,"id"?: string,"issue_date"?: string | null,"leader_user_id"?: string | null,"member_id"?: string | null,"organisation_id": string,"owner_type": string,"school_id"?: string | null,"sensitive"?: boolean,"status"?: string,"title": string,"type_code": string,"updated_at"?: string
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_version_id"?: string | null,"event_id"?: string | null,"expiry_alert_stage"?: string | null,"expiry_date"?: string | null,"id"?: string,"issue_date"?: string | null,"leader_user_id"?: string | null,"member_id"?: string | null,"organisation_id": string,"owner_type": string,"school_id"?: string | null,"sensitive"?: boolean,"status"?: string,"title": string,"type_code": string,"updated_at"?: string
                   }
                   Update: {
-                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_version_id"?: string | null,"expiry_alert_stage"?: string | null,"expiry_date"?: string | null,"id"?: string,"issue_date"?: string | null,"leader_user_id"?: string | null,"member_id"?: string | null,"organisation_id"?: string,"owner_type"?: string,"school_id"?: string | null,"sensitive"?: boolean,"status"?: string,"title"?: string,"type_code"?: string,"updated_at"?: string
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_version_id"?: string | null,"event_id"?: string | null,"expiry_alert_stage"?: string | null,"expiry_date"?: string | null,"id"?: string,"issue_date"?: string | null,"leader_user_id"?: string | null,"member_id"?: string | null,"organisation_id"?: string,"owner_type"?: string,"school_id"?: string | null,"sensitive"?: boolean,"status"?: string,"title"?: string,"type_code"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -290,6 +290,12 @@ isOneToOne: false
       columns: ["current_version_id"]
 isOneToOne: false
       referencedRelation: "document_versions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "documents_member_id_fkey"

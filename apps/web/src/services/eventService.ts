@@ -146,6 +146,8 @@ class SupabaseEventService implements IEventService {
         report: !!can.report,
         register: !!can.register,
         seeParticipants: !!can.see_participants,
+        seeDocuments: !!can.see_documents,
+        addDocuments: !!can.add_documents,
       },
       staff: ((raw.staff ?? []) as { user_id: string; name: string; duty: string | null }[]).map((s) => ({
         userId: s.user_id,
