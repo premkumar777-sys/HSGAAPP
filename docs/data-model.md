@@ -602,3 +602,27 @@ PRD §32.
   projects and finance status join it with those modules.
 - **Speed**: with 1,500 extra members a broad search takes about 45 ms and
   an exact Member ID about 5 ms, without extra indexes on names.
+
+## Dashboards
+
+PRD §36. `dashboard_metrics(p_unit_id)` returns every dashboard number for
+the caller's own area in one call; with a unit (the mobile home), only that
+unit plus the leader's own documents. Every row is checked against the
+caller's assignments; a group the caller has no permission for comes back
+empty (null), not 0.
+
+- Members: active members, Scouts and Guides (by the unit's section).
+- Attendance: rolls today, units with active members but no roll in the
+  last 7 days, rolls and flagged rolls this month (outside the school area,
+  no location or a fake location), and attendance this month: present out
+  of present and absent, leave not counted, empty when there are no marks.
+- Training: requirements and badges waiting for review, and requirements
+  sent back for rework.
+- Documents: expiring within 30 days, and expired.
+
+The web dashboard groups these under Organisation, Members and attendance,
+and Needs attention; each number opens the page behind it. The mobile home
+shows the leader's unit (active members, attendance this month) and a
+"Needs your attention" list. Mobile notifications now read the same
+notifications as the portal (no sample notices). With 1,500 members and
+27,000 attendance marks the call takes about 0.2 s.

@@ -1336,3 +1336,18 @@ td .badge {
   min-width: 180px;
   max-width: 340px;
 }
+
+/* ---------- Dashboard ---------- */
+
+.dashboard-heading {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--slate-500);
+  margin: 20px 0 10px;
+}
+
+.dashboard-heading:first-of-type {
+  margin-top: 0;
+}

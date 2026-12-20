@@ -6,32 +6,77 @@ import {
   View,
 } from 'react-native';
 import { AlertCircle, ArrowRight, CheckCircle2, Users } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
+import { Href, useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Card, CardBody, CardHeader } from '@/components/ui';
-import { PendingTask } from '@/services/types';
-import { StudentRosterMetrics } from '@/services/studentService';
+import { DashboardMetrics } from '@/services/dashboardService';
 
 interface RosterSummaryWidgetProps {
-  metrics: StudentRosterMetrics;
-  tasks: PendingTask[];
+  metrics: DashboardMetrics;
 }
 
-export const RosterSummaryWidget: React.FC<RosterSummaryWidgetProps> = ({
-  metrics,
-  tasks,
-}) => {
+interface AttentionItem {
+  id: string;
+  title: string;
+  meta: string;
+  count?: number;
+  high: boolean;
+  route: Href;
+}
+
+/** Real numbers for the leader's unit and what needs their attention. */
+export const RosterSummaryWidget: React.FC<RosterSummaryWidgetProps> = ({ metrics }) => {
   const router = useRouter();
+  const pct = metrics.attendancePercentageThisMonth;
+
+  const items: AttentionItem[] = [];
+  if (metrics.unitsWithoutRoll7Days) {
+    items.push({
+      id: 'roll',
+      title: 'No roll taken in the last 7 days',
+      meta: 'Attendance',
+      high: true,
+      route: '/(tabs)/attendance',
+    });
+  }
+  if (metrics.trainingRework) {
+    items.push({
+      id: 'rework',
+      title: 'Training sent back for rework',
+      meta: 'Training · check the reviewer\'s note',
+      count: metrics.trainingRework,
+      high: true,
+      route: '/(tabs)/training',
+    });
+  }
+  const docs = (metrics.documentsExpiring ?? 0) + (metrics.documentsExpired ?? 0);
+  if (docs) {
+    items.push({
+      id: 'documents',
+      title: metrics.documentsExpired ? 'Documents expired or expiring' : 'Documents expiring within 30 days',
+      meta: 'Documents · renew with a new version',
+      count: docs,
+      high: Boolean(metrics.documentsExpired),
+      route: '/(tabs)/students',
+    });
+  }
+  const waiting = (metrics.trainingWaiting ?? 0) + (metrics.badgesWaiting ?? 0);
+  if (waiting) {
+    items.push({
+      id: 'waiting',
+      title: 'Training waiting for district review',
+      meta: 'Training · nothing to do yet',
+      count: waiting,
+      high: false,
+      route: '/(tabs)/training',
+    });
+  }
 
   return (
     <View style={styles.container}>
-      {/* Section Header with Explicit Mock Indicator */}
       <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>Roster & Action Items</Text>
-        <View style={styles.mockTag}>
-          <Text style={styles.mockTagText}>Sample Data</Text>
-        </View>
+        <Text style={styles.sectionTitle}>My Unit</Text>
       </View>
 
       <Card style={styles.card}>
@@ -40,11 +85,11 @@ export const RosterSummaryWidget: React.FC<RosterSummaryWidgetProps> = ({
             <View style={styles.statBox}>
               <View style={styles.statIconRow}>
                 <Users size={16} color={Palette.navy800} />
-                <Text style={styles.statLabel}>Enrolled</Text>
+                <Text style={styles.statLabel}>Active members</Text>
               </View>
-              <Text style={styles.statValue}>{metrics.totalEnrolled}</Text>
+              <Text style={styles.statValue}>{metrics.membersActive ?? '—'}</Text>
               <Text style={styles.statSubtext}>
-                {metrics.scoutsCount} Scouts • {metrics.guidesCount} Guides
+                {metrics.scouts ?? 0} Scouts • {metrics.guides ?? 0} Guides
               </Text>
             </View>
 
@@ -53,68 +98,55 @@ export const RosterSummaryWidget: React.FC<RosterSummaryWidgetProps> = ({
             <View style={styles.statBox}>
               <View style={styles.statIconRow}>
                 <CheckCircle2 size={16} color={Palette.green700} />
-                <Text style={styles.statLabel}>Avg Attendance</Text>
+                <Text style={styles.statLabel}>Attendance this month</Text>
               </View>
-              <Text style={styles.statValue}>{metrics.averageAttendanceRate}%</Text>
-              {/* Visual Attendance Progress Bar */}
-              <View style={styles.progressBarTrack}>
+              <Text style={styles.statValue}>{pct === null ? '—' : `${pct}%`}</Text>
+              {pct === null ? (
+                <Text style={styles.statSubtext}>
+                  {metrics.rollsThisMonth ? 'No present or absent marks yet' : 'No rolls yet this month'}
+                </Text>
+              ) : (
                 <View
-                  style={[
-                    styles.progressBarFill,
-                    { width: `${Math.min(metrics.averageAttendanceRate, 100)}%` },
-                  ]}
-                />
-              </View>
-            </View>
-          </View>
-
-          {/* Patrol Breakdown Badges */}
-          <View style={styles.patrolPillRow}>
-            <View style={styles.patrolChip}>
-              <Text style={styles.patrolChipText}>Cheetah (12)</Text>
-            </View>
-            <View style={styles.patrolChip}>
-              <Text style={styles.patrolChipText}>Falcon (12)</Text>
-            </View>
-            <View style={styles.patrolChip}>
-              <Text style={styles.patrolChipText}>Tiger (14)</Text>
+                  style={styles.progressBarTrack}
+                  accessible
+                  accessibilityLabel={`Attendance this month ${pct} percent`}>
+                  <View style={[styles.progressBarFill, { width: `${Math.min(pct, 100)}%` }]} />
+                </View>
+              )}
             </View>
           </View>
         </CardHeader>
 
-        {/* Action Items / Tasks */}
         <CardBody style={styles.cardBody}>
-          <Text style={styles.subhead}>Pending Tasks Awaiting Action</Text>
-          {tasks.map((task, idx) => (
-            <View
-              key={task.id}
-              style={[
-                styles.taskRow,
-                idx !== tasks.length - 1 && styles.taskRowBorder,
-              ]}>
-              <View style={styles.taskIconContainer}>
-                <AlertCircle
-                  size={16}
-                  color={task.priority === 'high' ? Palette.amber600 : Palette.slate500}
-                />
-              </View>
-              <View style={styles.taskTextContainer}>
-                <Text style={styles.taskTitle} numberOfLines={1}>
-                  {task.title}
-                </Text>
-                <Text style={styles.taskMeta}>
-                  {task.categoryDisplay} • Due {task.dueDate}
-                </Text>
-              </View>
-              {task.count ? (
-                <View style={styles.countPill}>
-                  <Text style={styles.countPillText}>{task.count}</Text>
+          <Text style={styles.subhead}>Needs your attention</Text>
+          {items.length === 0 ? (
+            <Text style={styles.taskMeta}>Nothing right now.</Text>
+          ) : (
+            items.map((item, idx) => (
+              <Pressable
+                key={item.id}
+                onPress={() => router.push(item.route)}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title}${item.count ? `, ${item.count}` : ''}`}
+                style={[styles.taskRow, idx !== items.length - 1 && styles.taskRowBorder]}>
+                <View style={styles.taskIconContainer}>
+                  <AlertCircle size={16} color={item.high ? Palette.amber600 : Palette.slate500} />
                 </View>
-              ) : null}
-            </View>
-          ))}
+                <View style={styles.taskTextContainer}>
+                  <Text style={styles.taskTitle} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                  <Text style={styles.taskMeta}>{item.meta}</Text>
+                </View>
+                {item.count ? (
+                  <View style={styles.countPill}>
+                    <Text style={styles.countPillText}>{item.count}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ))
+          )}
 
-          {/* Roster Navigation Link */}
           <Pressable
             onPress={() => router.push('/(tabs)/students')}
             accessible={true}
@@ -147,17 +179,6 @@ const styles = StyleSheet.create({
     color: Palette.slate500,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-  },
-  mockTag: {
-    backgroundColor: Palette.slate200,
-    paddingHorizontal: Spacing.xs,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.xs,
-  },
-  mockTagText: {
-    fontSize: 10,
-    color: Palette.slate600,
-    fontWeight: Typography.fontWeights.medium,
   },
   card: {
     backgroundColor: Palette.white,
@@ -280,21 +301,5 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: Palette.green700,
     borderRadius: BorderRadius.full,
-  },
-  patrolPillRow: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-    marginTop: Spacing.md,
-  },
-  patrolChip: {
-    backgroundColor: Palette.slate100,
-    borderRadius: BorderRadius.xs,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 3,
-  },
-  patrolChipText: {
-    fontSize: 10,
-    color: Palette.slate600,
-    fontWeight: Typography.fontWeights.medium,
   },
 });

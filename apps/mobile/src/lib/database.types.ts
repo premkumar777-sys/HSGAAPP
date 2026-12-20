@@ -713,6 +713,11 @@ isOneToOne: false
 "create_unit":
 { Args: { "p_code": string,"p_name": string,"p_school_id": string,"p_wing": string }; Returns: string
                            },
+"dashboard_metrics":
+{ Args: { "p_unit_id"?: string }; Returns: {
+              "attendance_percentage_this_month": number,"badges_waiting": number,"documents_expired": number,"documents_expiring": number,"flagged_rolls_this_month": number,"guides": number,"members_active": number,"rolls_this_month": number,"rolls_today": number,"scouts": number,"training_rework": number,"training_waiting": number,"units_with_members": number,"units_without_roll_7_days": number
+            }[]
+                           },
 "decide_badge":
 { Args: { "p_decision": string,"p_member_badge_id": string,"p_note"?: string }; Returns: string
                            },

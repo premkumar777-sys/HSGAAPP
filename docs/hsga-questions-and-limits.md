@@ -7,7 +7,7 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 20 Dec 2026.
+Last updated: 20 Dec 2026 (dashboards).
 
 ---
 
@@ -143,8 +143,10 @@ These are not questions; they are things to tell HSGA honestly.
   to open.
 - **Member history** will gain camps, projects and finance once those
   modules exist.
-- **Dashboards:** some numbers on the mobile home screen are still sample
-  data (for example the attendance percentage).
+- **Camps & Events screen** on mobile still shows sample camps; it is
+  marked "Coming soon" and is replaced when the module is built.
+- **Phone push notifications** are not set up: notifications show in the
+  app and on the portal when opened.
 - **Translations (Telugu / Hindi):** planned for the end.
 - **Online test environment** for HSGA to try the app: not set up yet.
 
