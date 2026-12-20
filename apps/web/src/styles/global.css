@@ -1157,3 +1157,23 @@ code {
   color: var(--slate-600, #475569);
   background: none;
 }
+
+/* Reports */
+.report-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  padding: 0 24px 16px;
+}
+.report-totals div {
+  display: grid;
+  gap: 2px;
+}
+.report-totals strong {
+  font-size: 1.25rem;
+  color: var(--slate-900);
+}
+.input-inline {
+  width: auto;
+  display: inline-block;
+}

@@ -39,7 +39,7 @@ const NAV: NavSection[] = [
       { to: '/attendance', label: 'Attendance', permission: 'attendance.read' },
       { to: '/training', label: 'Training', permission: 'training.read' },
       { to: '/certificates', label: 'Certificates', permission: 'certificates.read' },
-      { to: '/reports', label: 'Reports', soon: true },
+      { to: '/reports', label: 'Reports', permission: 'members.read' },
     ],
   },
   {

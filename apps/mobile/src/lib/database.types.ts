@@ -645,6 +645,9 @@ isOneToOne: false
               "assigned_at": string,"assignment_id": string,"display_name": string,"district_name": string,"email": string,"is_active": boolean,"role_code": string,"role_name": string,"school_name": string,"unit_name": string,"user_id": string
             }[]
                            },
+"log_report_export":
+{ Args: { "p_filters": Json,"p_report": string,"p_rows": number }; Returns: undefined
+                           },
 "mark_notifications_read":
 { Args: { "p_ids"?: (string)[] }; Returns: number
                            },
@@ -669,6 +672,21 @@ isOneToOne: false
                            },
 "reissue_certificate":
 { Args: { "p_certificate_id": string,"p_reason": string }; Returns: string
+                           },
+"report_badge_register":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "badge_name": string,"badge_number": string,"district_name": string,"examiner_name": string,"full_name": string,"issued_on": string,"member_badge_id": string,"member_code": string,"member_id": string,"school_name": string,"unit_name": string
+            }[]
+                           },
+"report_member_register":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "absent": number,"attendance_percentage": number,"badges_issued": number,"certificates_issued": number,"class_name": string,"district_id": string,"district_name": string,"full_name": string,"gender": string,"highest_level": string,"joined_on": string,"levels_completed": number,"member_code": string,"member_id": string,"on_leave": number,"present": number,"school_id": string,"school_name": string,"section": string,"status": string,"unit_id": string,"unit_name": string,"valid_until": string,"wing": string
+            }[]
+                           },
+"report_summary":
+{ Args: { "p_from": string,"p_group": string,"p_to": string }; Returns: {
+              "attendance_percentage": number,"badges_issued": number,"certificates_issued": number,"district_name": string,"group_id": string,"group_name": string,"guides": number,"members_active": number,"members_with_level": number,"rolls_taken": number,"school_name": string,"schools_approved": number,"schools_pending": number,"scouts": number,"units": number
+            }[]
                            },
 "revoke_certificate":
 { Args: { "p_certificate_id": string,"p_reason": string }; Returns: undefined
