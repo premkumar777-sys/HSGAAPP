@@ -107,6 +107,36 @@ The script refuses any non-local API URL. It generates a random password and
 saves it to `supabase/.dev-admin.local` (git-ignored). Run it again after
 every `supabase db reset`, because a reset deletes all local users.
 
+For the full set of test logins and fictional data (a Super Admin, a Scout
+Master, a School Coordinator, a District Official and a State Official;
+four members; training progress; a member ready for a certificate; and an
+approved camp running from today), run instead:
+
+```sh
+supabase db reset
+supabase/scripts/seed-dev-test-data.sh
+```
+
+Passwords are random and saved to `supabase/.dev-admin.local` and
+`supabase/.dev-test-users.local` (both git-ignored). To give every test login
+the same password (10+ characters, local only), run
+`DEV_TEST_PASSWORD=<password> supabase/scripts/seed-dev-test-data.sh`. The
+script refuses a non-local project and stops if test users already exist.
+
+## Automatic checks on GitHub
+
+`.github/workflows/checks.yml` runs on every push and pull request:
+
+- **Database tests:** starts a throwaway local Supabase in the runner, runs
+  `supabase test db`, checks the committed TypeScript types match the
+  migrations, and runs the test-data script.
+- **Web portal:** `npm ci`, typecheck, lint and build.
+- **Mobile app:** `npm ci`, typecheck and lint.
+
+No secrets or hosted project are involved. Results show on the repository's
+Actions tab and as a tick or cross next to each commit. Fix a red cross
+before merging to `main`.
+
 Edge Functions live in `supabase/functions`. Serve them locally with
 `supabase functions serve` (keep it running in its own terminal).
 `admin-create-user` creates staff accounts: it checks the caller holds
