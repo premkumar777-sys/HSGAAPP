@@ -34,6 +34,10 @@ interface LocationVerificationSheetProps {
     validation: GeofenceValidationResult | null,
   ) => void;
   onCancel: () => void;
+  /** What the geofence is centred on, in words; default "school". */
+  placeWord?: string;
+  /** Label of the button after a successful check; default "Continue to the Roll". */
+  continueLabel?: string;
 }
 
 /**
@@ -45,6 +49,8 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
   session,
   onVerificationComplete,
   onCancel,
+  placeWord = 'school',
+  continueLabel = 'Continue to the Roll',
 }) => {
   const [state, setState] = useState<VerificationState>('idle');
   const [evidence, setEvidence] = useState<LocationEvidence | null>(null);
@@ -106,7 +112,7 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
     __DEV__ && session.isGeofenceActive ? (
       <View style={styles.testOutToggleRow}>
         <Pressable onPress={() => applyDevLocation(15)} style={styles.testOutBtn}>
-          <Text style={styles.testOutText}>Development only: use a test location at the school</Text>
+          <Text style={styles.testOutText}>Development only: use a test location at the {placeWord}</Text>
         </Pressable>
         <Pressable onPress={() => applyDevLocation(1000)} style={styles.testOutBtn}>
           <Text style={styles.testOutText}>Development only: use a test location 1 km away</Text>
@@ -148,7 +154,7 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
                 <Text style={styles.boundaryTarget}>{session.geofenceLocationName}</Text>
                 <Text style={styles.boundaryCoords}>
                   {session.isGeofenceActive
-                    ? `Within ${session.geofenceRadiusMetres} m of the school`
+                    ? `Within ${session.geofenceRadiusMetres} m of the ${placeWord}`
                     : 'School location not approved yet'}
                 </Text>
               </View>
@@ -245,8 +251,8 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
                 {!session.isGeofenceActive
                   ? 'Location recorded'
                   : validation.isWithinGeofence
-                    ? 'At the school'
-                    : 'Outside the school area'}
+                    ? `At the ${placeWord}`
+                    : `Outside the ${placeWord} area`}
               </Text>
               {session.isGeofenceActive ? (
                 <StatusBadge
@@ -291,7 +297,7 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
                 <Button
                   label={
                     validation.isWithinGeofence || !session.isGeofenceActive
-                      ? 'Continue to the Roll'
+                      ? continueLabel
                       : 'Continue Anyway (will be flagged)'
                   }
                   onPress={() => onVerificationComplete(evidence, validation)}

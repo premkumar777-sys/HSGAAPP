@@ -93,7 +93,7 @@ function RootNavigator() {
           name="camps-events"
           options={{
             presentation: 'card',
-            headerTitle: 'Camps & Event Circulars',
+            headerTitle: 'Camps & Events',
           }}
         />
         <Stack.Screen

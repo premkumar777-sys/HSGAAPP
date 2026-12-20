@@ -317,6 +317,162 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
+                },"event_attendance": {
+                  Row: {
+                    "attendance_date": string,"corrected_at": string | null,"corrected_by": string | null,"correction_reason": string | null,"event_id": string,"id": string,"member_id": string,"roll_call_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attendance_date": string,"corrected_at"?: string | null,"corrected_by"?: string | null,"correction_reason"?: string | null,"event_id": string,"id"?: string,"member_id": string,"roll_call_id": string,"status": string
+                  }
+                  Update: {
+                    "attendance_date"?: string,"corrected_at"?: string | null,"corrected_by"?: string | null,"correction_reason"?: string | null,"event_id"?: string,"id"?: string,"member_id"?: string,"roll_call_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_attendance_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_attendance_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_attendance_roll_call_id_fkey"
+      columns: ["roll_call_id"]
+isOneToOne: false
+      referencedRelation: "event_roll_calls"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_registrations": {
+                  Row: {
+                    "event_id": string,"member_id": string,"registered_at": string,"registered_by": string | null,"status": string,"unit_id": string,"withdrawn_at": string | null,"withdrawn_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"member_id": string,"registered_at"?: string,"registered_by"?: string | null,"status"?: string,"unit_id": string,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                  }
+                  Update: {
+                    "event_id"?: string,"member_id"?: string,"registered_at"?: string,"registered_by"?: string | null,"status"?: string,"unit_id"?: string,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_registrations_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_registrations_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_registrations_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_roll_calls": {
+                  Row: {
+                    "accuracy_m": number | null,"blocked": boolean,"device_time": string | null,"distance_m": number | null,"event_id": string,"geofence_result": string,"id": string,"latitude": number | null,"location_mocked": boolean | null,"longitude": number | null,"radius_m": number | null,"roll_date": string,"submitted_at": string,"submitted_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"blocked"?: boolean,"device_time"?: string | null,"distance_m"?: number | null,"event_id": string,"geofence_result": string,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"radius_m"?: number | null,"roll_date": string,"submitted_at"?: string,"submitted_by"?: string | null
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"blocked"?: boolean,"device_time"?: string | null,"distance_m"?: number | null,"event_id"?: string,"geofence_result"?: string,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"radius_m"?: number | null,"roll_date"?: string,"submitted_at"?: string,"submitted_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_roll_calls_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_schedule_items": {
+                  Row: {
+                    "day": string,"details": string | null,"ends_at": string | null,"event_id": string,"id": string,"starts_at": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"details"?: string | null,"ends_at"?: string | null,"event_id": string,"id"?: string,"starts_at"?: string | null,"title": string
+                  }
+                  Update: {
+                    "day"?: string,"details"?: string | null,"ends_at"?: string | null,"event_id"?: string,"id"?: string,"starts_at"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_schedule_items_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_staff": {
+                  Row: {
+                    "added_at": string,"added_by": string | null,"duty": string | null,"event_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"added_by"?: string | null,"duty"?: string | null,"event_id": string,"user_id": string
+                  }
+                  Update: {
+                    "added_at"?: string,"added_by"?: string | null,"duty"?: string | null,"event_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_staff_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "cancel_reason": string | null,"cancelled_at": string | null,"capacity": number | null,"created_at": string,"created_by": string | null,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"description": string | null,"district_id": string | null,"emergency_contacts": string | null,"end_time": string | null,"ends_on": string,"event_code": string,"head_user_id": string | null,"id": string,"kind": string,"latitude": number | null,"level": string,"longitude": number | null,"open_to": string,"organisation_id": string,"radius_m": number,"registration_closes_on": string | null,"reminder_sent_at": string | null,"report_submitted_at": string | null,"report_submitted_by": string | null,"report_summary": string | null,"requirements": string | null,"school_id": string | null,"start_time": string | null,"starts_on": string,"status": string,"submitted_at": string | null,"title": string,"updated_at": string,"venue": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_reason"?: string | null,"cancelled_at"?: string | null,"capacity"?: number | null,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"description"?: string | null,"district_id"?: string | null,"emergency_contacts"?: string | null,"end_time"?: string | null,"ends_on": string,"event_code": string,"head_user_id"?: string | null,"id"?: string,"kind": string,"latitude"?: number | null,"level": string,"longitude"?: number | null,"open_to"?: string,"organisation_id": string,"radius_m"?: number,"registration_closes_on"?: string | null,"reminder_sent_at"?: string | null,"report_submitted_at"?: string | null,"report_submitted_by"?: string | null,"report_summary"?: string | null,"requirements"?: string | null,"school_id"?: string | null,"start_time"?: string | null,"starts_on": string,"status"?: string,"submitted_at"?: string | null,"title": string,"updated_at"?: string,"venue": string
+                  }
+                  Update: {
+                    "cancel_reason"?: string | null,"cancelled_at"?: string | null,"capacity"?: number | null,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"description"?: string | null,"district_id"?: string | null,"emergency_contacts"?: string | null,"end_time"?: string | null,"ends_on"?: string,"event_code"?: string,"head_user_id"?: string | null,"id"?: string,"kind"?: string,"latitude"?: number | null,"level"?: string,"longitude"?: number | null,"open_to"?: string,"organisation_id"?: string,"radius_m"?: number,"registration_closes_on"?: string | null,"reminder_sent_at"?: string | null,"report_submitted_at"?: string | null,"report_submitted_by"?: string | null,"report_summary"?: string | null,"requirements"?: string | null,"school_id"?: string | null,"start_time"?: string | null,"starts_on"?: string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"updated_at"?: string,"venue"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_district_id_fkey"
+      columns: ["district_id"]
+isOneToOne: false
+      referencedRelation: "districts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"member_badges": {
                   Row: {
                     "assessed_on": string,"badge_id": string,"badge_number": string | null,"decision_note": string | null,"evidence_note": string | null,"examiner_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"issued_by_name": string | null,"issued_on": string | null,"member_id": string,"result": string,"status": string,"submitted_at": string | null,"submitted_by": string | null,"submitted_by_name": string | null,"updated_at": string,"updated_by": string | null,"verified_at": string | null,"verified_by": string | null,"verified_by_name": string | null
@@ -739,6 +895,9 @@ isOneToOne: false
 "can_reset_two_step":
 { Args: { "p_user_id": string }; Returns: boolean
                            },
+"cancel_event":
+{ Args: { "p_event_id": string,"p_reason": string }; Returns: undefined
+                           },
 "certificate_queue":
 { Args: Record<PropertyKey, never>; Returns: {
               "completion_date": string,"full_name": string,"id": string,"level_name": string,"member_code": string,"member_id": string,"recommendation_note": string,"recommended_at": string,"recommended_by_name": string,"requires_approval": boolean,"step": string,"unit_id": string,"verified_by_name": string
@@ -748,6 +907,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "correct_attendance":
+{ Args: { "p_reason": string,"p_record_id": string,"p_status": string }; Returns: undefined
+                           },
+"correct_event_attendance":
 { Args: { "p_reason": string,"p_record_id": string,"p_status": string }; Returns: undefined
                            },
 "create_district":
@@ -773,8 +935,14 @@ isOneToOne: false
 "decide_certificate":
 { Args: { "p_certificate_id": string,"p_decision": string,"p_note"?: string }; Returns: string
                            },
+"decide_event":
+{ Args: { "p_approve": boolean,"p_event_id": string,"p_note": string }; Returns: undefined
+                           },
 "decide_training_progress":
 { Args: { "p_decision": string,"p_note"?: string,"p_progress_id": string }; Returns: string
+                           },
+"delete_event_schedule_item":
+{ Args: { "p_item_id": string }; Returns: undefined
                            },
 "document_leader_options":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -783,6 +951,29 @@ isOneToOne: false
                            },
 "document_upload_path":
 { Args: { "p_version_id": string }; Returns: string
+                           },
+"event_attendance_sheet":
+{ Args: { "p_date": string,"p_event_id": string }; Returns: {
+              "full_name": string,"member_code": string,"member_id": string,"record_id": string,"school_name": string,"status": string,"unit_name": string
+            }[]
+                           },
+"event_detail":
+{ Args: { "p_event_id": string }; Returns: Json
+                           },
+"event_participants":
+{ Args: { "p_event_id": string }; Returns: {
+              "days_present": number,"district_name": string,"full_name": string,"member_code": string,"member_id": string,"registered_at": string,"school_name": string,"unit_name": string
+            }[]
+                           },
+"event_registration_candidates":
+{ Args: { "p_event_id": string }; Returns: {
+              "full_name": string,"member_code": string,"member_id": string,"registered": boolean,"school_name": string,"unit_id": string,"unit_name": string
+            }[]
+                           },
+"event_staff_options":
+{ Args: { "p_district_id": string,"p_organisation_id": string,"p_school_id": string }; Returns: {
+              "display_name": string,"role_name": string,"user_id": string
+            }[]
                            },
 "export_audit_events":
 { Args: { "p_actor_user_id"?: string,"p_entity_id"?: string,"p_from"?: string,"p_module"?: string,"p_to"?: string }; Returns: Json[]
@@ -812,6 +1003,11 @@ isOneToOne: false
 "list_documents":
 { Args: { "p_owner_id"?: string,"p_owner_type"?: string,"p_view"?: string }; Returns: {
               "archive_reason": string,"can_manage": boolean,"can_open": boolean,"expiry_date": string,"file_name": string,"id": string,"issue_date": string,"mime_type": string,"owner_detail": string,"owner_id": string,"owner_name": string,"owner_type": string,"sensitive": boolean,"size_bytes": number,"status": string,"title": string,"type_code": string,"type_name": string,"uploaded_at": string,"uploaded_by_name": string,"version_no": number
+            }[]
+                           },
+"list_events":
+{ Args: { "p_when"?: string }; Returns: {
+              "capacity": number,"district_name": string,"ends_on": string,"event_code": string,"id": string,"kind": string,"level": string,"my_unit_registered": number,"needs_my_approval": boolean,"open_to": string,"registered": number,"registration_open": boolean,"school_name": string,"starts_on": string,"status": string,"title": string,"venue": string
             }[]
                            },
 "list_organisation_users":
@@ -877,6 +1073,9 @@ isOneToOne: false
 "record_two_step_set_up":
 { Args: { "p_app": string }; Returns: undefined
                            },
+"register_event_members":
+{ Args: { "p_event_id": string,"p_member_ids": (string)[] }; Returns: number
+                           },
 "reissue_certificate":
 { Args: { "p_certificate_id": string,"p_reason": string }; Returns: string
                            },
@@ -907,6 +1106,12 @@ isOneToOne: false
 "save_certificate_template":
 { Args: { "p_details": Json,"p_id": string }; Returns: undefined
                            },
+"save_event":
+{ Args: { "p_details": Json,"p_event_id": string }; Returns: string
+                           },
+"save_event_schedule_item":
+{ Args: { "p_day": string,"p_details": string,"p_ends_at": string,"p_event_id": string,"p_item_id": string,"p_starts_at": string,"p_title": string }; Returns: string
+                           },
 "save_training_level":
 { Args: { "p_details": Json,"p_id": string,"p_organisation_id": string }; Returns: string
                            },
@@ -918,6 +1123,9 @@ isOneToOne: false
               "action": string,"actor_name": string,"actor_roles": string,"actor_user_id": string,"details": Json,"entity_id": string,"entity_label": string,"entity_type": string,"id": string,"occurred_at": string
             }[]
                            },
+"set_event_staff":
+{ Args: { "p_duty": string,"p_event_id": string,"p_remove"?: boolean,"p_user_id": string }; Returns: undefined
+                           },
 "set_session_timeouts":
 { Args: { "p_mobile_idle_minutes": number,"p_organisation_id": string,"p_web_idle_minutes": number }; Returns: undefined
                            },
@@ -926,6 +1134,15 @@ isOneToOne: false
                            },
 "submit_attendance":
 { Args: { "p_location": Json,"p_records": Json,"p_session_date": string,"p_title": string,"p_unit_id": string }; Returns: Json
+                           },
+"submit_event":
+{ Args: { "p_event_id": string }; Returns: undefined
+                           },
+"submit_event_attendance":
+{ Args: { "p_date": string,"p_event_id": string,"p_location": Json,"p_records": Json }; Returns: Json
+                           },
+"submit_event_report":
+{ Args: { "p_event_id": string,"p_summary": string }; Returns: undefined
                            },
 "training_queue":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -957,6 +1174,9 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "certificate_number": string,"issued_on": string,"level_name": string,"member_name": string,"organisation_name": string,"replaced": boolean,"revoked_on": string,"status": string,"title": string
             }[]
+                           },
+"withdraw_event_member":
+{ Args: { "p_event_id": string,"p_member_id": string }; Returns: undefined
                            }
           }
           Enums: {

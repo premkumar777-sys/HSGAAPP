@@ -1,641 +1,515 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Alert,
-  BackHandler,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  Calendar,
-  CloudOff,
-  FilterX,
-  Info,
-  RefreshCw,
-  Tent,
-} from 'lucide-react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Calendar, CheckSquare, MapPin, Square, Tent, Users } from 'lucide-react-native';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
-import { Card, EmptyState, ErrorState, LoadingIndicator, StatusBadge } from '@/components/ui';
+import { Button, Card, EmptyState, ErrorState, LoadingIndicator, StatusBadge } from '@/components/ui';
+import { CampRollView } from '@/components/events/CampRollView';
 import {
-  CampMusterRollModal,
-  CategoryFilterOption,
-  EventCard,
-  EventDetailView,
-  EventFilterBar,
-  LevelFilterOption,
-  OfflineDraftsModal,
-  ParticipantRegistrationModal,
-  TimeFilterOption,
-} from '@/components/events';
-import {
-  CampEvent,
-  CampEventDetail,
-  CampRegistrationResult,
-} from '@/services/types';
-import { eventService } from '@/services/eventService';
+  type EventCandidate,
+  type EventDetail,
+  type EventParticipant,
+  type EventStatus,
+  type EventSummary,
+  eventService,
+  formatDateRange,
+  formatEventDate,
+  KIND_LABELS,
+  OPEN_TO_LABELS,
+  placeLabel,
+} from '@/services/eventService';
 
+const STATUS: Record<EventStatus, { label: string; variant: 'success' | 'warning' | 'neutral' | 'info' }> = {
+  draft: { label: 'Draft', variant: 'neutral' },
+  submitted: { label: 'Waiting for approval', variant: 'warning' },
+  approved: { label: 'Approved', variant: 'success' },
+  rejected: { label: 'Returned', variant: 'warning' },
+  cancelled: { label: 'Cancelled', variant: 'neutral' },
+  completed: { label: 'Completed', variant: 'info' },
+};
+
+/**
+ * Camps and events in the leader's area. Opened with ?eventId=… it shows one
+ * event: details, programme, registering the leader's members, and the daily
+ * camp roll for the head and staff. Planning and approval are on the web portal.
+ */
 export default function CampsEventsScreen() {
   const params = useLocalSearchParams<{ eventId?: string }>();
+  const eventId = typeof params.eventId === 'string' && params.eventId ? params.eventId : null;
+  return eventId ? <EventScreen eventId={eventId} /> : <EventListScreen />;
+}
 
-  // Event list state
-  const [events, setEvents] = useState<CampEvent[]>([]);
-  const [loading, setLoading] = useState(true);
+// ---------------------------------------------------------------------------
+// List
+// ---------------------------------------------------------------------------
+
+function EventListScreen() {
+  const router = useRouter();
+  const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming');
+  const [events, setEvents] = useState<EventSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Filter criteria state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [timeFilter, setTimeFilter] = useState<TimeFilterOption>('upcoming');
-  const [levelFilter, setLevelFilter] = useState<LevelFilterOption>('all');
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilterOption>('all');
-
-  // Offline Drafts tracking
-  const [offlineDraftsCount, setOfflineDraftsCount] = useState(0);
-
-  // Drill-down detail state
-  const routeEventId = typeof params.eventId === 'string' ? params.eventId : null;
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(routeEventId);
-  const [detailEvent, setDetailEvent] = useState<CampEventDetail | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(Boolean(routeEventId));
-  const [detailError, setDetailError] = useState<string | null>(null);
-
-  // Change the selected event and reset the detail view in one place, so the
-  // detail effect below only has to fetch.
-  const selectEvent = useCallback((id: string | null) => {
-    setSelectedEventId(id);
-    setDetailEvent(null);
-    setDetailError(null);
-    setLoadingDetail(Boolean(id));
-  }, []);
-
-  // Sync when the route's eventId param changes (adjust state during render
-  // instead of in an effect).
-  const [prevRouteEventId, setPrevRouteEventId] = useState(routeEventId);
-  if (routeEventId !== prevRouteEventId) {
-    setPrevRouteEventId(routeEventId);
-    if (routeEventId) {
-      selectEvent(routeEventId);
-    }
-  }
-
-  // Modal visibility states
-  const [isRegModalOpen, setIsRegModalOpen] = useState(false);
-  const [isMusterModalOpen, setIsMusterModalOpen] = useState(false);
-  const [isDraftsModalOpen, setIsDraftsModalOpen] = useState(false);
-
-  // Refresh count of offline drafts
-  const refreshDraftsCount = useCallback(async () => {
+  const load = useCallback(async () => {
     try {
-      const drafts = await eventService.getOfflineDrafts();
-      setOfflineDraftsCount(drafts.length);
-    } catch {
-      // Non-blocking in frontend prototype
+      setEvents(await eventService.list(when));
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load camps and events.');
     }
-  }, []);
+  }, [when]);
 
-  // Load events list according to active filters
-  const loadEvents = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await eventService.getEvents({
-        searchQuery: searchQuery.trim(),
-        level: levelFilter,
-        category: categoryFilter,
-        timeFilter,
-      });
-      setEvents(data);
-    } catch {
-      setError('Unable to load camps, events and circulars. Please check your connection and retry.');
-    } finally {
-      setLoading(false);
-    }
-  }, [searchQuery, levelFilter, categoryFilter, timeFilter]);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
-  // Load event detail when selectedEventId changes
-  const loadDetail = useCallback(async (eventId: string) => {
-    setLoadingDetail(true);
-    setDetailError(null);
-    try {
-      const item = await eventService.getEventDetail(eventId);
-      if (item) {
-        setDetailEvent(item);
-      } else {
-        setDetailError('The requested camp or circular was not found.');
-      }
-    } catch {
-      setDetailError('Unable to load event details. Please retry.');
-    } finally {
-      setLoadingDetail(false);
-    }
-  }, []);
-
-  // Initial load and filter change trigger. State is set only in promise
-  // callbacks; results from a stale run (older filters) are ignored. The
-  // current list stays visible until new results arrive.
-  useEffect(() => {
-    let active = true;
-    eventService
-      .getEvents({
-        searchQuery: searchQuery.trim(),
-        level: levelFilter,
-        category: categoryFilter,
-        timeFilter,
-      })
-      .then((data) => {
-        if (!active) return;
-        setEvents(data);
-        setError(null);
-      })
-      .catch(() => {
-        if (active) {
-          setError('Unable to load camps, events and circulars. Please check your connection and retry.');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    eventService
-      .getOfflineDrafts()
-      .then((drafts) => {
-        if (active) setOfflineDraftsCount(drafts.length);
-      })
-      .catch(() => {
-        // Non-blocking in frontend prototype
-      });
-    return () => {
-      active = false;
-    };
-  }, [searchQuery, levelFilter, categoryFilter, timeFilter]);
-
-  // Fetch detail when the selected event changes (state was reset by selectEvent)
-  useEffect(() => {
-    if (!selectedEventId) return;
-    let active = true;
-    eventService
-      .getEventDetail(selectedEventId)
-      .then((item) => {
-        if (!active) return;
-        if (item) {
-          setDetailEvent(item);
-        } else {
-          setDetailError('The requested camp or circular was not found.');
-        }
-      })
-      .catch(() => {
-        if (active) setDetailError('Unable to load event details. Please retry.');
-      })
-      .finally(() => {
-        if (active) setLoadingDetail(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [selectedEventId]);
-
-  // Handle Android hardware back navigation
-  useEffect(() => {
-    const onBackPress = () => {
-      if (isRegModalOpen) {
-        setIsRegModalOpen(false);
-        return true;
-      }
-      if (isMusterModalOpen) {
-        setIsMusterModalOpen(false);
-        return true;
-      }
-      if (isDraftsModalOpen) {
-        setIsDraftsModalOpen(false);
-        return true;
-      }
-      if (selectedEventId) {
-        selectEvent(null);
-        return true;
-      }
-      return false;
-    };
-
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, [isRegModalOpen, isMusterModalOpen, isDraftsModalOpen, selectedEventId, selectEvent]);
-
-  // Handle Reset Filters
-  const handleResetFilters = () => {
-    setSearchQuery('');
-    setTimeFilter('upcoming');
-    setLevelFilter('all');
-    setCategoryFilter('all');
+  const switchTo = (next: 'upcoming' | 'past') => {
+    if (next === when) return;
+    setEvents(null);
+    setWhen(next);
   };
 
-  // Handle simulated Circular download/inspection
-  const handleDownloadCircular = (targetEvent: CampEvent | CampEventDetail) => {
-    const circularRef = targetEvent.circularRef || 'HSGA/TSB/CIR-2026/048';
-    Alert.alert(
-      'Official Circular Document',
-      `Reference: ${circularRef}\n\nTitle: ${targetEvent.title}\nIssued By: ${targetEvent.organizer}\nDate: ${targetEvent.dateRangeDisplay}\n\nNotice: This mobile application indexes official circulars for offline troop inspection. In a production deployment, authenticated PDF downloads are synchronized from State Headquarters.`,
-      [{ text: 'Close', style: 'default' }]
-    );
-  };
-
-  // Handle successful participant registration
-  const handleRegistrationSuccess = (result: CampRegistrationResult) => {
-    // Refresh event detail and drafts count
-    refreshDraftsCount();
-    if (selectedEventId) {
-      loadDetail(selectedEventId);
-    }
-    loadEvents();
-  };
-
-  const hasActiveFilters =
-    searchQuery.trim() !== '' ||
-    timeFilter !== 'upcoming' ||
-    levelFilter !== 'all' ||
-    categoryFilter !== 'all';
-
-  // ---------------------------------------------------------------------------
-  // RENDER: EVENT DETAIL SCREEN (DRILL-DOWN)
-  // ---------------------------------------------------------------------------
-  if (selectedEventId) {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-        <Stack.Screen
-          options={{
-            headerTitle: detailEvent ? detailEvent.title : 'Event Details',
-            headerShown: true,
-          }}
-        />
-
-        {loadingDetail ? (
-          <View style={styles.centerContainer}>
-            <LoadingIndicator message="Loading event details and circular..." />
-          </View>
-        ) : detailError ? (
-          <View style={styles.contentPadding}>
-            <ErrorState
-              title="Event Not Found"
-              message={detailError}
-              onRetry={() => loadDetail(selectedEventId)}
-            />
-            <Pressable
-              style={styles.backButton}
-              onPress={() => selectEvent(null)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Return to events list"
-            >
-              <Text style={styles.backButtonText}>← Return to Camps & Circulars</Text>
-            </Pressable>
-          </View>
-        ) : detailEvent ? (
-          <>
-            <EventDetailView
-              event={detailEvent}
-              onBack={() => selectEvent(null)}
-              onOpenRegistration={() => setIsRegModalOpen(true)}
-              onOpenMusterRoll={() => setIsMusterModalOpen(true)}
-              onOpenOfflineDrafts={() => setIsDraftsModalOpen(true)}
-              onDownloadCircular={() => handleDownloadCircular(detailEvent)}
-            />
-
-            {/* Registration Modal */}
-            <ParticipantRegistrationModal
-              visible={isRegModalOpen}
-              event={detailEvent}
-              onClose={() => setIsRegModalOpen(false)}
-              onRegistrationSuccess={handleRegistrationSuccess}
-            />
-
-            {/* Muster Roll Modal */}
-            <CampMusterRollModal
-              visible={isMusterModalOpen}
-              event={detailEvent}
-              onClose={() => setIsMusterModalOpen(false)}
-            />
-
-            {/* Offline Drafts Modal */}
-            <OfflineDraftsModal
-              visible={isDraftsModalOpen}
-              onClose={() => {
-                setIsDraftsModalOpen(false);
-                refreshDraftsCount();
-              }}
-              onDraftSynced={() => {
-                refreshDraftsCount();
-                loadEvents();
-                if (selectedEventId) {
-                  loadDetail(selectedEventId);
-                }
-              }}
-            />
-          </>
-        ) : null}
-      </SafeAreaView>
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // RENDER: EVENT DISCOVERY LIST
-  // ---------------------------------------------------------------------------
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <Stack.Screen
-        options={{
-          headerTitle: 'Camps & Event Circulars',
-          headerShown: true,
-        }}
-      />
-
+      <Stack.Screen options={{ headerTitle: 'Camps & Events' }} />
       <ScrollView
         style={styles.container}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Top Header Card */}
-        <Card style={styles.headerCard}>
-          <View style={styles.headerCardInner}>
-            <View style={styles.headerIconWrapper}>
-              <Tent size={24} color={Palette.green700} />
-            </View>
-
-            <View style={styles.headerTextWrapper}>
-              <View style={styles.headerTitleRow}>
-                <Text style={styles.headerTitle}>Camps, Jamborees & Circulars</Text>
-                <StatusBadge
-                  label="State Portal"
-                  variant="success"
-                  size="sm"
-                />
-              </View>
-              <Text style={styles.headerSubtitle}>
-                State Headquarters calendar, official circulars, and unit contingent registration portal.
-              </Text>
-            </View>
-          </View>
-
-          {/* Quick Action & Offline Queue Banner */}
-          <View style={styles.headerActionBar}>
-            <Pressable
-              style={styles.offlineQueueButton}
-              onPress={() => setIsDraftsModalOpen(true)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel={`Offline registration queue, ${offlineDraftsCount} drafts`}
-            >
-              <CloudOff size={15} color={offlineDraftsCount > 0 ? Palette.amber700 : Palette.slate600} />
-              <Text style={styles.offlineQueueText}>
-                Offline Drafts Queue
-              </Text>
-              {offlineDraftsCount > 0 ? (
-                <View style={styles.badgeCount}>
-                  <Text style={styles.badgeCountText}>{offlineDraftsCount}</Text>
-                </View>
-              ) : (
-                <Text style={styles.zeroDraftsText}>(0)</Text>
-              )}
-            </Pressable>
-
-            <Pressable
-              style={styles.refreshButton}
-              onPress={() => {
-                loadEvents();
-                refreshDraftsCount();
-              }}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Refresh events calendar"
-            >
-              <RefreshCw size={14} color={Palette.slate700} />
-              <Text style={styles.refreshButtonText}>Refresh</Text>
-            </Pressable>
-          </View>
-        </Card>
-
-        {/* Filter Bar */}
-        <EventFilterBar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          timeFilter={timeFilter}
-          onTimeFilterChange={setTimeFilter}
-          levelFilter={levelFilter}
-          onLevelFilterChange={setLevelFilter}
-          categoryFilter={categoryFilter}
-          onCategoryFilterChange={setCategoryFilter}
-          totalFiltered={events.length}
-          onResetFilters={handleResetFilters}
-        />
-
-        {/* List Content */}
-        {loading ? (
-          <View style={styles.centerContainer}>
-            <LoadingIndicator message="Loading camps & circulars..." />
-          </View>
-        ) : error ? (
-          <ErrorState
-            title="Failed to Load Events"
-            message={error}
-            onRetry={loadEvents}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await load();
+              setRefreshing(false);
+            }}
           />
+        }>
+        <View style={styles.segment} accessibilityRole="tablist">
+          {(['upcoming', 'past'] as const).map((t) => (
+            <Pressable
+              key={t}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: when === t }}
+              onPress={() => switchTo(t)}
+              style={[styles.segmentItem, when === t && styles.segmentItemActive]}>
+              <Text style={[styles.segmentText, when === t && styles.segmentTextActive]}>
+                {t === 'upcoming' ? 'Upcoming' : 'Past'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {error ? (
+          <ErrorState message={error} onRetry={() => void load()} />
+        ) : events === null ? (
+          <LoadingIndicator />
         ) : events.length === 0 ? (
           <EmptyState
-            title={hasActiveFilters ? 'No Matching Events' : 'No Events Scheduled'}
-            description={
-              hasActiveFilters
-                ? 'Try adjusting your search query, timeline, or category filter.'
-                : 'No official events or circulars are currently published for this criteria.'
-            }
-            icon={hasActiveFilters ? <FilterX size={36} color={Palette.slate400} /> : <Calendar size={36} color={Palette.slate400} />}
-            actionLabel={hasActiveFilters ? 'Reset Filters' : undefined}
-            onAction={hasActiveFilters ? handleResetFilters : undefined}
+            icon={<Tent size={32} color={Palette.slate400} />}
+            title={when === 'upcoming' ? 'No upcoming camps or events' : 'No past events'}
+            description="Approved camps and events in your area appear here. They are planned and approved on the web portal."
           />
         ) : (
-          <View style={styles.listContainer}>
-            {events.map((event) => (
-              <EventCard
-                key={event.id}
-                event={event}
-                onPress={(id) => selectEvent(id)}
-                onViewCircular={handleDownloadCircular}
-              />
-            ))}
-          </View>
+          events.map((e) => (
+            <Pressable
+              key={e.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${e.title}, ${formatDateRange(e.startsOn, e.endsOn)}`}
+              onPress={() => router.push({ pathname: '/camps-events', params: { eventId: e.id } })}>
+              <Card style={styles.card}>
+                <View style={styles.rowTop}>
+                  <Text style={[styles.title, styles.flex]}>{e.title}</Text>
+                  <StatusBadge label={STATUS[e.status].label} variant={STATUS[e.status].variant} size="sm" />
+                </View>
+                <Text style={styles.muted}>
+                  {KIND_LABELS[e.kind] ?? 'Event'} · {placeLabel(e)}
+                </Text>
+                <View style={styles.metaRow}>
+                  <Calendar size={14} color={Palette.slate500} />
+                  <Text style={styles.meta}>{formatDateRange(e.startsOn, e.endsOn)}</Text>
+                </View>
+                <View style={styles.metaRow}>
+                  <MapPin size={14} color={Palette.slate500} />
+                  <Text style={styles.meta}>{e.venue}</Text>
+                </View>
+                <View style={styles.metaRow}>
+                  <Users size={14} color={Palette.slate500} />
+                  <Text style={styles.meta}>
+                    {e.myUnitsRegistered > 0 ? `${e.myUnitsRegistered} of your members registered` : 'None of your members registered'}
+                    {e.registrationOpen ? ' · registration open' : ''}
+                  </Text>
+                </View>
+              </Card>
+            </Pressable>
+          ))
         )}
-
-        {/* State HQ Disclaimer & Mock Data Notice */}
-        <View style={styles.mockDisclaimer}>
-          <Info size={14} color={Palette.slate500} style={styles.disclaimerIcon} />
-          <Text style={styles.disclaimerText}>
-            Hindustan Scouts & Guides Association (HSGA) Telangana State Branch mobile prototype. Event schedules, circular references, and eligibility constraints are simulated demonstration records. Official participation requires hard-copy authorization by the State Training Commissioner.
-          </Text>
-        </View>
       </ScrollView>
-
-      {/* Offline Drafts Modal available from the discovery screen */}
-      <OfflineDraftsModal
-        visible={isDraftsModalOpen}
-        onClose={() => {
-          setIsDraftsModalOpen(false);
-          refreshDraftsCount();
-        }}
-        onDraftSynced={() => {
-          refreshDraftsCount();
-          loadEvents();
-        }}
-      />
     </SafeAreaView>
   );
 }
 
+// ---------------------------------------------------------------------------
+// One event
+// ---------------------------------------------------------------------------
+
+function EventScreen({ eventId }: { eventId: string }) {
+  const [event, setEvent] = useState<EventDetail | null>(null);
+  const [participants, setParticipants] = useState<EventParticipant[]>([]);
+  const [candidates, setCandidates] = useState<EventCandidate[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [takingRoll, setTakingRoll] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const detail = await eventService.get(eventId);
+      const visible = detail.status === 'approved' || detail.status === 'completed' || detail.status === 'cancelled';
+      const [people, choices] = await Promise.all([
+        visible ? eventService.participants(eventId) : Promise.resolve([]),
+        detail.canRegister ? eventService.candidates(eventId) : Promise.resolve([]),
+      ]);
+      setEvent(detail);
+      setParticipants(people);
+      setCandidates(choices);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load this event.');
+    }
+  }, [eventId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const done = (message: string) => {
+    setNotice(message);
+    void load();
+  };
+
+  if (error && !event) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <Stack.Screen options={{ headerTitle: 'Event' }} />
+        <View style={styles.content}>
+          <ErrorState message={error} onRetry={() => void load()} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+  if (!event) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <Stack.Screen options={{ headerTitle: 'Event' }} />
+        <LoadingIndicator />
+      </SafeAreaView>
+    );
+  }
+
+  if (takingRoll) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <Stack.Screen options={{ headerTitle: 'Camp roll' }} />
+        <CampRollView
+          event={event}
+          onClose={(message) => {
+            setTakingRoll(false);
+            if (message) done(message);
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  const times = [event.startTime && `Reporting ${event.startTime}`, event.endTime && `closing ${event.endTime}`]
+    .filter(Boolean)
+    .join(', ');
+  const days: string[] = [];
+  for (let d = new Date(`${event.startsOn}T00:00:00Z`); d <= new Date(`${event.endsOn}T00:00:00Z`); d = new Date(d.getTime() + 86_400_000)) {
+    days.push(d.toISOString().slice(0, 10));
+  }
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      <Stack.Screen options={{ headerTitle: event.code }} />
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await load();
+              setRefreshing(false);
+            }}
+          />
+        }>
+        <View style={styles.gapXs}>
+          <Text style={styles.heading}>{event.title}</Text>
+          <Text style={styles.muted}>
+            {KIND_LABELS[event.kind] ?? 'Event'} · {placeLabel(event)} · {OPEN_TO_LABELS[event.openTo]}
+          </Text>
+          <View style={styles.badgeRow}>
+            <StatusBadge label={STATUS[event.status].label} variant={STATUS[event.status].variant} />
+          </View>
+        </View>
+
+        {notice ? (
+          <View style={styles.notice} accessibilityRole="alert">
+            <Text style={styles.noticeText}>{notice}</Text>
+          </View>
+        ) : null}
+        {event.status === 'cancelled' ? (
+          <View style={styles.warning}>
+            <Text style={styles.warningText}>Cancelled: {event.cancelReason}</Text>
+          </View>
+        ) : null}
+
+        {event.canTakeRoll ? (
+          <Card style={styles.card}>
+            <Text style={styles.sectionTitle}>Camp roll · {formatEventDate(event.today)}</Text>
+            <Text style={styles.muted}>
+              {event.latitude !== null
+                ? `Take it at the site. Your location is checked once, within ${event.radiusM} m of the site.`
+                : 'No site location was set for this event, so the location is not checked.'}
+            </Text>
+            <Button label="Take today's camp roll" onPress={() => { setNotice(''); setTakingRoll(true); }} style={styles.alignStart} />
+          </Card>
+        ) : null}
+
+        <Card style={styles.card}>
+          <Text style={styles.sectionTitle}>Details</Text>
+          <Detail label="Dates" value={formatDateRange(event.startsOn, event.endsOn)} sub={times} />
+          <Detail label="Venue" value={event.venue} />
+          <Detail
+            label="Registered"
+            value={`${event.registered}${event.capacity ? ` of ${event.capacity} places` : ''}`}
+            sub={event.status === 'approved' ? `Registration ${event.registrationOpen ? 'closes' : 'closed'} ${formatEventDate(event.registrationClosesOn ?? event.startsOn)}` : ''}
+          />
+          {event.headName ? <Detail label="Camp head" value={event.headName} /> : null}
+          {event.staff.length > 0 ? (
+            <Detail label="Staff" value={event.staff.map((s) => (s.duty ? `${s.name} (${s.duty})` : s.name)).join(', ')} />
+          ) : null}
+          {event.description ? <Detail label="About" value={event.description} /> : null}
+          {event.requirements ? <Detail label="Bring" value={event.requirements} /> : null}
+          {event.emergencyContacts ? <Detail label="Medical and emergency contacts" value={event.emergencyContacts} /> : null}
+        </Card>
+
+        {event.schedule.length > 0 ? (
+          <Card style={styles.card}>
+            <Text style={styles.sectionTitle}>Programme</Text>
+            {days
+              .filter((d) => event.schedule.some((i) => i.day === d))
+              .map((d) => (
+                <View key={d} style={styles.gapXs}>
+                  <Text style={styles.dayLabel}>
+                    Day {days.indexOf(d) + 1} · {formatEventDate(d)}
+                  </Text>
+                  {event.schedule
+                    .filter((i) => i.day === d)
+                    .map((i) => (
+                      <View key={i.id} style={styles.programmeRow}>
+                        <Text style={styles.programmeTime}>
+                          {i.startsAt ?? ''}
+                          {i.endsAt ? `–${i.endsAt}` : ''}
+                        </Text>
+                        <View style={styles.flex}>
+                          <Text style={styles.body}>{i.title}</Text>
+                          {i.details ? <Text style={styles.muted}>{i.details}</Text> : null}
+                        </View>
+                      </View>
+                    ))}
+                </View>
+              ))}
+          </Card>
+        ) : null}
+
+        {event.canRegister ? <RegisterCard event={event} candidates={candidates} onDone={done} /> : null}
+
+        {event.status === 'approved' || event.status === 'completed' || event.status === 'cancelled' ? (
+          <Card style={styles.card}>
+            <Text style={styles.sectionTitle}>{event.runsEvent ? 'Participants' : 'Your members taking part'}</Text>
+            {participants.length === 0 ? <Text style={styles.muted}>No one registered yet.</Text> : null}
+            {participants.map((p) => (
+              <View key={p.id} style={styles.personRow}>
+                <View style={styles.flex}>
+                  <Text style={styles.body}>{p.fullName}</Text>
+                  <Text style={styles.muted}>
+                    {p.memberCode} · {p.unitName}
+                    {event.runsEvent ? `, ${p.schoolName}` : ''}
+                    {p.daysPresent > 0 ? ` · present ${p.daysPresent} day${p.daysPresent === 1 ? '' : 's'}` : ''}
+                  </Text>
+                </View>
+                {event.status === 'approved' && event.today <= event.endsOn ? (
+                  <Button
+                    label="Withdraw"
+                    variant="ghost"
+                    size="sm"
+                    accessibilityLabel={`Withdraw ${p.fullName}`}
+                    onPress={() =>
+                      Alert.alert('Withdraw member', `Withdraw ${p.fullName} from ${event.title}?`, [
+                        { text: 'Keep', style: 'cancel' },
+                        {
+                          text: 'Withdraw',
+                          style: 'destructive',
+                          onPress: () =>
+                            void eventService
+                              .withdraw(event.id, p.id)
+                              .then(() => done(`${p.fullName} withdrawn.`))
+                              .catch((err: unknown) => setNotice(err instanceof Error ? err.message : 'Could not withdraw.')),
+                        },
+                      ])
+                    }
+                  />
+                ) : null}
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
+        <Text style={styles.footer}>Planning, approval, staff and the final report are on the web portal.</Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Detail({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <View style={styles.detail}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <Text style={styles.body}>{value}</Text>
+      {sub ? <Text style={styles.muted}>{sub}</Text> : null}
+    </View>
+  );
+}
+
+function RegisterCard({
+  event,
+  candidates,
+  onDone,
+}: {
+  event: EventDetail;
+  candidates: EventCandidate[];
+  onDone: (message: string) => void;
+}) {
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const open = candidates.filter((c) => !c.registered);
+
+  const toggle = (id: string) =>
+    setChosen((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const register = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      const count = await eventService.register(event.id, [...chosen]);
+      setChosen(new Set());
+      onDone(`${count} member${count === 1 ? '' : 's'} registered.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not register.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card style={styles.card}>
+      <Text style={styles.sectionTitle}>Register your members</Text>
+      {open.length === 0 ? (
+        <Text style={styles.muted}>
+          {candidates.length === 0
+            ? 'None of your members can take part in this event.'
+            : 'All of your eligible members are registered.'}
+        </Text>
+      ) : (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setChosen(chosen.size === open.length ? new Set() : new Set(open.map((c) => c.id)))}>
+            <Text style={styles.link}>{chosen.size === open.length ? 'Clear all' : `Choose all ${open.length}`}</Text>
+          </Pressable>
+          {open.map((c) => {
+            const on = chosen.has(c.id);
+            return (
+              <Pressable
+                key={c.id}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`${c.fullName}, ${c.unitName}`}
+                onPress={() => toggle(c.id)}
+                style={styles.checkRow}>
+                {on ? <CheckSquare size={22} color={Palette.navy800} /> : <Square size={22} color={Palette.slate400} />}
+                <View style={styles.flex}>
+                  <Text style={styles.body}>{c.fullName}</Text>
+                  <Text style={styles.muted}>
+                    {c.memberCode} · {c.unitName}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <Button
+            label={chosen.size === 0 ? 'Choose members to register' : `Register ${chosen.size} member${chosen.size === 1 ? '' : 's'}`}
+            onPress={() => void register()}
+            loading={busy}
+            disabled={chosen.size === 0}
+          />
+        </>
+      )}
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: Palette.slate50,
-  },
-  container: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: Spacing.md,
-    paddingBottom: Spacing.xxxl,
-  },
-  contentPadding: {
-    padding: Spacing.lg,
-  },
-  centerContainer: {
-    paddingVertical: Spacing.xxxl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCard: {
-    marginBottom: Spacing.md,
-    backgroundColor: Palette.white,
-    borderColor: Palette.slate200,
-    borderWidth: 1,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-  },
-  headerCardInner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  headerIconWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Palette.green50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.md,
-  },
-  headerTextWrapper: {
-    flex: 1,
-  },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-    flexWrap: 'wrap',
-    gap: Spacing.xs,
-  },
-  headerTitle: {
-    fontSize: Typography.fontSizes.base,
-    fontWeight: Typography.fontWeights.bold,
-    color: Palette.navy800,
-  },
-  headerSubtitle: {
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate600,
-    lineHeight: Typography.lineHeights.sm,
-  },
-  headerActionBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: Spacing.md,
-    paddingTop: Spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: Palette.slate100,
-  },
-  offlineQueueButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing.xs,
-    paddingHorizontal: Spacing.sm,
-    backgroundColor: Palette.slate100,
-    borderRadius: BorderRadius.full,
-    minHeight: TouchTarget.minHeight,
-    gap: 6,
-  },
-  offlineQueueText: {
-    fontSize: Typography.fontSizes.xs,
-    fontWeight: Typography.fontWeights.medium,
-    color: Palette.slate700,
-  },
-  zeroDraftsText: {
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate500,
-  },
-  badgeCount: {
-    backgroundColor: Palette.amber700,
-    borderRadius: BorderRadius.full,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-  },
-  badgeCountText: {
-    color: Palette.white,
-    fontSize: 10,
-    fontWeight: Typography.fontWeights.bold,
-  },
-  refreshButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing.xs,
-    paddingHorizontal: Spacing.sm,
-    borderRadius: BorderRadius.md,
-    minHeight: TouchTarget.minHeight,
-    gap: 4,
-  },
-  refreshButtonText: {
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate700,
-    fontWeight: Typography.fontWeights.medium,
-  },
-  listContainer: {
-    gap: Spacing.sm,
-  },
-  backButton: {
-    marginTop: Spacing.md,
-    alignSelf: 'center',
-    padding: Spacing.sm,
-  },
-  backButtonText: {
-    fontSize: Typography.fontSizes.sm,
-    color: Palette.navy800,
-    fontWeight: Typography.fontWeights.semibold,
-  },
-  mockDisclaimer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: Palette.slate100,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginTop: Spacing.lg,
-    borderWidth: 1,
-    borderColor: Palette.slate200,
-  },
-  disclaimerIcon: {
-    marginRight: Spacing.sm,
-    marginTop: 2,
-  },
-  disclaimerText: {
-    flex: 1,
-    fontSize: Typography.fontSizes.xs,
-    color: Palette.slate600,
-    lineHeight: Typography.lineHeights.sm,
-  },
+  safeArea: { flex: 1, backgroundColor: Palette.slate50 },
+  container: { flex: 1 },
+  content: { padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.huge },
+  flex: { flex: 1 },
+  gapXs: { gap: Spacing.xs },
+  card: { padding: Spacing.lg, gap: Spacing.sm },
+  rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
+  title: { fontSize: Typography.fontSizes.md, fontWeight: Typography.fontWeights.semibold, color: Palette.slate900 },
+  heading: { fontSize: Typography.fontSizes.xl, fontWeight: Typography.fontWeights.bold, color: Palette.slate900 },
+  sectionTitle: { fontSize: Typography.fontSizes.md, fontWeight: Typography.fontWeights.semibold, color: Palette.slate900 },
+  body: { fontSize: Typography.fontSizes.sm, color: Palette.slate900, lineHeight: Typography.lineHeights.sm },
+  muted: { fontSize: Typography.fontSizes.sm, color: Palette.slate600, lineHeight: Typography.lineHeights.sm },
+  meta: { fontSize: Typography.fontSizes.sm, color: Palette.slate700, flex: 1 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  badgeRow: { flexDirection: 'row', marginTop: Spacing.xs },
+  alignStart: { alignSelf: 'flex-start' },
+  segment: { flexDirection: 'row', backgroundColor: Palette.slate100, borderRadius: BorderRadius.md, padding: Spacing.xxs },
+  segmentItem: { flex: 1, minHeight: TouchTarget.minHeight - 8, alignItems: 'center', justifyContent: 'center', borderRadius: BorderRadius.sm },
+  segmentItemActive: { backgroundColor: Palette.white },
+  segmentText: { fontSize: Typography.fontSizes.sm, color: Palette.slate600, fontWeight: Typography.fontWeights.medium },
+  segmentTextActive: { color: Palette.navy800, fontWeight: Typography.fontWeights.semibold },
+  detail: { gap: Spacing.xxs, paddingVertical: Spacing.xs },
+  detailLabel: { fontSize: Typography.fontSizes.xs, color: Palette.slate500, textTransform: 'uppercase', letterSpacing: 0.5 },
+  dayLabel: { fontSize: Typography.fontSizes.xs, color: Palette.slate500, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: Spacing.xs },
+  programmeRow: { flexDirection: 'row', gap: Spacing.md, paddingVertical: Spacing.xs, borderTopWidth: 1, borderTopColor: Palette.slate100 },
+  programmeTime: { width: 92, fontSize: Typography.fontSizes.sm, color: Palette.slate500 },
+  personRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: Spacing.xs, borderTopWidth: 1, borderTopColor: Palette.slate100 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, minHeight: TouchTarget.minHeight },
+  link: { color: Palette.navy700, fontSize: Typography.fontSizes.sm, textDecorationLine: 'underline' },
+  notice: { backgroundColor: Palette.successBg, borderColor: Palette.successBorder, borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md },
+  noticeText: { color: Palette.successText, fontSize: Typography.fontSizes.sm },
+  warning: { backgroundColor: Palette.warningBg, borderColor: Palette.warningBorder, borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md },
+  warningText: { color: Palette.warningText, fontSize: Typography.fontSizes.sm },
+  errorText: { color: Palette.dangerText, fontSize: Typography.fontSizes.sm },
+  footer: { fontSize: Typography.fontSizes.xs, color: Palette.slate500, textAlign: 'center' },
 });

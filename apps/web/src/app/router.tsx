@@ -19,6 +19,7 @@ import { ReportsPage } from '@/pages/ReportsPage';
 import { AccountSecurityPage, SignInSecurityPage } from '@/pages/SecurityPages';
 import { CertificatePage, CertificatePrintPage, CertificatesPage } from '@/pages/CertificatePages';
 import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
+import { EventPage, EventsPage, NewEventPage } from '@/pages/EventPages';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -71,6 +72,14 @@ export const router = createBrowserRouter([
               { path: 'certificates/:certificateId', element: <CertificatePage /> },
             ],
           },
+          {
+            element: <RequirePermission permission="events.read" />,
+            children: [
+              { path: 'events', element: <EventsPage /> },
+              { path: 'events/:eventId', element: <EventPage /> },
+            ],
+          },
+          { element: <RequirePermission permission="events.manage" />, children: [{ path: 'events/new', element: <NewEventPage /> }] },
           { element: <RequirePermission permission="documents.read" />, children: [{ path: 'documents', element: <DocumentsPage /> }] },
           { element: <RequirePermission permission="members.read" />, children: [{ path: 'reports', element: <ReportsPage /> }] },
           { element: <RequirePermission permission="finance.read" />, children: [{ path: 'finance', element: <ComingSoonPage title="Finance" phase="Phase 5" /> }] },

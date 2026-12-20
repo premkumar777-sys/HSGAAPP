@@ -655,3 +655,54 @@ PRD §28. Two-step sign-in is a 6-digit code from an authenticator app
   server is a paid Supabase feature. "Sign out everywhere" revokes all
   refresh tokens.
 
+
+## Camps and events
+
+PRD §18, with §11 (camp attendance location), §22 ("camp/event
+approaching"), §27 (approval) and §30 (mobile camp attendance). Planning,
+approval, staff, programme and the final report are on the web portal;
+leaders register members and staff take the camp roll in the mobile app
+(registration is also on the portal).
+
+- `events`: code `EVT-YYYY-NNNN`, kind (camp, rally, jamboree, hike,
+  training camp, competition, service, other), level (state, district or
+  school, with its district or school), open to Scouts, Guides or both,
+  venue and optional site latitude/longitude with a camp-roll radius
+  (25 to 5,000 m, default 300), dates (at most 31 days), optional times,
+  registration close date and places, what to bring, medical and emergency
+  contacts at the event, camp head, and the final report.
+- Status: draft → submitted → approved, or returned (`rejected`) for
+  changes and submitted again; approved → completed (final report); any
+  open event can be cancelled with a reason. Only drafts and returned
+  events can be edited.
+- Approval comes from the level above and never from the creator
+  (`private.can_approve_event`): a school's events from `events.approve` over
+  its district (or the state); district and state events from
+  organisation-level approvers. Approvers are notified on submission; the
+  planner and camp head on the decision.
+- Who sees what (`private.can_see_event`): planners (`events.manage` over the
+  event's area), the head and staff see everything, drafts included;
+  approvers see what waits for them; everyone with `events.read` in the
+  area sees approved, cancelled and completed events. Participant lists:
+  those running the event see all; others only members they can see.
+- `event_staff` (event, user, duty) and `event_schedule_items` (day within
+  the event, times, title, details). Staff must hold a role inside the
+  event's area or above it.
+- `event_registrations` (event, member, unit, registered/withdrawn): a
+  leader with `events.register` over the member's unit registers active
+  members whose unit is inside the event's area and section, while it is
+  approved and before registration closes; places are checked on the server.
+- `event_roll_calls` and `event_attendance`: the head, staff or a planner
+  takes a daily roll (present/absent) of registered members, for a day of
+  the event up to today. The location is checked once against the event
+  site, like unit attendance, and follows the same warn/block policy; a roll
+  outside the radius, without a location, or with a simulated location is
+  flagged. One mark per member per day; changes go through
+  `correct_event_attendance` with a reason, audited.
+- `private.send_event_reminders()` runs daily (pg_cron `event-reminders`,
+  08:15 IST) and tells the head, staff and the leaders of registered units
+  three days before an approved event starts, once.
+- Roles: Super Admin all; State Official read, plan, approve; Secretary and
+  Treasurer read; District Official read, plan, approve, register; School
+  Coordinator read, plan, register; Scout Master and Guide Captain read,
+  register. Members: none yet.

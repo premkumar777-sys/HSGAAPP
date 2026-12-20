@@ -7,7 +7,7 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 20 Dec 2026 (two-step sign-in and session timeouts).
+Last updated: 20 Dec 2026 (camps and events).
 
 ---
 
@@ -114,8 +114,29 @@ Last updated: 20 Dec 2026 (two-step sign-in and session timeouts).
 40. **Uniform and inventory (PRD §16):** items, sizes, stock locations, who
     approves stock changes.
 41. **Vendors (PRD §17):** what is recorded about vendors and purchases.
-42. **Camps and events (PRD §18):** deferred by us; types of camps, who
-    plans and approves them, fees.
+42. **Camps and events (PRD §18):** the first part is built (see
+    "Camps and events" below); fees and expenses wait for the finance
+    answers (question 39).
+
+### Camps and events
+
+46. **Who approves camps and events?** Today: a school's events are
+    approved by its district; district and state events by a State
+    Official or the Super Admin. Nobody approves their own event. Does
+    HSGA need a second step (for example the State Commissioner) for
+    state events or camps away from home?
+47. **Do camps need a guardian's consent per camp**, and a participant's
+    medical details (allergies, medicines)? Today: only the member's
+    general guardian consent; medical details per participant are not
+    collected, because they are sensitive data about minors.
+48. **Fees, budget and expenses for camps** (PRD §18 "budget"): wait for
+    the finance rules (question 39).
+49. **Which kinds of events does HSGA run?** Today: camp, rally, jamboree,
+    hike, training camp, competition, service project, other.
+50. **The camp-roll distance:** default 300 m from the site, changeable per
+    event. Is that right for large campsites?
+51. **Can Members see camps and register themselves**, or only through
+    their unit leader? Today: only through their leader.
 
 ### Hosting
 
@@ -157,8 +178,10 @@ These are not questions; they are things to tell HSGA honestly.
   to open.
 - **Member history** will gain camps, projects and finance once those
   modules exist.
-- **Camps & Events screen** on mobile still shows sample camps; it is
-  marked "Coming soon" and is replaced when the module is built.
+- **Camps and events, still to come:** photos and documents per event
+  (the documents module needs event owners first), budget and expenses
+  (finance), certificates of participation, member self-registration,
+  and the camp roll without signal (it needs the internet today).
 - **Phone push notifications** are not set up: notifications show in the
   app and on the portal when opened.
 - **Translations (Telugu / Hindi):** planned for the end.

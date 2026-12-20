@@ -1471,3 +1471,68 @@ td .badge {
 .login-card .muted.small {
   margin: 10px 0 0;
 }
+
+/* Camps & events */
+.pre-line {
+  white-space: pre-line;
+}
+textarea.input {
+  min-height: auto;
+  padding: 10px 12px;
+  resize: vertical;
+  font: inherit;
+}
+.programme-day {
+  margin-top: 12px;
+}
+.programme-day h3 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--slate-500);
+  margin: 0 0 6px;
+}
+.programme-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--slate-200);
+}
+.programme-list li {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--slate-200);
+  align-items: start;
+}
+.programme-time {
+  color: var(--slate-500);
+  font-variant-numeric: tabular-nums;
+}
+.register-list label {
+  align-items: flex-start;
+}
+.register-list {
+  margin-bottom: 16px;
+}
+.staff-list {
+  grid-template-columns: 1fr;
+  max-width: 560px;
+  margin-bottom: 12px;
+}
+.staff-list li {
+  justify-content: space-between;
+}
+.register-list {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+.register-list input {
+  margin-top: 3px;
+}
+.register-unit {
+  display: block;
+}
+.register-list label {
+  flex: 1;
+}
