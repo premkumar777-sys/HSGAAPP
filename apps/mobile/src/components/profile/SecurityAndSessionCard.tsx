@@ -22,11 +22,14 @@ import { Button, Card, CardBody, ListRow, StatusBadge } from '@/components/ui';
 
 interface SecurityAndSessionCardProps {
   onLogout: () => void;
+  /** Ends this account's sessions on every phone and computer. */
+  onLogoutEverywhere: () => void;
   isLoggingOut: boolean;
 }
 
 export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
   onLogout,
+  onLogoutEverywhere,
   isLoggingOut,
 }) => {
   const [locationStatus, setLocationStatus] = useState<'checking' | 'granted' | 'denied' | 'undetermined'>('checking');
@@ -79,6 +82,17 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
           style: 'destructive',
           onPress: onLogout,
         },
+      ]
+    );
+  };
+
+  const handleLogoutEverywherePress = () => {
+    Alert.alert(
+      'Sign Out Everywhere',
+      'Sign out on every phone and computer where this account is signed in, including this one? Use this if a phone was lost or shared. Other devices may keep working for up to an hour.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out Everywhere', style: 'destructive', onPress: onLogoutEverywhere },
       ]
     );
   };
@@ -174,6 +188,15 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
           size="md"
           loading={isLoggingOut}
           leftIcon={<LogOut size={18} color={Palette.dangerText} />}
+          style={styles.actionButton}
+        />
+        <Button
+          label="Sign Out Everywhere"
+          onPress={handleLogoutEverywherePress}
+          variant="ghost"
+          size="md"
+          disabled={isLoggingOut}
+          leftIcon={<ShieldCheck size={18} color={Palette.dangerText} />}
           style={styles.actionButton}
         />
       </View>

@@ -7,7 +7,7 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 20 Dec 2026 (dashboards).
+Last updated: 20 Dec 2026 (two-step sign-in and session timeouts).
 
 ---
 
@@ -82,6 +82,15 @@ Last updated: 20 Dec 2026 (dashboards).
     Supabase plan or our own sign-in service. Today: alert only.
 33. **Who else gets security alerts** (for example District Officials for
     their district)? Today: the Super Admin and the account owner.
+44. **Should two-step sign-in (a code from a phone app) be required for
+    officials?** It is built and off by default; the Super Admin ticks roles
+    on the Sign-in security page. We suggest: Super Admin, State Officials,
+    Secretary, Treasurer and District Officials. Do all of them have a
+    smartphone for an authenticator app?
+45. **How long before the apps sign out by themselves?** Today: web portal
+    after 30 minutes without activity, mobile app when not opened for 7
+    days. Leaders take rolls on their own phones, so a short mobile time
+    means typing the password often.
 
 ### Reports
 
@@ -129,6 +138,11 @@ These are not questions; they are things to tell HSGA honestly.
   needs the paid plan.
 - **The project pauses after 7 days without use**, and there are no
   automatic backups (see question 43).
+- **Automatic sign-out happens in the apps, not on the server:** ending
+  idle sessions on the server is a paid feature. Someone who copies a
+  signed-in session's token could keep using it until it expires (1 hour).
+  "Sign out everywhere" ends all sessions; other devices may keep working
+  for up to that hour.
 
 ### Not built yet
 
@@ -149,12 +163,21 @@ These are not questions; they are things to tell HSGA honestly.
   app and on the portal when opened.
 - **Translations (Telugu / Hindi):** planned for the end.
 - **Online test environment** for HSGA to try the app: not set up yet.
+- **Two-step sign-in has no backup codes:** a lost phone means asking the
+  administrator to reset it. The Super Admin's own reset needs another
+  administrator who manages users (there is only one today).
+- **Members (Member ID sign-in) are not offered two-step sign-in**; it is
+  meant for staff.
 
 ### Setup to remember when going live
 
 - Set "Minimum password length" to 10 in the hosted Supabase dashboard.
 - Deploy the `document-file` function and set its allowed web address.
 - Build a new APK (camera and file pickers are new native parts).
+- Turn on two-step sign-in (TOTP) under Authentication > Multi-Factor, and
+  deploy the `reset-two-step` function with its allowed web address.
+- Give at least two people the Super Admin role, so one can reset the
+  other's two-step sign-in.
 
 ---
 

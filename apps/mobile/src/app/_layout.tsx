@@ -27,7 +27,7 @@ export default function RootLayout() {
  * moves to the first screen the user may see.
  */
 function RootNavigator() {
-  const { session, initialising } = useAuth();
+  const { session, twoStep, initialising } = useAuth();
 
   if (initialising) {
     return (
@@ -105,7 +105,18 @@ function RootNavigator() {
         />
         </Stack.Protected>
 
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={!signedIn && twoStep !== null}>
+          <Stack.Screen
+            name="two-step"
+            options={{
+              headerTitle: 'Two-Step Sign-In',
+              headerBackVisible: false,
+              gestureEnabled: false,
+            }}
+          />
+        </Stack.Protected>
+
+        <Stack.Protected guard={!signedIn && twoStep === null}>
           <Stack.Screen
             name="login"
             options={{

@@ -1,12 +1,22 @@
 import { supabase } from '@/lib/supabase';
 
-import type { AdminSession, PermissionCode, ScopeLevel, SignInPayload } from './types';
+import type { AdminSession, AuthState, PermissionCode, ScopeLevel, SignInPayload, TwoStepSetUp } from './types';
 
 export interface IAuthService {
-  signIn(payload: SignInPayload): Promise<AdminSession>;
+  signIn(payload: SignInPayload): Promise<AuthState>;
   signOut(): Promise<void>;
-  /** Session restored from a previous visit, or null. */
-  getSession(): Promise<AdminSession | null>;
+  /** Revokes every session of this account, on all devices. */
+  signOutEverywhere(): Promise<void>;
+  /** Session restored from a previous visit (possibly still waiting for a code), or null. */
+  getState(): Promise<AuthState | null>;
+  /** After the code: loads the account and records the sign-in. */
+  finishSignIn(): Promise<AdminSession>;
+  /** Checks a code from the authenticator app; the session then counts as two-step. */
+  verifyTwoStep(code: string): Promise<void>;
+  /** Starts setting up an authenticator app: returns the QR code to scan. */
+  startTwoStepSetUp(): Promise<TwoStepSetUp>;
+  /** Confirms the set-up with the first code from the app. */
+  confirmTwoStepSetUp(factorId: string, code: string): Promise<void>;
   /** Called when the session ends elsewhere (expiry, other tab, revoked). */
   onSignedOut(callback: () => void): () => void;
   changePassword(newPassword: string): Promise<void>;
@@ -14,7 +24,12 @@ export interface IAuthService {
 
 export class AuthError extends Error {}
 
-const SCOPE_RANK: Record<ScopeLevel, number> = { organisation: 0, district: 1, school: 2, unit: 3 };
+const SCOPE_RANK: Record<ScopeLevel, number> = {
+  organisation: 0,
+  district: 1,
+  school: 2,
+  unit: 3,
+};
 
 /**
  * Supabase Auth. The client only reads what RLS lets this user see: their
@@ -22,7 +37,7 @@ const SCOPE_RANK: Record<ScopeLevel, number> = { organisation: 0, district: 1, s
  * permissions computed here drive menus only; the database enforces access.
  */
 class SupabaseAuthService implements IAuthService {
-  async signIn({ email, password }: SignInPayload): Promise<AdminSession> {
+  async signIn({ email, password }: SignInPayload): Promise<AuthState> {
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
@@ -38,6 +53,12 @@ class SupabaseAuthService implements IAuthService {
       // One message for every failure, so it does not reveal which accounts exist.
       throw new AuthError('Email or password is incorrect.');
     }
+    const twoStep = await this.twoStepNeeded();
+    if (twoStep) return { kind: 'two_step', mode: twoStep };
+    return { kind: 'signed_in', session: await this.finishSignIn() };
+  }
+
+  async finishSignIn(): Promise<AdminSession> {
     const session = await this.loadSession();
     if (!session) {
       await supabase.auth.signOut();
@@ -51,6 +72,92 @@ class SupabaseAuthService implements IAuthService {
     return session;
   }
 
+  async verifyTwoStep(code: string): Promise<void> {
+    const { data, error } = await supabase.auth.mfa.listFactors();
+    const factor = data?.totp[0];
+    if (error || !factor) throw new AuthError('Two-step sign-in is not set up for this account.');
+    await this.checkCode(factor.id, code);
+  }
+
+  /** A set-up already being started (double tap, screen mounted twice) is shared, not repeated. */
+  private settingUp: Promise<TwoStepSetUp> | null = null;
+
+  startTwoStepSetUp(): Promise<TwoStepSetUp> {
+    this.settingUp ??= this.enrol().finally(() => {
+      this.settingUp = null;
+    });
+    return this.settingUp;
+  }
+
+  private async enrol(): Promise<TwoStepSetUp> {
+    // An earlier set-up that was never confirmed is removed first.
+    const { data: listed } = await supabase.auth.mfa.listFactors();
+    for (const factor of listed?.all ?? []) {
+      if (factor.factor_type === 'totp' && factor.status === 'unverified') {
+        await supabase.auth.mfa.unenroll({ factorId: factor.id });
+      }
+    }
+    const { data, error } = await supabase.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: 'Authenticator app',
+      issuer: 'HSGA Telangana',
+    });
+    if (error || !data) throw new AuthError('Could not start the set-up. Try again.');
+    return {
+      factorId: data.id,
+      qrCode: data.totp.qr_code,
+      secret: data.totp.secret,
+    };
+  }
+
+  async confirmTwoStepSetUp(factorId: string, code: string): Promise<void> {
+    await this.checkCode(factorId, code);
+    await supabase.rpc('record_two_step_set_up', { p_app: 'web' }).then(
+      () => undefined,
+      () => undefined,
+    );
+  }
+
+  async signOutEverywhere(): Promise<void> {
+    await supabase.rpc('record_sign_out', { p_app: 'web' }).then(
+      () => undefined,
+      () => undefined,
+    );
+    const { error } = await supabase.auth.signOut({ scope: 'global' });
+    if (error) throw new AuthError('Could not sign out everywhere. Check your connection and try again.');
+  }
+
+  private async checkCode(factorId: string, code: string): Promise<void> {
+    const digits = code.replace(/\s/g, '');
+    if (!/^\d{6}$/.test(digits)) throw new AuthError('Enter the 6-digit code from your authenticator app.');
+    const { error } = await supabase.auth.mfa.challengeAndVerify({
+      factorId,
+      code: digits,
+    });
+    if (!error) return;
+    if (error.code === 'mfa_verification_failed') {
+      // Reported for the audit log; five in 15 minutes alert the account owner and administrators.
+      await supabase.rpc('record_failed_two_step', { p_app: 'web' }).then(
+        () => undefined,
+        () => undefined,
+      );
+      throw new AuthError('That code is not right. Codes change every 30 seconds: enter the one showing now.');
+    }
+    if (error.code === 'over_request_rate_limit' || error.status === 429) {
+      throw new AuthError('Too many attempts. Wait a few minutes and try again.');
+    }
+    throw new AuthError('Could not check the code. Check your connection and try again.');
+  }
+
+  /** 'verify' or 'set_up' when a code is still needed in this session, else null. */
+  private async twoStepNeeded(): Promise<'verify' | 'set_up' | null> {
+    const { data, error } = await supabase.rpc('my_sign_in_requirements');
+    if (error) throw new Error('Unable to load your account. Check your connection and try again.');
+    const req = data?.[0];
+    if (!req || !req.two_step_required || req.code_entered) return null;
+    return req.two_step_set_up ? 'verify' : 'set_up';
+  }
+
   async signOut(): Promise<void> {
     await supabase.rpc('record_sign_out', { p_app: 'web' }).then(
       () => undefined,
@@ -59,12 +166,17 @@ class SupabaseAuthService implements IAuthService {
     await supabase.auth.signOut();
   }
 
-  async getSession(): Promise<AdminSession | null> {
+  async getState(): Promise<AuthState | null> {
     const { data } = await supabase.auth.getSession();
     if (!data.session) return null;
+    const twoStep = await this.twoStepNeeded();
+    if (twoStep) return { kind: 'two_step', mode: twoStep };
     const session = await this.loadSession();
-    if (!session) await supabase.auth.signOut();
-    return session;
+    if (!session) {
+      await supabase.auth.signOut();
+      return null;
+    }
+    return { kind: 'signed_in', session };
   }
 
   onSignedOut(callback: () => void): () => void {
@@ -87,25 +199,24 @@ class SupabaseAuthService implements IAuthService {
     if (userError || !userData.user) return null;
     const authUser = userData.user;
 
-    const [profileRes, assignmentsRes] = await Promise.all([
+    const [profileRes, assignmentsRes, requirementsRes] = await Promise.all([
       supabase.from('profiles').select('display_name, must_change_password').eq('id', authUser.id).maybeSingle(),
       supabase
         .from('user_assignments')
         .select('organisation_id, district_id, school_id, unit_id, role_id, roles(name, scope_level)')
         .eq('user_id', authUser.id),
+      supabase.rpc('my_sign_in_requirements'),
     ]);
-    if (profileRes.error || assignmentsRes.error) {
+    if (profileRes.error || assignmentsRes.error || requirementsRes.error) {
       throw new Error('Unable to load your account. Check your connection and try again.');
     }
 
     const assignments = assignmentsRes.data ?? [];
+    const requirements = requirementsRes.data?.[0];
     if (assignments.length === 0) return null;
 
     const roleIds = [...new Set(assignments.map((a) => a.role_id))];
-    const permissionsRes = await supabase
-      .from('role_permissions')
-      .select('permissions(code)')
-      .in('role_id', roleIds);
+    const permissionsRes = await supabase.from('role_permissions').select('permissions(code)').in('role_id', roleIds);
     if (permissionsRes.error) throw new Error('Unable to load your permissions.');
     const permissions = [
       ...new Set((permissionsRes.data ?? []).map((rp) => rp.permissions?.code).filter(Boolean)),
@@ -129,6 +240,9 @@ class SupabaseAuthService implements IAuthService {
         organisationId: primary.organisation_id,
         permissions,
         mustChangePassword: profileRes.data?.must_change_password ?? false,
+        twoStepSetUp: requirements?.two_step_set_up ?? false,
+        twoStepRequired: requirements?.two_step_required ?? false,
+        idleMinutes: requirements?.web_idle_minutes ?? 30,
       },
     };
   }
