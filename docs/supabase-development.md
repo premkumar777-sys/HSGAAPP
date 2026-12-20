@@ -125,6 +125,24 @@ at `10.0.2.2`; a physical phone needs your Mac's LAN address. Expo reads
 `.env.local` when it builds, and that file wins over shell variables, so
 change the file (and restart with `--clear`) when switching targets.
 
+#### A test APK against local Supabase
+
+The `local-test` build profile in `apps/mobile/eas.json` builds an APK that
+talks to the Supabase on a developer's Mac over Wi-Fi:
+
+```sh
+cd apps/mobile
+npx eas-cli@latest build --platform android --profile local-test
+```
+
+It installs as a separate app, **HSGA Local Test** (`org.hsga.telangana.localtest`),
+so it never replaces the real one. Its server address is fixed in `eas.json`
+when it is built (`EXPO_PUBLIC_SUPABASE_URL`): if the Mac's Wi-Fi address
+changes, update it and build again. Only this variant allows plain `http`
+(`app.config.ts`); every other build blocks it and must use an `https` server.
+The development-only "test location" button is not in an APK, so a check-in
+uses the phone's real location.
+
 Members without an email sign in with their Member ID, which the app maps to
 `<member id in lower case>@members.hsga-tg.invalid` (see
 `apps/mobile/src/lib/memberLogin.ts`). The Members module must create member
