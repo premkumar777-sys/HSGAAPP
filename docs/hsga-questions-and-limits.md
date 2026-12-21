@@ -195,6 +195,11 @@ These are not questions; they are things to tell HSGA honestly.
   needs the paid plan.
 - **The project pauses after 7 days without use**, and there are no
   automatic backups (see question 43).
+- **Reset emails need our own email sender:** Supabase's built-in email
+  only delivers to the project's own team members, about 2 an hour. Before
+  staff rely on "Forgot password?", connect a free email service (for
+  example Brevo or Resend) under Authentication > Emails > SMTP. Until then,
+  an administrator re-creates a staff login that forgot its password.
 - **Automatic sign-out happens in the apps, not on the server:** ending
   idle sessions on the server is a paid feature. Someone who copies a
   signed-in session's token could keep using it until it expires (1 hour).
@@ -258,6 +263,9 @@ https://hsgaapp.vercel.app (in `supabase/config.toml` under
 two Super Admins.
 
 Still to do:
+
+- Connect an email sender (SMTP) so reset emails reach staff, and set the
+  reset email's wording to HSGA's (Authentication > Emails > Templates).
 
 - Each Super Admin sets up two-step sign-in, then require it for the Super
   Admin role (Sign-in security page).

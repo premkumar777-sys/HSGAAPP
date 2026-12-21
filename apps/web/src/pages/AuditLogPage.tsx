@@ -62,6 +62,7 @@ const VERBS: Record<string, string> = {
   sign_in_alert: 'Alert sent: repeated wrong passwords',
   unknown_account_alert: 'Alert sent: many unknown accounts tried',
   password_changed: 'Password changed',
+  password_reset: 'Password reset by a leader',
   two_step_set_up: 'Two-step sign-in set up',
   two_step_failed: 'Wrong two-step code',
   two_step_alert: 'Alert sent: repeated wrong codes',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 
 import emblem from '@/assets/hsga-emblem.png';
 import { useAuth } from '@/auth/AuthContext';
@@ -142,6 +142,9 @@ export function LoginPage() {
                 Sign in
               </Button>
             </form>
+            <p className="login-forgot">
+              <Link to="/forgot-password">Forgot password?</Link>
+            </p>
           </div>
         </div>
       </div>

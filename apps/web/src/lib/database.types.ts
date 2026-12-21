@@ -1066,6 +1066,9 @@ isOneToOne: false
               "code_entered": boolean,"mobile_idle_minutes": number,"two_step_required": boolean,"two_step_set_up": boolean,"web_idle_minutes": number
             }[]
                            },
+"prepare_member_password_reset":
+{ Args: { "p_actor_user_id": string,"p_member_id": string }; Returns: string
+                           },
 "recommend_certificate":
 { Args: { "p_level_id": string,"p_member_id": string,"p_note"?: string }; Returns: string
                            },

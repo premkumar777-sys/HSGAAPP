@@ -1536,3 +1536,9 @@ textarea.input {
 .register-list label {
   flex: 1;
 }
+
+.login-forgot {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 14px;
+}
