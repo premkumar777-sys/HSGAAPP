@@ -10,6 +10,7 @@
     "android": {
       "package": "org.hsga.telangana",
       "versionCode": 1,
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
