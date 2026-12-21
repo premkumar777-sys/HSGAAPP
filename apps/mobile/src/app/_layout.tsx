@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { Palette, Typography } from '@/constants/theme';
 import { CampRollSender } from '@/components/events/CampRollSender';
 import { LaunchSplashTransition, LoadingIndicator } from '@/components/ui';
+import { PushRegistrar } from '@/components/notifications/PushRegistrar';
 
 export default function RootLayout() {
   return (
@@ -44,6 +45,7 @@ function RootNavigator() {
   return (
     <>
         {session && !mustChangePassword ? <CampRollSender userId={session.user.id} /> : null}
+        {session && !mustChangePassword ? <PushRegistrar userId={session.user.id} /> : null}
         <Stack
           screenOptions={{
             headerStyle: {

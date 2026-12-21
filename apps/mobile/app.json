@@ -54,6 +54,13 @@
           "cameraPermission": "HSGA Telangana uses the camera only when you take a photo to upload, such as a signed consent form or a camp photo.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0F2537",
+          "defaultChannel": "default"
+        }
       ]
     ],
     "experiments": {

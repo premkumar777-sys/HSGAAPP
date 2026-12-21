@@ -748,3 +748,29 @@ leaders register members and staff take the camp roll in the mobile app
   for (approved, completed or cancelled; withdrawn registrations are left
   out), with the event code and days present out of days marked. Needs
   `events.read` over the member, or being the member.
+
+## Phone push notifications
+
+Every row inserted into `notifications` is also pushed to the recipient's
+phones (migration `20261221120000_push_notifications.sql`).
+
+- `push_devices`: one row per phone (`token` is the Expo push address,
+  `user_id`, `platform`, `last_seen_at`). No direct access; the app calls
+  `register_push_device(token, platform)` after sign-in and on each launch,
+  and `unregister_push_device(token)` on sign-out. A phone that changes
+  hands moves to the user now signed in; a user keeps at most 10 phones.
+- Sending: a statement trigger on `notifications` posts the pushes to the
+  Expo push service with `pg_net` (up to 100 per request), only to users who
+  are not blocked or deleted. Nothing leaves until the transaction commits.
+- What a push shows: `private.push_text(kind, title, body)`. Camp, event and
+  document notifications show their own title and text; security and
+  attendance alerts (and any new kind) show a general line only. Tapping a
+  push opens the notification in the app (`data.notificationId`).
+- Cleanup: `private.clean_push_devices()` runs every 15 minutes
+  (`push-device-cleanup`): drops phones the push service reports as
+  `DeviceNotRegistered`, forgets answered sends, and drops phones not seen
+  for 60 days.
+- Android delivery uses Firebase Cloud Messaging through Expo: the build
+  needs `google-services.json` (git-ignored; EAS uses the
+  `GOOGLE_SERVICES_JSON` file variable) and the Firebase server key uploaded
+  to Expo. No key is stored in the database or the app.

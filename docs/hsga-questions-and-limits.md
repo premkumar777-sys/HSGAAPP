@@ -7,7 +7,8 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 21 Dec 2026 (camp roll without signal).
+Last updated: 21 Dec 2026 (camp roll without signal, online setup and phone push
+notifications).
 
 ---
 
@@ -156,6 +157,17 @@ Last updated: 21 Dec 2026 (camp roll without signal).
     marks were not used, and staff can correct them with a reason. Is that
     right, or should the camp head's roll always win?
 
+### Notifications
+
+56. **What may a phone push show?** Agreed with the team on 21 Dec 2026,
+    to confirm with HSGA: camp, event and document pushes show the full
+    message (for example "Camp duty: Winter Camp 2027"); security and
+    attendance alerts show only "Security alert" or "Attendance alert",
+    because they can name people or network addresses and a lock screen can
+    be seen by anyone nearby. Pushes pass through Expo and Google
+    (Firebase) to reach the phone. Is that acceptable, and should members
+    (children) receive pushes on their own phones at all?
+
 ### Hosting
 
 43. **Paid database plan:** the free Supabase plan pauses after a week
@@ -216,25 +228,37 @@ These are not questions; they are things to tell HSGA honestly.
     APK build.
 - **Unit (school) attendance still needs signal**; only the camp roll
   works without it.
-- **Phone push notifications** are not set up: notifications show in the
-  app and on the portal when opened.
+- **Phone push notifications** need the installed app (APK) and the
+  user's permission; the web portal and the browser preview show
+  notifications only when opened. A phone signed out without signal can
+  keep receiving pushes for that account until someone else signs in on
+  it, the push service reports it gone, or 60 days pass.
 - **Translations (Telugu / Hindi):** planned for the end.
-- **Online test environment** for HSGA to try the app: not set up yet.
+- **No separate online test copy:** the online project (Mumbai) is the
+  real one, so it holds no test data. Testing happens on the developers'
+  own computers.
 - **Two-step sign-in has no backup codes:** a lost phone means asking the
   administrator to reset it. The Super Admin's own reset needs another
-  administrator who manages users (there is only one today).
+  administrator who manages users.
 - **Members (Member ID sign-in) are not offered two-step sign-in**; it is
   meant for staff.
 
 ### Setup to remember when going live
 
-- Set "Minimum password length" to 10 in the hosted Supabase dashboard.
-- Deploy the `document-file` function and set its allowed web address.
-- Build a new APK (camera and file pickers are new native parts).
-- Turn on two-step sign-in (TOTP) under Authentication > Multi-Factor, and
-  deploy the `reset-two-step` function with its allowed web address.
-- Give at least two people the Super Admin role, so one can reset the
-  other's two-step sign-in.
+Done on 21 Dec 2026 for the online project (Mumbai, `ihekeydfvnsujjkcpnyj`):
+sign-up off, minimum password length 10, sign-in address
+https://hsgaapp.vercel.app (in `supabase/config.toml` under
+`[remotes.production]`), the four server functions with `ALLOWED_ORIGINS`,
+two Super Admins.
+
+Still to do:
+
+- Each Super Admin sets up two-step sign-in, then require it for the Super
+  Admin role (Sign-in security page).
+- Replace the second Super Admin with a trusted HSGA person.
+- Upload Firebase's `google-services.json` and server key to Expo, then
+  build the APK with the `preview` profile (it uses the online project).
+- Every new migration: `supabase db push --remote` after it is on main.
 
 ---
 

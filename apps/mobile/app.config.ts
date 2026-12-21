@@ -10,6 +10,10 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  *   replaces the real one.
  * - anything else (release): cleartext traffic stays blocked; the app may only
  *   talk to https servers.
+ *
+ * Push notifications on Android need Firebase's google-services.json (one file
+ * holds both app variants). It is not in git: EAS builds get it from the
+ * GOOGLE_SERVICES_JSON file variable, local builds from ./google-services.json.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
   const localTest = process.env.APP_VARIANT === 'localtest';
@@ -20,6 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...config.android,
       package: localTest ? 'org.hsga.telangana.localtest' : config.android?.package,
+      googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
     },
     plugins: [
       ...(config.plugins ?? []),
