@@ -200,6 +200,14 @@ These are not questions; they are things to tell HSGA honestly.
 - **The backup passphrase cannot be recovered:** if it is lost, every backup
   is unreadable. Keep it in a password manager and give a copy to an HSGA
   office bearer.
+- **Lists show up to 10,000 rows:** the portal loads whole lists (members,
+  documents, training queue, attendance meetings for the chosen dates,
+  registers). Tested with a full-size year (1,500 members, 72,000
+  attendance marks): every page answers within about half a second. A
+  state-wide attendance view over more than about 20 months could pass
+  10,000 meetings; choose shorter date ranges. The audit log loads page by
+  page and has no such limit. The slowest page is the training review queue
+  when thousands of items wait (about 3 seconds to draw 2,700 items).
 - **Reset emails need our own email sender:** Supabase's built-in email
   only delivers to the project's own team members, about 2 an hour. Before
   staff rely on "Forgot password?", connect a free email service (for
@@ -273,6 +281,8 @@ Still to do:
   private `hsga-backups` repository, deploy key, four secrets, storage keys,
   then one manual run. Needs an admin of the HSGAAPP repository. Do this
   before any real member data goes online.
+- Push the API row limit (10,000, `supabase config push`) together with the
+  fast permission checks migration.
 
 - Connect an email sender (SMTP) so reset emails reach staff, and set the
   reset email's wording to HSGA's (Authentication > Emails > Templates).

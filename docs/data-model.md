@@ -792,3 +792,24 @@ phones (migration `20261221120000_push_notifications.sql`).
   audits `member_login.password_reset`; the function sets a new temporary
   password, shown once.
 
+## Performance at full size
+
+`supabase/scripts/seed-scale-test-data.sh` loads a fictional full-size year
+locally (33 districts, 60 schools, 125 units, 1,504 members, 152 staff,
+72,000 attendance marks, 12,000 camp roll marks, 3,000 badges, 3,180
+documents, 30,000 audit entries; about 80 MB). Use it to check any new list
+or report before merging.
+
+Rules that keep pages fast:
+
+- Permission helpers are PL/pgSQL, not SQL: nested SQL functions are
+  re-planned on every call.
+- Read policies on big tables test membership in a list computed once per
+  query (`private.units_with_permission(code)`,
+  `private.members_visible(code)`, `private.schools_with_permission(code)`),
+  never a per-row function call. Composite foreign keys tie a row's
+  organisation, district and school to its unit, so the list gives exactly
+  the per-row answer.
+- Aggregate first, then group (reports total attendance per unit once).
+- Build display labels only for the rows returned (audit log).
+
