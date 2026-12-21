@@ -193,8 +193,13 @@ These are not questions; they are things to tell HSGA honestly.
   is not recorded, though Supabase still slows them down.
 - **Storage is 1 GB:** about 2,000 scanned documents of 500 KB. Larger
   needs the paid plan.
-- **The project pauses after 7 days without use**, and there are no
-  automatic backups (see question 43).
+- **The project pauses after 7 days without use**, and Supabase keeps no
+  backups (see question 43). Our own weekly encrypted backup covers this
+  (docs/backup-and-restore.md): up to a week of changes can be lost, and a
+  restore takes about an hour by hand. A weekly backup also wakes the project.
+- **The backup passphrase cannot be recovered:** if it is lost, every backup
+  is unreadable. Keep it in a password manager and give a copy to an HSGA
+  office bearer.
 - **Reset emails need our own email sender:** Supabase's built-in email
   only delivers to the project's own team members, about 2 an hour. Before
   staff rely on "Forgot password?", connect a free email service (for
@@ -263,6 +268,11 @@ https://hsgaapp.vercel.app (in `supabase/config.toml` under
 two Super Admins.
 
 Still to do:
+
+- Weekly backup setup (docs/backup-and-restore.md, "One-time setup"):
+  private `hsga-backups` repository, deploy key, four secrets, storage keys,
+  then one manual run. Needs an admin of the HSGAAPP repository. Do this
+  before any real member data goes online.
 
 - Connect an email sender (SMTP) so reset emails reach staff, and set the
   reset email's wording to HSGA's (Authentication > Emails > Templates).

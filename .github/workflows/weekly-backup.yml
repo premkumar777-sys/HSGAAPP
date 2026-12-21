@@ -1,0 +1,92 @@
+# Every Monday at 02:00 India time: an encrypted backup of the online
+# database (and uploaded files, when storage keys are set), stored in a
+# separate PRIVATE repository that keeps the last 12 weeks.
+# Setup and restore steps: docs/backup-and-restore.md.
+#
+# This repository is public: nothing here prints data, and the backup is
+# encrypted before it leaves the runner.
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: '30 20 * * 0' # Sunday 20:30 UTC = Monday 02:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up the online database
+    # Forks never run it.
+    if: github.repository == 'premkumar777-sys/HSGAAPP'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+
+      - name: Check the backup secrets are set
+        env:
+          BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+          BACKUP_REPO_DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          missing=0
+          for name in BACKUP_REPO BACKUP_REPO_DEPLOY_KEY BACKUP_DB_URL BACKUP_PASSPHRASE; do
+            if [ -z "${!name}" ]; then echo "::error::Secret $name is not set (docs/backup-and-restore.md)"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Make the encrypted backup
+        env:
+          SUPABASE_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          STORAGE_S3_ENDPOINT: ${{ secrets.BACKUP_S3_KEY_ID != '' && 'https://ihekeydfvnsujjkcpnyj.storage.supabase.co/storage/v1/s3' || '' }}
+          STORAGE_S3_REGION: ap-south-1
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET }}
+        run: scripts/backup/backup.sh "$RUNNER_TEMP/out"
+
+      - name: Store it in the private backups repository (last 12 weeks)
+        env:
+          BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+          DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/backup_key
+          chmod 600 ~/.ssh/backup_key
+          # GitHub's published SSH host key (docs.github.com, "GitHub's SSH key fingerprints").
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/backup_key -o IdentitiesOnly=yes"
+
+          git clone --quiet --depth 1 "git@github.com:$BACKUP_REPO.git" "$RUNNER_TEMP/store"
+          cd "$RUNNER_TEMP/store"
+          mkdir -p weekly
+          cp "$RUNNER_TEMP"/out/* weekly/
+
+          # Keep the newest 12 backups.
+          stamps() { ls weekly | grep '^hsga-backup-' | sed -E 's/^hsga-backup-([^.]+)\..*/\1/' | sort -u; }
+          stamps | head -n -12 | while read -r old; do
+            rm -f weekly/hsga-backup-"$old".*
+          done
+          stamps > "$RUNNER_TEMP/index" && mv "$RUNNER_TEMP/index" weekly/INDEX.txt
+
+          # One commit only, so deleted backups really leave the repository.
+          git config user.name 'HSGA weekly backup'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout --quiet --orphan latest
+          git add -A
+          git commit --quiet -m "Backups as of $(date -u +%Y-%m-%d)"
+          git push --quiet --force origin latest:main
+          echo "Stored. Backups kept: $(wc -l < weekly/INDEX.txt)"
+          rm -f ~/.ssh/backup_key
