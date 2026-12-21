@@ -85,3 +85,12 @@ verify_jwt = true
 [functions.document-file]
 # The gateway rejects calls without a valid signed-in user's token.
 verify_jwt = true
+
+# Production project (HSGA Telangana, Mumbai). `supabase config push` uses these
+# values for this project only; everything above stays the local defaults.
+[remotes.production]
+project_id = "ihekeydfvnsujjkcpnyj"
+
+[remotes.production.auth]
+site_url = "https://hsgaapp.vercel.app"
+additional_redirect_urls = ["https://hsgaapp.vercel.app"]
