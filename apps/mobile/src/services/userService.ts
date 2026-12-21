@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { pushService } from '@/services/pushService';
 import { isMemberLoginEmail, memberIdToLoginEmail } from '@/lib/memberLogin';
 
 import { notificationService } from './notificationService';
@@ -160,6 +161,7 @@ class SupabaseUserService implements IUserService {
   }
 
   async logoutEverywhere(): Promise<void> {
+    await pushService.unregister();
     await supabase.rpc('record_sign_out', { p_app: 'mobile' }).then(
       () => undefined,
       () => undefined,
@@ -222,6 +224,7 @@ class SupabaseUserService implements IUserService {
 
   async logout(): Promise<void> {
     this.session = null;
+    await pushService.unregister();
     await supabase.rpc('record_sign_out', { p_app: 'mobile' }).then(
       () => undefined,
       () => undefined,

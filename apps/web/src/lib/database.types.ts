@@ -633,6 +633,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_devices": {
+                  Row: {
+                    "created_at": string,"last_seen_at": string,"platform": string,"token": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"last_seen_at"?: string,"platform": string,"token": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"last_seen_at"?: string,"platform"?: string,"token"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"role_permissions": {
                   Row: {
                     "created_at": string,"permission_id": string,"role_id": string
@@ -1082,6 +1096,9 @@ isOneToOne: false
 "register_event_members":
 { Args: { "p_event_id": string,"p_member_ids": (string)[] }; Returns: number
                            },
+"register_push_device":
+{ Args: { "p_platform": string,"p_token": string }; Returns: undefined
+                           },
 "reissue_certificate":
 { Args: { "p_certificate_id": string,"p_reason": string }; Returns: string
                            },
@@ -1154,6 +1171,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "assessor_name": string,"category": string,"done_on": string,"full_name": string,"id": string,"item_name": string,"kind": string,"level_name": string,"member_code": string,"member_id": string,"notes": string,"requires_approval": boolean,"score": number,"step": string,"submitted_at": string,"submitted_by_name": string,"unit_id": string,"verified_by_name": string
             }[]
+                           },
+"unregister_push_device":
+{ Args: { "p_token": string }; Returns: undefined
                            },
 "update_attendance_settings":
 { Args: { "p_default_radius_m": number,"p_geofence_mode": string,"p_late_submission_days": number,"p_organisation_id": string }; Returns: undefined

@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { Palette, Typography } from '@/constants/theme';
 import { LaunchSplashTransition, LoadingIndicator } from '@/components/ui';
+import { PushRegistrar } from '@/components/notifications/PushRegistrar';
 
 export default function RootLayout() {
   return (
@@ -41,6 +42,8 @@ function RootNavigator() {
   const mustChangePassword = session?.mustChangePassword ?? false;
 
   return (
+    <>
+        {signedIn && !mustChangePassword ? <PushRegistrar userId={session.user.id} /> : null}
         <Stack
           screenOptions={{
             headerStyle: {
@@ -137,6 +140,7 @@ function RootNavigator() {
           />
         </Stack.Protected>
         </Stack>
+    </>
   );
 }
 
