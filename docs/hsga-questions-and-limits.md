@@ -70,6 +70,12 @@ notifications).
     acceptable (most are minors), or initials only?
 27. **Who signs certificates**, and should printed signature and seal images
     be used?
+    *First answer (21 Dec 2026, details still to agree):* signatures differ
+    by district and by who issues the certificate: in a district, a Scout
+    Master's certificate carries a different signature from a District
+    Official's. To agree with HSGA: the list of certificate types, which
+    role signs each one at each level (unit, district, state), whether
+    signatures are scanned images, and who may upload or change them.
 28. **Certificate number format.**
 29. **Certificates for badges, camps and events too?**
 30. **Does every level need state approval**, or is district verification
