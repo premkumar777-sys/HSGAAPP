@@ -289,6 +289,12 @@ export interface AuthSession {
   mustChangePassword: boolean;
   /** Sign out when the app was not opened for this many minutes (organisation setting). */
   idleMinutes: number;
+  /**
+   * Opened without signal: the account as last loaded with signal, from the
+   * phone. Only the camp roll works offline; the app reloads the account when
+   * the signal returns.
+   */
+  offline?: boolean;
 }
 
 /**

@@ -755,6 +755,8 @@ export interface EventDay {
   present: number;
   absent: number;
   flagged: number;
+  /** Rolls that reached the server more than 30 minutes after they were taken (no signal at the site). */
+  sent_later: number;
 }
 
 export interface EventDetail extends EventInput {

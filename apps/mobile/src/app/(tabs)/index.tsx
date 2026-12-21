@@ -9,7 +9,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFocusEffect } from 'expo-router';
-import { Palette } from '@/constants/theme';
+import { useAuth } from '@/auth/AuthContext';
+import { Palette, Spacing } from '@/constants/theme';
+import { CampRollNotice } from '@/components/events/CampRollSender';
 import {
   AttendanceActionCard,
   HomeHeader,
@@ -23,6 +25,7 @@ import { attendanceService } from '@/services/attendanceService';
 import { DashboardMetrics, dashboardService } from '@/services/dashboardService';
 
 export default function HomeScreen() {
+  const { session: auth } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -35,18 +38,23 @@ export default function HomeScreen() {
 
   const loadData = useCallback(async () => {
     try {
-      const [userData, unread, sessionData] = await Promise.all([
+      // The account comes from the phone when there is no signal; the rest
+      // needs signal and is left out without it, so the home screen still opens.
+      const [userData, unread, sessionData] = await Promise.allSettled([
         userService.getCurrentUser(),
         userService.getUnreadNotificationsCount(),
         attendanceService.getTodaySession(),
       ]);
-      setUser(userData);
-      setUnreadCount(unread);
-      setSession(sessionData);
+      if (userData.status === 'rejected') throw userData.reason;
+      setUser(userData.value);
+      setUnreadCount(unread.status === 'fulfilled' ? unread.value : 0);
+      const todaySession = sessionData.status === 'fulfilled' ? sessionData.value : null;
+      setSession(todaySession);
+      if (auth?.offline) return;
       // The unit whose roll is shown above; numbers for the whole area
       // when the user has no unit of their own.
       try {
-        setMetrics(await dashboardService.metrics(sessionData?.unitId));
+        setMetrics(await dashboardService.metrics(todaySession?.unitId));
         setMetricsError(null);
       } catch (err) {
         setMetricsError(err instanceof Error ? err.message : 'Unable to load your unit summary.');
@@ -55,7 +63,7 @@ export default function HomeScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [auth?.offline]);
 
   useFocusEffect(
     useCallback(() => {
@@ -78,7 +86,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <OfflineBanner isOffline={false} />
+      <OfflineBanner isOffline={auth?.offline ?? false} />
 
       {/* Institutional Home Header */}
       <HomeHeader user={user} unreadCount={unreadCount} />
@@ -95,6 +103,12 @@ export default function HomeScreen() {
             tintColor={Palette.navy800}
           />
         }>
+        {auth ? (
+          <View style={styles.notice}>
+            <CampRollNotice userId={auth.user.id} />
+          </View>
+        ) : null}
+
         {/* Prominent Attendance Action Card (Central Priority) */}
         {session ? <AttendanceActionCard session={session} /> : null}
 
@@ -113,6 +127,10 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  notice: {
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: Palette.white,

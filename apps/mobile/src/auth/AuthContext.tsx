@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { OfflineError } from '@/lib/network';
 import { AuthSession, MobileAuthState, PasswordSignInPayload, TwoStepSetUp } from '@/services/types';
 import { userService } from '@/services/userService';
 
@@ -72,9 +73,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then((restored) => {
         if (active) apply(restored);
       })
-      .catch(() => {
-        // Offline at launch: show sign-in rather than a broken home screen.
-        if (active) apply(null);
+      .catch((err: unknown) => {
+        // Offline at launch with no account saved on the phone: show sign-in
+        // rather than a broken home screen.
+        if (active) {
+          if (err instanceof OfflineError) setSignedOutReason('No signal. Connect to the internet to sign in.');
+          apply(null);
+        }
       })
       .finally(() => {
         if (active) setInitialising(false);
@@ -87,6 +92,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       unsubscribe();
     };
   }, [apply]);
+
+  // Opened without signal: load the account again once the signal returns,
+  // checked every 30 seconds and whenever the app comes back to the front.
+  const offline = session?.offline ?? false;
+  useEffect(() => {
+    if (!offline) return;
+    let stopped = false;
+    const tryOnline = () => {
+      userService
+        .restoreSession()
+        .then((restored) => {
+          if (stopped || (restored?.kind === 'signed_in' && restored.session.offline)) return;
+          apply(restored);
+        })
+        .catch(() => undefined);
+    };
+    const timer = setInterval(tryOnline, 30_000);
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') tryOnline();
+    });
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [offline, apply]);
 
   // Coming back to the app after too long signs out; leaving it records the time.
   const idleMinutes = session?.idleMinutes;

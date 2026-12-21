@@ -7,7 +7,7 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 20 Dec 2026 (camp photos, documents and member history).
+Last updated: 21 Dec 2026 (camp roll without signal).
 
 ---
 
@@ -147,6 +147,14 @@ Last updated: 20 Dec 2026 (camp photos, documents and member history).
     approve state camps but can only view documents (they have no document
     upload right anywhere). The camp head, staff and District Officials
     upload.
+54. **How late may a camp roll taken without signal be sent?** Today: any
+    day of the camp, sent at any time later, with the location read at the
+    site. Organisers see how many rolls for a day arrived late. Should there
+    be a limit (unit attendance allows 2 days late)?
+55. **Two staff take the same child's roll without signal.** Today the
+    roll that reaches the server first counts; the other phone is told which
+    marks were not used, and staff can correct them with a reason. Is that
+    right, or should the camp head's roll always win?
 
 ### Hosting
 
@@ -189,10 +197,25 @@ These are not questions; they are things to tell HSGA honestly.
 - **Member history** will gain projects and finance once those modules
   exist.
 - **Camps and events, still to come:** budget and expenses (finance),
-  certificates of participation (question 29), member self-registration
-  (question 51), and the camp roll without signal (it needs the internet
-  today). Camp photos are a list of files, opened one at a time; there is
-  no photo gallery yet.
+  certificates of participation (question 29) and member self-registration
+  (question 51). Camp photos are a list of files, opened one at a time;
+  there is no photo gallery yet.
+- **Camp roll without signal, its limits:**
+  - The phone must open the camp (or the camp list) once with signal
+    before the trip, so the member list is saved on it.
+  - Saved rolls are sent only while the app is open, not in the
+    background; the leader must open the app once back in signal.
+  - Only the roll works without signal: corrections, registrations,
+    photos and other pages need signal.
+  - The app must have been signed in with signal before; signing in
+    needs signal.
+  - "Today" comes from the phone's clock without signal; a wrong clock
+    can make the server refuse the roll (it is kept on the phone with the
+    reason).
+  - Not tried on a real phone in a no-signal area yet; it needs the next
+    APK build.
+- **Unit (school) attendance still needs signal**; only the camp roll
+  works without it.
 - **Phone push notifications** are not set up: notifications show in the
   app and on the portal when opened.
 - **Translations (Telugu / Hindi):** planned for the end.

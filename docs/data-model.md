@@ -700,6 +700,30 @@ leaders register members and staff take the camp roll in the mobile app
   outside the radius, without a location, or with a simulated location is
   flagged. One mark per member per day; changes go through
   `correct_event_attendance` with a reason, audited.
+- **Camp roll without signal** (migration `20261221090000`): the mobile app
+  saves every roll on the phone first, with an id it makes (`client_id`)
+  and the time it was taken (`taken_at`), then sends it through
+  `sync_event_roll`, at once or when the signal returns (while the app is
+  open: on opening, on coming back to the front, every 30 seconds).
+  - Sent again (the answer was lost), the same id returns the first answer
+    and nothing is saved twice. Only the leader who sent it can replay it.
+  - The first roll to arrive wins: marks for members already marked that
+    day, or withdrawn meanwhile, are skipped and reported back to the phone
+    with the saved mark, so staff can correct them.
+  - The same checks apply on arrival (who may take the roll, the event's
+    status, the day, the location read at the site, the warn/block rule);
+    a refused roll stays on the phone with the reason until removed.
+  - `submit_event_attendance` (unchanged behaviour) and `sync_event_roll`
+    share `private.take_event_roll`.
+  - `event_detail.days[].sent_later` counts rolls that arrived more than
+    30 minutes after they were taken; the portal shows it.
+  - On the phone (app storage): the account as last loaded with signal, so
+    the app opens without signal; the camps the user runs in the coming week
+    with their member lists, saved when the camp list or the camp is opened
+    with signal; and the unsent rolls. The account and camps are removed on
+    sign-out (unsent rolls stay and go when the same account signs in again)
+    and camps 3 days after they end; sent rolls keep only their counts and
+    skipped names, for 3 days.
 - `private.send_event_reminders()` runs daily (pg_cron `event-reminders`,
   08:15 IST) and tells the head, staff and the leaders of registered units
   three days before an approved event starts, once.

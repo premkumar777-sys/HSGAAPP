@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { Palette, Typography } from '@/constants/theme';
+import { CampRollSender } from '@/components/events/CampRollSender';
 import { LaunchSplashTransition, LoadingIndicator } from '@/components/ui';
 
 export default function RootLayout() {
@@ -41,6 +42,8 @@ function RootNavigator() {
   const mustChangePassword = session?.mustChangePassword ?? false;
 
   return (
+    <>
+        {session && !mustChangePassword ? <CampRollSender userId={session.user.id} /> : null}
         <Stack
           screenOptions={{
             headerStyle: {
@@ -137,6 +140,7 @@ function RootNavigator() {
           />
         </Stack.Protected>
         </Stack>
+    </>
   );
 }
 

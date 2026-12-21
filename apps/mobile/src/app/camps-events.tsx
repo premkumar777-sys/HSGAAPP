@@ -1,12 +1,17 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Calendar, CheckSquare, ImageIcon, MapPin, Square, Tent, Users } from 'lucide-react-native';
+import { Calendar, CheckSquare, CloudOff, ImageIcon, MapPin, Square, Tent, Users } from 'lucide-react-native';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { Button, Card, EmptyState, ErrorState, LoadingIndicator, StatusBadge } from '@/components/ui';
-import { CampRollView } from '@/components/events/CampRollView';
+import { useAuth } from '@/auth/AuthContext';
+import { CampRollNotice } from '@/components/events/CampRollSender';
+import { CampRollView, RollOutcomeCard } from '@/components/events/CampRollView';
+import { useCampRolls } from '@/hooks/use-camp-rolls';
+import { OfflineError } from '@/lib/network';
+import { campRollQueue } from '@/services/campRollQueue';
 import {
   type EventCandidate,
   type EventDetail,
@@ -20,6 +25,8 @@ import {
   OPEN_TO_LABELS,
   placeLabel,
 } from '@/services/eventService';
+import { offlineStore } from '@/services/offlineStore';
+import { todayIst } from '@/services/trainingService';
 
 const STATUS: Record<EventStatus, { label: string; variant: 'success' | 'warning' | 'neutral' | 'info' }> = {
   draft: { label: 'Draft', variant: 'neutral' },
@@ -45,27 +52,81 @@ export default function CampsEventsScreen() {
 // List
 // ---------------------------------------------------------------------------
 
+const savedTime = (iso: string) =>
+  new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+let prepared: { userId: string; at: number } | null = null;
+
+/**
+ * Saves on the phone, for use without signal, the approved camps in the next
+ * week that this user runs, with their member lists. At most every 10 minutes.
+ */
+async function prepareForOffline(userId: string, events: EventSummary[]): Promise<void> {
+  if (prepared?.userId === userId && Date.now() - prepared.at < 10 * 60_000) return;
+  prepared = { userId, at: Date.now() };
+  const today = todayIst();
+  const weekAhead = todayIst(7);
+  for (const e of events) {
+    if (e.status !== 'approved' || e.endsOn < today || e.startsOn > weekAhead) continue;
+    try {
+      const detail = await eventService.get(e.id);
+      if (!detail.runsEvent) continue;
+      await offlineStore.saveEvent(userId, detail);
+      const day = detail.today > detail.startsOn ? detail.today : detail.startsOn;
+      await offlineStore.saveRoster(userId, e.id, day, await eventService.rollSheet(e.id, day));
+    } catch (err) {
+      if (err instanceof OfflineError) {
+        prepared = null;
+        return;
+      }
+    }
+  }
+}
+
 function EventListScreen() {
   const router = useRouter();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? '';
   const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming');
   const [events, setEvents] = useState<EventSummary[] | null>(null);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      setEvents(await eventService.list(when));
+      const list = await eventService.list(when);
+      setEvents(list);
+      setSavedAt(null);
       setError(null);
+      if (when === 'upcoming' && userId) {
+        void offlineStore.saveEventList(userId, list);
+        void prepareForOffline(userId, list);
+      }
     } catch (err) {
+      const saved = err instanceof OfflineError && when === 'upcoming' && userId ? await offlineStore.loadEventList(userId) : null;
+      if (saved) {
+        setEvents(saved.events);
+        setSavedAt(saved.savedAt);
+        setError(null);
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Unable to load camps and events.');
     }
-  }, [when]);
+  }, [when, userId]);
 
   useFocusEffect(
     useCallback(() => {
       void load();
     }, [load]),
   );
+
+  // Showing the copy saved on the phone: try again every 30 seconds.
+  useEffect(() => {
+    if (!savedAt) return;
+    const timer = setInterval(() => void load(), 30_000);
+    return () => clearInterval(timer);
+  }, [savedAt, load]);
 
   const switchTo = (next: 'upcoming' | 'past') => {
     if (next === when) return;
@@ -89,6 +150,12 @@ function EventListScreen() {
             }}
           />
         }>
+        {userId ? <CampRollNotice userId={userId} /> : null}
+        {savedAt ? (
+          <View style={styles.warning} accessibilityRole="alert">
+            <Text style={styles.warningText}>No signal. Showing the camps saved on this phone on {savedTime(savedAt)}.</Text>
+          </View>
+        ) : null}
         <View style={styles.segment} accessibilityRole="tablist">
           {(['upcoming', 'past'] as const).map((t) => (
             <Pressable
@@ -159,7 +226,11 @@ function EventListScreen() {
 
 function EventScreen({ eventId }: { eventId: string }) {
   const router = useRouter();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? '';
   const [event, setEvent] = useState<EventDetail | null>(null);
+  /** Set when there is no signal and the event shown is the copy saved on the phone. */
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [participants, setParticipants] = useState<EventParticipant[]>([]);
   const [candidates, setCandidates] = useState<EventCandidate[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -176,19 +247,70 @@ function EventScreen({ eventId }: { eventId: string }) {
         detail.canRegister ? eventService.candidates(eventId) : Promise.resolve([]),
       ]);
       setEvent(detail);
+      setSavedAt(null);
       setParticipants(people);
       setCandidates(choices);
       setError(null);
+      // Saved for the camp roll without signal, for those who run the camp.
+      if (detail.runsEvent && userId) {
+        void offlineStore.saveEvent(userId, detail);
+        if (detail.status === 'approved' && detail.endsOn >= detail.today) {
+          const day = detail.today > detail.startsOn ? detail.today : detail.startsOn;
+          void eventService
+            .rollSheet(eventId, day)
+            .then((rows) => offlineStore.saveRoster(userId, eventId, day, rows))
+            .catch(() => undefined);
+        }
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load this event.');
+      const saved = err instanceof OfflineError && userId ? await offlineStore.loadEvent(userId, eventId) : null;
+      if (saved) {
+        // Today by this phone's clock; the server checks the day again when the roll is sent.
+        const today = todayIst();
+        const d = saved.detail;
+        setEvent({
+          ...d,
+          today,
+          canTakeRoll: d.runsEvent && d.status === 'approved' && today >= d.startsOn && today <= d.endsOn,
+          canRegister: false,
+        });
+        setSavedAt(saved.savedAt);
+        setError(null);
+        return;
+      }
+      setError(
+        err instanceof OfflineError
+          ? 'No signal, and this camp is not saved on this phone. Open it once with signal before you go.'
+          : err instanceof Error
+            ? err.message
+            : 'Unable to load this event.',
+      );
     }
-  }, [eventId]);
+  }, [eventId, userId]);
 
   useFocusEffect(
     useCallback(() => {
       void load();
     }, [load]),
   );
+
+  // Showing the copy saved on the phone: try again every 30 seconds.
+  useEffect(() => {
+    if (!savedAt) return;
+    const timer = setInterval(() => void load(), 30_000);
+    return () => clearInterval(timer);
+  }, [savedAt, load]);
+
+  // A roll from this phone was sent (or refused): show the camp as it is now.
+  const waitingHere = useCampRolls(userId).filter((r) => r.eventId === eventId && r.state === 'waiting').length;
+  const lastWaiting = useRef(waitingHere);
+  useEffect(() => {
+    if (waitingHere < lastWaiting.current) {
+      setNotice('');
+      void load();
+    }
+    lastWaiting.current = waitingHere;
+  }, [waitingHere, load]);
 
   const done = (message: string) => {
     setNotice(message);
@@ -220,6 +342,7 @@ function EventScreen({ eventId }: { eventId: string }) {
         <Stack.Screen options={{ headerTitle: 'Camp roll' }} />
         <CampRollView
           event={event}
+          userId={userId}
           onClose={(message) => {
             setTakingRoll(false);
             if (message) done(message);
@@ -263,6 +386,14 @@ function EventScreen({ eventId }: { eventId: string }) {
           </View>
         </View>
 
+        {savedAt ? (
+          <View style={[styles.warning, styles.titleRow]} accessibilityRole="alert">
+            <CloudOff size={16} color={Palette.warningText} />
+            <Text style={[styles.warningText, styles.flex]}>
+              No signal. Showing this camp as saved on this phone on {savedTime(savedAt)}. The camp roll still works.
+            </Text>
+          </View>
+        ) : null}
         {notice ? (
           <View style={styles.notice} accessibilityRole="alert">
             <Text style={styles.noticeText}>{notice}</Text>
@@ -280,11 +411,14 @@ function EventScreen({ eventId }: { eventId: string }) {
             <Text style={styles.muted}>
               {event.latitude !== null
                 ? `Take it at the site. Your location is checked once, within ${event.radiusM} m of the site.`
-                : 'No site location was set for this event, so the location is not checked.'}
+                : 'No site location was set for this event, so the location is not checked.'}{' '}
+              Works without signal: the roll is saved on this phone and sent when the signal returns.
             </Text>
             <Button label="Take today's camp roll" onPress={() => { setNotice(''); setTakingRoll(true); }} style={styles.alignStart} />
           </Card>
         ) : null}
+
+        {userId ? <PhoneRollsCard eventId={event.id} userId={userId} /> : null}
 
         <Card style={styles.card}>
           <Text style={styles.sectionTitle}>Details</Text>
@@ -335,7 +469,7 @@ function EventScreen({ eventId }: { eventId: string }) {
 
         {event.canRegister ? <RegisterCard event={event} candidates={candidates} onDone={done} /> : null}
 
-        {event.status === 'approved' || event.status === 'completed' || event.status === 'cancelled' ? (
+        {!savedAt && (event.status === 'approved' || event.status === 'completed' || event.status === 'cancelled') ? (
           <Card style={styles.card}>
             <Text style={styles.sectionTitle}>{event.runsEvent ? 'Participants' : 'Your members taking part'}</Text>
             {participants.length === 0 ? <Text style={styles.muted}>No one registered yet.</Text> : null}
@@ -376,7 +510,7 @@ function EventScreen({ eventId }: { eventId: string }) {
           </Card>
         ) : null}
 
-        {event.seeDocuments ? (
+        {event.seeDocuments && !savedAt ? (
           <Card style={styles.card}>
             <View style={styles.titleRow}>
               <ImageIcon size={18} color={Palette.navy800} />
@@ -408,6 +542,101 @@ function EventScreen({ eventId }: { eventId: string }) {
         <Text style={styles.footer}>Planning, approval, staff and the final report are on the web portal.</Text>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/**
+ * Camp rolls for this event taken on this phone: waiting for signal, refused
+ * by the server (with the reason), or sent late or with marks not used.
+ */
+function PhoneRollsCard({ eventId, userId }: { eventId: string; userId: string }) {
+  const rolls = useCampRolls(userId).filter((r) => r.eventId === eventId);
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState('');
+  const waiting = rolls.filter((r) => r.state === 'waiting');
+  const failed = rolls.filter((r) => r.state === 'failed');
+  // Sent ones worth a look: sent well after they were taken, refused for the location, or with marks not used.
+  const sent = rolls.filter(
+    (r) =>
+      r.state === 'sent' &&
+      r.outcome &&
+      (r.outcome.blocked ||
+        r.outcome.skipped.length > 0 ||
+        new Date(r.sentAt ?? r.takenAt).getTime() - new Date(r.takenAt).getTime() > 30 * 60_000),
+  );
+  if (waiting.length === 0 && failed.length === 0 && sent.length === 0) return null;
+
+  const sendNow = async () => {
+    setSending(true);
+    setMessage('');
+    await campRollQueue.sendWaiting(userId);
+    const left = (await campRollQueue.list(userId)).filter((r) => r.eventId === eventId && r.state === 'waiting');
+    setMessage(left.length > 0 ? 'Still no signal. The app keeps trying while it is open.' : '');
+    setSending(false);
+  };
+
+  const count = (r: (typeof rolls)[number]) =>
+    `${r.marks.filter((m) => m.status === 'present').length} present, ${r.marks.filter((m) => m.status === 'absent').length} absent`;
+
+  return (
+    <Card style={styles.card}>
+      <Text style={styles.sectionTitle}>Camp rolls on this phone</Text>
+      {waiting.map((r) => (
+        <View key={r.id} style={styles.gapXs}>
+          <Text style={styles.body}>
+            {formatEventDate(r.date)}: {count(r)}
+          </Text>
+          <Text style={styles.muted}>Taken {savedTime(r.takenAt)}. Waiting for signal to send.</Text>
+        </View>
+      ))}
+      {waiting.length > 0 ? (
+        <>
+          {message ? <Text style={styles.warningText}>{message}</Text> : null}
+          <Button label="Send now" variant="outline" onPress={() => void sendNow()} loading={sending} style={styles.alignStart} />
+        </>
+      ) : null}
+      {failed.map((r) => (
+        <View key={r.id} style={styles.gapXs}>
+          <Text style={styles.body}>
+            {formatEventDate(r.date)}: {count(r)}
+          </Text>
+          <Text style={styles.errorText}>Not saved: {r.error}</Text>
+          <Button
+            label="Remove from this phone"
+            variant="ghost"
+            size="sm"
+            style={styles.alignStart}
+            onPress={() =>
+              Alert.alert(
+                'Remove this roll',
+                'It was not saved on the server. Take the roll again if you still need it.',
+                [
+                  { text: 'Keep', style: 'cancel' },
+                  { text: 'Remove', style: 'destructive', onPress: () => void campRollQueue.remove(r.id) },
+                ],
+              )
+            }
+          />
+        </View>
+      ))}
+      {sent.map((r) =>
+        r.outcome ? (
+          <View key={r.id} style={styles.gapXs}>
+            <RollOutcomeCard
+              outcome={r.outcome}
+              title={`${formatEventDate(r.date)}: sent ${savedTime(r.sentAt ?? r.takenAt)}`}
+            />
+            <Button
+              label="Dismiss"
+              variant="ghost"
+              size="sm"
+              style={styles.alignStart}
+              onPress={() => void campRollQueue.remove(r.id)}
+            />
+          </View>
+        ) : null,
+      )}
+    </Card>
   );
 }
 

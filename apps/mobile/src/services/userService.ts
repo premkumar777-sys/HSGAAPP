@@ -1,7 +1,9 @@
 import { supabase } from '@/lib/supabase';
 import { isMemberLoginEmail, memberIdToLoginEmail } from '@/lib/memberLogin';
+import { isAuthOffline, noAnswer, OfflineError } from '@/lib/network';
 
 import { notificationService } from './notificationService';
+import { offlineStore } from './offlineStore';
 import {
   AuthSession,
   MobileAuthState,
@@ -102,19 +104,40 @@ class SupabaseUserService implements IUserService {
   }
 
   async restoreSession(): Promise<MobileAuthState | null> {
-    const { data } = await supabase.auth.getSession();
+    const { data, error } = await supabase.auth.getSession();
     if (!data.session) {
+      // Without signal an expired sign-in cannot be refreshed, but Supabase
+      // keeps it on the phone: open with the account saved last time.
+      if (error && isAuthOffline(error)) return this.offlineSession(null);
       this.session = null;
       return null;
     }
-    const twoStep = await this.twoStepNeeded();
-    if (twoStep) return { kind: 'two_step', mode: twoStep };
-    const session = await this.loadSession();
-    if (!session) {
-      await supabase.auth.signOut();
-      return null;
+    try {
+      const twoStep = await this.twoStepNeeded();
+      if (twoStep) return { kind: 'two_step', mode: twoStep };
+      const session = await this.loadSession();
+      if (!session) {
+        await supabase.auth.signOut();
+        return null;
+      }
+      return { kind: 'signed_in', session };
+    } catch (err) {
+      if (err instanceof OfflineError) return this.offlineSession(data.session.user.id);
+      throw err;
     }
-    return { kind: 'signed_in', session };
+  }
+
+  /**
+   * The account saved on the phone at the last sign-in with signal. Saved
+   * only after a full sign-in (two-step included) and removed on sign-out,
+   * so it exists only while this phone is still signed in. Nothing reaches
+   * the server with it: requests still need the real sign-in.
+   */
+  private async offlineSession(userId: string | null): Promise<MobileAuthState> {
+    const saved = await offlineStore.loadSession();
+    if (!saved || (userId !== null && saved.user.id !== userId)) throw new OfflineError();
+    this.session = { ...saved, offline: true };
+    return { kind: 'signed_in', session: this.session };
   }
 
   async verifyTwoStep(code: string): Promise<void> {
@@ -190,9 +213,10 @@ class SupabaseUserService implements IUserService {
 
   /** 'verify' or 'set_up' when a code is still needed in this session, else null. */
   private async twoStepNeeded(): Promise<'verify' | 'set_up' | null> {
-    const { data, error } = await supabase.rpc('my_sign_in_requirements');
-    if (error) throw new AuthError('Unable to load your account. Check your connection and try again.');
-    const req = data?.[0];
+    const res = await supabase.rpc('my_sign_in_requirements');
+    if (res.error && noAnswer(res)) throw new OfflineError();
+    if (res.error) throw new AuthError('Unable to load your account. Check your connection and try again.');
+    const req = res.data?.[0];
     if (!req) {
       // Blocked or removed account.
       await supabase.auth.signOut();
@@ -205,6 +229,7 @@ class SupabaseUserService implements IUserService {
   onSignedOut(callback: () => void): () => void {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
+        void offlineStore.clearUser(this.session?.user.id ?? null);
         this.session = null;
         callback();
       }
@@ -221,17 +246,23 @@ class SupabaseUserService implements IUserService {
   }
 
   async logout(): Promise<void> {
+    await offlineStore.clearUser(this.session?.user.id ?? null);
     this.session = null;
     await supabase.rpc('record_sign_out', { p_app: 'mobile' }).then(
       () => undefined,
       () => undefined,
     );
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    // Without signal the server cannot be told, and Supabase then keeps the
+    // sign-in on the phone. Remove it from this phone anyway, so the app does
+    // not sign back in by itself later.
+    if (error) await supabase.auth.signOut({ scope: 'local' });
   }
 
   /** Builds the session from the database; null when the user has no role. */
   private async loadSession(): Promise<AuthSession | null> {
     const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError && isAuthOffline(userError)) throw new OfflineError();
     if (userError || !userData.user) {
       this.session = null;
       return null;
@@ -246,6 +277,7 @@ class SupabaseUserService implements IUserService {
         .eq('user_id', authUser.id),
       supabase.rpc('my_sign_in_requirements'),
     ]);
+    if ([profileRes, assignmentsRes, requirementsRes].some((r) => r.error && noAnswer(r))) throw new OfflineError();
     if (profileRes.error || assignmentsRes.error || requirementsRes.error) {
       throw new AuthError('Unable to load your account. Check your connection and try again.');
     }
@@ -259,6 +291,7 @@ class SupabaseUserService implements IUserService {
       .from('role_permissions')
       .select('permissions(code)')
       .in('role_id', [...new Set(assignments.map((a) => a.role_id))]);
+    if (permissionsRes.error && noAnswer(permissionsRes)) throw new OfflineError();
     if (permissionsRes.error) throw new AuthError('Unable to load your permissions.');
     const permissions = [
       ...new Set(
@@ -302,8 +335,10 @@ class SupabaseUserService implements IUserService {
 
     // Members: their own record (Member ID, validity, unit) via my_member_record.
     if (user.role === 'member') {
-      const { data: records, error: memberError } = await supabase.rpc('my_member_record');
-      if (memberError) throw new AuthError('Unable to load your member record.');
+      const memberRes = await supabase.rpc('my_member_record');
+      if (memberRes.error && noAnswer(memberRes)) throw new OfflineError();
+      if (memberRes.error) throw new AuthError('Unable to load your member record.');
+      const records = memberRes.data;
       const record = records?.[0];
       if (record) {
         user.memberId = record.member_code;
@@ -325,6 +360,7 @@ class SupabaseUserService implements IUserService {
       mustChangePassword: profileRes.data?.must_change_password ?? false,
       idleMinutes: requirementsRes.data?.[0]?.mobile_idle_minutes ?? 10080,
     };
+    await offlineStore.saveSession(this.session);
     return this.session;
   }
 }

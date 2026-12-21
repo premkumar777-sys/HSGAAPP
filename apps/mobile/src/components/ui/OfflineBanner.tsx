@@ -15,7 +15,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ isOffline = false 
     <View style={styles.banner}>
       <WifiOff size={16} color={Palette.warningText} style={styles.icon} />
       <Text style={styles.text}>
-        You are currently offline. HSGA attendance and verification require an active connection.
+        No signal. Camp rolls are saved on this phone and sent when the signal returns. Other pages need a
+        connection.
       </Text>
     </View>
   );
