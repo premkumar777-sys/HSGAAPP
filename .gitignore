@@ -38,3 +38,7 @@ Thumbs.db
 supabase/.temp/
 supabase/.branches/
 supabase/*.local
+
+# Encrypted database backups: never commit them here (public repository)
+hsga-backup-*.enc*
+/backup/
