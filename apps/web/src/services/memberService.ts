@@ -27,6 +27,8 @@ export interface IMemberService {
   getContacts(id: string): Promise<MemberContacts>;
   updateContacts(id: string, contacts: MemberContacts): Promise<void>;
   createLogin(id: string): Promise<MemberLoginResult>;
+  /** New temporary password for a member's existing sign-in; signs them out everywhere. */
+  resetLoginPassword(id: string): Promise<MemberLoginResult>;
 }
 
 export const EMPTY_MEMBER_DETAILS: MemberDetails = {
@@ -169,19 +171,27 @@ class SupabaseMemberService implements IMemberService {
     if (error) throw new Error(memberError(error, 'Could not save contact details.'));
   }
 
-  async createLogin(id: string): Promise<MemberLoginResult> {
+  createLogin(id: string): Promise<MemberLoginResult> {
+    return this.memberLogin(id, 'create', 'Could not create the sign-in. Try again.');
+  }
+
+  resetLoginPassword(id: string): Promise<MemberLoginResult> {
+    return this.memberLogin(id, 'reset', 'Could not reset the password. Try again.');
+  }
+
+  private async memberLogin(id: string, action: 'create' | 'reset', fallback: string): Promise<MemberLoginResult> {
     const { data, error } = await supabase.functions.invoke<MemberLoginResult & { error?: string }>(
       'create-member-login',
-      { body: { memberId: id } },
+      { body: { memberId: id, action } },
     );
     if (error) {
       if (error instanceof FunctionsHttpError) {
         const body = (await error.context.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? 'Could not create the sign-in. Try again.');
+        throw new Error(body?.error ?? fallback);
       }
       throw new Error('Could not reach the server. Check your connection and try again.');
     }
-    if (!data?.temporaryPassword) throw new Error('Could not create the sign-in. Try again.');
+    if (!data?.temporaryPassword) throw new Error(fallback);
     return { memberCode: data.memberCode, temporaryPassword: data.temporaryPassword };
   }
 }

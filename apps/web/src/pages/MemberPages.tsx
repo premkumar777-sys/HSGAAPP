@@ -627,6 +627,27 @@ function AppLoginCard({ member, onCreated }: { member: MemberDetail; onCreated: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [password, setPassword] = useState('');
+  const [wasReset, setWasReset] = useState(false);
+
+  const reset = async () => {
+    if (
+      !window.confirm(
+        `Give ${member.fullName} a new temporary password? They are signed out on every phone and must choose a new password at their next sign-in.`,
+      )
+    )
+      return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await memberService.resetLoginPassword(member.id);
+      setWasReset(true);
+      setPassword(result.temporaryPassword);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reset the password.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const create = async () => {
     if (!window.confirm(`Create an app sign-in for ${member.fullName}?`)) return;
@@ -650,13 +671,21 @@ function AppLoginCard({ member, onCreated }: { member: MemberDetail; onCreated: 
         <ErrorAlert message={error} />
         {password ? (
           <div className="alert alert-info" role="status">
-            Sign-in created. The member signs in with Member ID <code>{member.memberCode}</code> and this temporary
-            password: <code>{password}</code>
+            {wasReset ? 'Password reset.' : 'Sign-in created.'} The member signs in with Member ID{' '}
+            <code>{member.memberCode}</code> and this temporary password: <code>{password}</code>
             <br />
             It is shown only once. They must choose a new password the first time they sign in.
           </div>
         ) : member.hasLogin ? (
-          <p className="muted">This member can sign in to the app with their Member ID.</p>
+          <>
+            <p className="muted">
+              This member can sign in to the app with their Member ID. If they forget their password, give them a new
+              temporary one.
+            </p>
+            <Button variant="outline" loading={busy} onClick={() => void reset()}>
+              Reset password
+            </Button>
+          </>
         ) : (
           <>
             <p className="muted">The member will sign in with their Member ID and a temporary password.</p>

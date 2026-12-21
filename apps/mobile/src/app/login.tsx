@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -28,10 +29,29 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
 
   const switchTab = (tab: LoginMethod) => {
     setActiveTab(tab);
     setErrorMessage('');
+    setShowForgotHelp(false);
+  };
+
+  // Staff reset by email on the web portal (the link works in the phone's browser);
+  // members have no email, so their leader resets it.
+  const handleForgot = () => {
+    if (activeTab === 'memberId') {
+      setShowForgotHelp((shown) => !shown);
+      return;
+    }
+    const base = process.env.EXPO_PUBLIC_PORTAL_URL || (__DEV__ ? 'http://localhost:5180' : '');
+    if (!base) {
+      setErrorMessage('Ask your administrator to reset your password.');
+      return;
+    }
+    Linking.openURL(`${base.replace(/\/+$/, '')}/forgot-password`).catch(() =>
+      setErrorMessage('Could not open the browser. Ask your administrator to reset your password.'),
+    );
   };
 
   const handleSignIn = async () => {
@@ -178,6 +198,22 @@ export default function LoginScreen() {
                   leftIcon={<LogIn size={18} color={Palette.white} />}
                   style={styles.actionBtn}
                 />
+
+                <Pressable
+                  onPress={handleForgot}
+                  accessibilityRole="button"
+                  style={styles.forgotLink}
+                  hitSlop={8}>
+                  <Text style={styles.forgotText}>Forgot password?</Text>
+                </Pressable>
+                {showForgotHelp ? (
+                  <View style={styles.infoBox} accessibilityLiveRegion="polite">
+                    <Text style={styles.infoText}>
+                      Ask your Scout Master or Guide Captain to reset your password. They will give you a temporary
+                      one, and you choose your own when you next sign in.
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
             </CardBody>
@@ -294,5 +330,16 @@ const styles = StyleSheet.create({
   infoText: {
     color: Palette.slate700,
     fontSize: Typography.fontSizes.xs,
+  },
+  forgotLink: {
+    alignSelf: 'center',
+    marginTop: Spacing.md,
+    paddingVertical: Spacing.xs,
+  },
+  forgotText: {
+    color: Palette.navy800,
+    fontSize: Typography.fontSizes.sm,
+    fontWeight: Typography.fontWeights.medium,
+    textDecorationLine: 'underline',
   },
 });

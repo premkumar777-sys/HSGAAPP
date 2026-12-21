@@ -1,5 +1,7 @@
 // create-member-login: creates the app sign-in for a registered member, on
 // behalf of a leader or official who holds members.manage for that member.
+// With { action: 'reset' } it gives an existing sign-in a new temporary
+// password instead (members have no email to reset it themselves).
 //
 // The member signs in with their HSGA Member ID. Supabase Auth needs an
 // email, so the account uses <member id lowercase>@members.hsga-tg.invalid
@@ -75,14 +77,41 @@ Deno.serve(async (req) => {
   }
   const memberId = (body as { memberId?: unknown } | null)?.memberId;
   if (typeof memberId !== 'string' || !UUID.test(memberId)) return reply(req, 400, { error: 'Invalid member.' });
+  const action = (body as { action?: unknown } | null)?.action ?? 'create';
+  if (action !== 'create' && action !== 'reset') return reply(req, 400, { error: 'Invalid request.' });
 
   const { data: targets, error: targetError } = await asCaller.rpc('member_login_target', {
     p_member_id: memberId,
   });
   const target = Array.isArray(targets) ? targets[0] : undefined;
   if (targetError || !target) {
-    return reply(req, 403, { error: 'You are not allowed to create a sign-in for this member.' });
+    return reply(req, 403, {
+      error:
+        action === 'reset'
+          ? "You are not allowed to reset this member's password."
+          : 'You are not allowed to create a sign-in for this member.',
+    });
   }
+
+  if (action === 'reset') {
+    if (!target.has_login) return reply(req, 409, { error: 'This member has no app sign-in yet.' });
+    const { data: userId, error: prepareError } = await asService.rpc('prepare_member_password_reset', {
+      p_member_id: memberId,
+      p_actor_user_id: callerId,
+    });
+    if (prepareError || typeof userId !== 'string') {
+      console.error('create-member-login: reset prepare failed', prepareError?.code ?? 'unknown');
+      return reply(req, 500, { error: 'Could not reset the password. Try again.' });
+    }
+    const newPassword = temporaryPassword();
+    const { error: updateError } = await asService.auth.admin.updateUserById(userId, { password: newPassword });
+    if (updateError) {
+      console.error('create-member-login: reset update failed', updateError.code ?? 'unknown');
+      return reply(req, 500, { error: 'Could not reset the password. Try again.' });
+    }
+    return reply(req, 200, { memberCode: target.member_code, temporaryPassword: newPassword });
+  }
+
   if (target.has_login) return reply(req, 409, { error: 'This member already has an app sign-in.' });
 
   const loginEmail = `${String(target.member_code).toLowerCase()}@${MEMBER_LOGIN_DOMAIN}`;

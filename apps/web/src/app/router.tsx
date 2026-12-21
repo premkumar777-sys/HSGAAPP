@@ -4,6 +4,7 @@ import { RequireAuth, RequirePermission } from '@/auth/guards';
 import { AppLayout } from '@/layouts/AppLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/PasswordResetPages';
 import { DistrictsPage, SchoolsPage, UnitsPage } from '@/pages/OrganisationPages';
 import { ComingSoonPage, NotFoundPage } from '@/pages/StatusPages';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
@@ -23,6 +24,9 @@ import { EventPage, EventsPage, NewEventPage } from '@/pages/EventPages';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  // Public: password reset by email (staff).
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   // Public: opened by a certificate's QR code; no sign-in.
   { path: '/verify/:token', element: <VerifyCertificatePage /> },
   {

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { openedFromRecoveryLink } from '@/lib/supabase';
 import { authService } from '@/services/authService';
 import type { AdminSession, AuthState, PermissionCode, SignInPayload, TwoStepSetUp } from '@/services/types';
 
@@ -55,6 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    // A reset link signs in a long-idle account: don't sign it out before the new password is set.
+    if (openedFromRecoveryLink) markActivity();
     authService
       .getState()
       .then(async (restored) => {

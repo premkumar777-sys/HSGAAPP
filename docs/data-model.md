@@ -774,3 +774,21 @@ phones (migration `20261221120000_push_notifications.sql`).
   needs `google-services.json` (git-ignored; EAS uses the
   `GOOGLE_SERVICES_JSON` file variable) and the Firebase server key uploaded
   to Expo. No key is stored in the database or the app.
+
+## Forgotten passwords
+
+- **Staff** (real email addresses): "Forgot password?" on the portal's sign
+  in page, or in the phone app's Email tab (it opens the portal page in the
+  phone's browser). Supabase emails a one-time link (valid one hour) to
+  `/reset-password` on the portal. Accounts with two-step sign-in enter a
+  code first. Saving the new password records `auth.password_changed` and
+  signs the account out on every device. The answer to the request never
+  says whether the account exists.
+- **Members** (Member ID, no real email): a leader with `members.manage`
+  over the member presses "Reset password" on the member's page. The
+  `create-member-login` function (`action: 'reset'`) checks the leader with
+  their own token, then `prepare_member_password_reset` (service role only)
+  marks the account "must choose a new password", ends its sessions and
+  audits `member_login.password_reset`; the function sets a new temporary
+  password, shown once.
+
