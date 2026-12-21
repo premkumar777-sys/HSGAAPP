@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,11 +20,12 @@ import {
   SecurityAndSessionCard,
 } from '@/components/profile';
 import { useAuth } from '@/auth/AuthContext';
+import { campRollQueue } from '@/services/campRollQueue';
 import { UserProfile } from '@/services/types';
 import { userService } from '@/services/userService';
 
 export default function ProfileScreen() {
-  const { signOut, signOutEverywhere } = useAuth();
+  const { session, signOut, signOutEverywhere } = useAuth();
 
   // State
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -63,6 +65,30 @@ export default function ProfileScreen() {
   // Sign out. Navigation to the sign-in screen follows from the session
   // ending (see the protected routes in app/_layout.tsx).
   const handleLogout = async () => {
+    // Unsent camp rolls stay on the phone and go when this account signs in here again.
+    const unsent = session
+      ? (await campRollQueue.list(session.user.id)).filter((r) => r.state === 'waiting').length
+      : 0;
+    if (unsent > 0) {
+      const message = `${unsent === 1 ? 'One camp roll has' : `${unsent} camp rolls have`} not been sent yet. If you sign out, ${
+        unsent === 1 ? 'it stays' : 'they stay'
+      } on this phone and ${unsent === 1 ? 'is' : 'are'} sent the next time you sign in here with signal.`;
+      const go =
+        Platform.OS === 'web'
+          ? window.confirm(`${message}\n\nSign out anyway?`)
+          : await new Promise<boolean>((resolve) =>
+              Alert.alert(
+                'Camp rolls not sent yet',
+                message,
+                [
+                  { text: 'Stay signed in', style: 'cancel', onPress: () => resolve(false) },
+                  { text: 'Sign out', style: 'destructive', onPress: () => resolve(true) },
+                ],
+                { cancelable: true, onDismiss: () => resolve(false) },
+              ),
+            );
+      if (!go) return;
+    }
     setIsLoggingOut(true);
     try {
       await signOut();

@@ -389,14 +389,14 @@ isOneToOne: false
                   ]
                 },"event_roll_calls": {
                   Row: {
-                    "accuracy_m": number | null,"blocked": boolean,"device_time": string | null,"distance_m": number | null,"event_id": string,"geofence_result": string,"id": string,"latitude": number | null,"location_mocked": boolean | null,"longitude": number | null,"radius_m": number | null,"roll_date": string,"submitted_at": string,"submitted_by": string | null
+                    "accuracy_m": number | null,"blocked": boolean,"client_id": string | null,"device_time": string | null,"distance_m": number | null,"event_id": string,"geofence_result": string,"id": string,"latitude": number | null,"location_mocked": boolean | null,"longitude": number | null,"radius_m": number | null,"roll_date": string,"submitted_at": string,"submitted_by": string | null,"taken_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accuracy_m"?: number | null,"blocked"?: boolean,"device_time"?: string | null,"distance_m"?: number | null,"event_id": string,"geofence_result": string,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"radius_m"?: number | null,"roll_date": string,"submitted_at"?: string,"submitted_by"?: string | null
+                    "accuracy_m"?: number | null,"blocked"?: boolean,"client_id"?: string | null,"device_time"?: string | null,"distance_m"?: number | null,"event_id": string,"geofence_result": string,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"radius_m"?: number | null,"roll_date": string,"submitted_at"?: string,"submitted_by"?: string | null,"taken_at"?: string | null
                   }
                   Update: {
-                    "accuracy_m"?: number | null,"blocked"?: boolean,"device_time"?: string | null,"distance_m"?: number | null,"event_id"?: string,"geofence_result"?: string,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"radius_m"?: number | null,"roll_date"?: string,"submitted_at"?: string,"submitted_by"?: string | null
+                    "accuracy_m"?: number | null,"blocked"?: boolean,"client_id"?: string | null,"device_time"?: string | null,"distance_m"?: number | null,"event_id"?: string,"geofence_result"?: string,"id"?: string,"latitude"?: number | null,"location_mocked"?: boolean | null,"longitude"?: number | null,"radius_m"?: number | null,"roll_date"?: string,"submitted_at"?: string,"submitted_by"?: string | null,"taken_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -1149,6 +1149,9 @@ isOneToOne: false
                            },
 "submit_event_report":
 { Args: { "p_event_id": string,"p_summary": string }; Returns: undefined
+                           },
+"sync_event_roll":
+{ Args: { "p_client_id": string,"p_date": string,"p_event_id": string,"p_location": Json,"p_records": Json,"p_taken_at": string }; Returns: Json
                            },
 "training_queue":
 { Args: Record<PropertyKey, never>; Returns: {

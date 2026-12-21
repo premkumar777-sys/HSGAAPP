@@ -1186,7 +1186,8 @@ function AttendanceCard({ event }: { event: EventDetail }) {
         <h2 className="card-title">Camp roll</h2>
         <p className="muted small">
           Staff take the roll each day in the mobile app, at the site. A roll taken away from the site, without a
-          location, or with a location the phone reports as simulated, is flagged.
+          location, or with a location the phone reports as simulated, is flagged. Without signal the app saves the roll
+          on the phone and sends it later, with the location read at the site.
         </p>
         <div className="table-wrap">
           <table className="table">
@@ -1214,6 +1215,12 @@ function AttendanceCard({ event }: { event: EventDetail }) {
                     ) : (
                       <StatusBadge label="At the site" tone="success" />
                     )}
+                    {d.sent_later > 0 ? (
+                      <span className="muted small">
+                        {' '}
+                        · {d.sent_later === 1 ? 'one roll' : `${d.sent_later} rolls`} sent later (no signal)
+                      </span>
+                    ) : null}
                   </td>
                 </tr>
               ))}

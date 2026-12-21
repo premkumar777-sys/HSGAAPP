@@ -5,9 +5,8 @@
  * The server decides everything (permissions, capacity, the location check);
  * this file only carries the requests.
  */
+import { noAnswer, OfflineError } from '@/lib/network';
 import { supabase } from '@/lib/supabase';
-
-import type { LocationEvidence } from './types';
 
 export type EventStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'cancelled' | 'completed';
 export type EventLevel = 'state' | 'district' | 'school';
@@ -83,15 +82,6 @@ export interface RollEntry {
   recordId: string | null;
 }
 
-export interface RollResult {
-  blocked: boolean;
-  geofenceResult: 'inside' | 'outside' | 'no_location' | 'no_geofence';
-  distanceM: number | null;
-  radiusM: number;
-  present: number;
-  absent: number;
-}
-
 export const KIND_LABELS: Record<string, string> = {
   camp: 'Camp',
   rally: 'Rally',
@@ -131,13 +121,18 @@ function dbMessage(error: { code?: string; message?: string } | null, fallback: 
   return fallback;
 }
 
+/** No signal (or no answer): OfflineError, so screens can fall back to what the phone saved. */
+function failure(error: { code?: string; message?: string }, status: number, fallback: string): Error {
+  return noAnswer({ status }) ? new OfflineError() : new Error(dbMessage(error, fallback));
+}
+
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
 const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
 
 export const eventService = {
   async list(when: 'upcoming' | 'past'): Promise<EventSummary[]> {
-    const { data, error } = await supabase.rpc('list_events', { p_when: when });
-    if (error) throw new Error(dbMessage(error, 'Unable to load camps and events.'));
+    const { data, error, status } = await supabase.rpc('list_events', { p_when: when });
+    if (error) throw failure(error, status, 'Unable to load camps and events.');
     return (data ?? []).map((r) => ({
       id: r.id,
       code: r.event_code,
@@ -159,8 +154,8 @@ export const eventService = {
   },
 
   async get(id: string): Promise<EventDetail> {
-    const { data, error } = await supabase.rpc('event_detail', { p_event_id: id });
-    if (error) throw new Error(dbMessage(error, 'Unable to load this event.'));
+    const { data, error, status } = await supabase.rpc('event_detail', { p_event_id: id });
+    if (error) throw failure(error, status, 'Unable to load this event.');
     const r = data as Record<string, unknown>;
     const can = (r.can ?? {}) as Record<string, boolean>;
     return {
@@ -213,8 +208,8 @@ export const eventService = {
   },
 
   async candidates(id: string): Promise<EventCandidate[]> {
-    const { data, error } = await supabase.rpc('event_registration_candidates', { p_event_id: id });
-    if (error) throw new Error(dbMessage(error, 'Unable to load your members.'));
+    const { data, error, status } = await supabase.rpc('event_registration_candidates', { p_event_id: id });
+    if (error) throw failure(error, status, 'Unable to load your members.');
     return (data ?? []).map((r) => ({
       id: r.member_id,
       memberCode: r.member_code,
@@ -225,19 +220,19 @@ export const eventService = {
   },
 
   async register(id: string, memberIds: string[]): Promise<number> {
-    const { data, error } = await supabase.rpc('register_event_members', { p_event_id: id, p_member_ids: memberIds });
-    if (error) throw new Error(dbMessage(error, 'Could not register these members.'));
+    const { data, error, status } = await supabase.rpc('register_event_members', { p_event_id: id, p_member_ids: memberIds });
+    if (error) throw failure(error, status, 'Could not register these members.');
     return data ?? 0;
   },
 
   async withdraw(id: string, memberId: string): Promise<void> {
-    const { error } = await supabase.rpc('withdraw_event_member', { p_event_id: id, p_member_id: memberId });
-    if (error) throw new Error(dbMessage(error, 'Could not withdraw the member.'));
+    const { error, status } = await supabase.rpc('withdraw_event_member', { p_event_id: id, p_member_id: memberId });
+    if (error) throw failure(error, status, 'Could not withdraw the member.');
   },
 
   async participants(id: string): Promise<EventParticipant[]> {
-    const { data, error } = await supabase.rpc('event_participants', { p_event_id: id });
-    if (error) throw new Error(dbMessage(error, 'Unable to load participants.'));
+    const { data, error, status } = await supabase.rpc('event_participants', { p_event_id: id });
+    if (error) throw failure(error, status, 'Unable to load participants.');
     return (data ?? []).map((r) => ({
       id: r.member_id,
       memberCode: r.member_code,
@@ -249,8 +244,8 @@ export const eventService = {
   },
 
   async rollSheet(id: string, date: string): Promise<RollEntry[]> {
-    const { data, error } = await supabase.rpc('event_attendance_sheet', { p_event_id: id, p_date: date });
-    if (error) throw new Error(dbMessage(error, 'Unable to load the camp roll.'));
+    const { data, error, status } = await supabase.rpc('event_attendance_sheet', { p_event_id: id, p_date: date });
+    if (error) throw failure(error, status, 'Unable to load the camp roll.');
     return (data ?? []).map((r) => ({
       memberId: r.member_id,
       memberCode: r.member_code,
@@ -262,44 +257,12 @@ export const eventService = {
     }));
   },
 
-  async submitRoll(
-    id: string,
-    date: string,
-    marks: { memberId: string; status: 'present' | 'absent' }[],
-    location: LocationEvidence | null,
-  ): Promise<RollResult> {
-    const { data, error } = await supabase.rpc('submit_event_attendance', {
-      p_event_id: id,
-      p_date: date,
-      p_records: marks.map((m) => ({ member_id: m.memberId, status: m.status })),
-      p_location: location
-        ? {
-            latitude: location.latitude,
-            longitude: location.longitude,
-            accuracy_m: Math.round(location.accuracy * 10) / 10,
-            device_time: new Date(location.timestamp).toISOString(),
-            mocked: location.mocked ?? null,
-          }
-        : {},
-    });
-    if (error) throw new Error(dbMessage(error, 'Could not save the camp roll.'));
-    const r = data as Record<string, unknown>;
-    return {
-      blocked: Boolean(r.blocked),
-      geofenceResult: r.geofence_result as RollResult['geofenceResult'],
-      distanceM: num(r.distance_m),
-      radiusM: Number(r.radius_m ?? 0),
-      present: Number(r.present ?? 0),
-      absent: Number(r.absent ?? 0),
-    };
-  },
-
-  async correct(recordId: string, status: 'present' | 'absent', reason: string): Promise<void> {
-    const { error } = await supabase.rpc('correct_event_attendance', {
+  async correct(recordId: string, mark: 'present' | 'absent', reason: string): Promise<void> {
+    const { error, status } = await supabase.rpc('correct_event_attendance', {
       p_record_id: recordId,
-      p_status: status,
+      p_status: mark,
       p_reason: reason,
     });
-    if (error) throw new Error(dbMessage(error, 'Could not correct the mark.'));
+    if (error) throw failure(error, status, 'Could not correct the mark.');
   },
 };
