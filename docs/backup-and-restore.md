@@ -18,12 +18,13 @@ can stay on as an extra copy kept outside Supabase.
    check it before keeping it. Backups over 90 MB are split into parts.
 3. It is pushed to the **private** backups repository, which keeps the
    newest 12 weeks (`weekly/`). The repository holds a single commit, so old
-   backups really disappear.
+   backups really disappear. The job refuses to run while that repository is
+   public.
 
 Left out on purpose: live sign-in sessions and one-time codes (everyone signs
 in again after a restore) and Supabase's own internal storage settings.
 
-If a run fails, GitHub emails the person who last changed the workflow file.
+If a run fails, its page on GitHub says which part failed. GitHub emails the person who last changed the workflow file.
 GitHub pauses scheduled jobs in a public repository after 60 days without
 any commits: if the project goes quiet, check the Actions tab, or press
 "Run workflow" once a month.

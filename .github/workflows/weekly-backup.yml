@@ -33,7 +33,7 @@ jobs:
         with:
           version: 3.7.0
 
-      - name: Check the backup secrets are set
+      - name: Check the backup secrets are set and the store is private
         env:
           BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
           BACKUP_REPO_DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
@@ -44,7 +44,13 @@ jobs:
           for name in BACKUP_REPO BACKUP_REPO_DEPLOY_KEY BACKUP_DB_URL BACKUP_PASSPHRASE; do
             if [ -z "${!name}" ]; then echo "::error::Secret $name is not set (docs/backup-and-restore.md)"; missing=1; fi
           done
-          exit $missing
+          [ "$missing" = 0 ] || exit 1
+          # Anyone can read a public repository: never store a backup in one.
+          cd "$RUNNER_TEMP"
+          if GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote "https://github.com/$BACKUP_REPO.git" >/dev/null 2>&1; then
+            echo "::error::The backups repository is PUBLIC. Make it private (its Settings > General > Danger Zone), then run this again."
+            exit 1
+          fi
 
       - name: Make the encrypted backup
         env:
