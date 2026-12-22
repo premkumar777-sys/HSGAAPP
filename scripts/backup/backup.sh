@@ -17,8 +17,21 @@
 # Prints nothing from the data itself. Never commit a backup into this repo.
 set -euo pipefail
 
+# On GitHub, the run's page then says where a backup failed (no data in it).
+STEP="checking the settings"
+WORK=""
+finish() {
+  local code=$?
+  [ -z "$WORK" ] || rm -rf "$WORK"
+  if [ "$code" -ne 0 ] && [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    echo "::error::The backup failed while $STEP"
+  fi
+}
+trap finish EXIT
+
 OUT_DIR="${1:?usage: backup.sh <output folder>}"
 : "${BACKUP_PASSPHRASE:?BACKUP_PASSPHRASE is not set}"
+STEP="checking that BACKUP_PASSPHRASE has at least 16 characters"
 if [ "${#BACKUP_PASSPHRASE}" -lt 16 ]; then
   echo "BACKUP_PASSPHRASE must be at least 16 characters" >&2
   exit 1
@@ -42,18 +55,22 @@ EXCLUDE="$EXCLUDE,storage.iceberg_namespaces,storage.iceberg_tables,storage.life
 
 STAMP="$(date -u +%Y-%m-%dT%H%MZ)"
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/backup" "$OUT_DIR"
 
+STEP="copying the data (is BACKUP_DB_URL right?)"
 echo "Dumping data..."
 supabase db dump "${TARGET[@]}" --data-only --use-copy -x "$EXCLUDE" -f "$WORK/backup/data.sql" >/dev/null
+STEP="copying the schema"
 echo "Dumping the schema (reference only; restores use the migrations)..."
 supabase db dump "${TARGET[@]}" -s public,private -f "$WORK/backup/schema.sql" >/dev/null
 
 if [ -n "${STORAGE_S3_ENDPOINT:-}" ]; then
   : "${STORAGE_S3_REGION:?}" "${AWS_ACCESS_KEY_ID:?}" "${AWS_SECRET_ACCESS_KEY:?}"
+  STEP="copying uploaded files (are BACKUP_S3_KEY_ID and BACKUP_S3_SECRET right?)"
   echo "Copying uploaded files..."
-  for bucket in $(aws s3 ls --endpoint-url "$STORAGE_S3_ENDPOINT" --region "$STORAGE_S3_REGION" | awk '{print $3}'); do
+  # On its own line, so a refused key stops the backup instead of skipping the files.
+  BUCKETS="$(aws s3 ls --endpoint-url "$STORAGE_S3_ENDPOINT" --region "$STORAGE_S3_REGION" | awk '{print $3}')"
+  for bucket in $BUCKETS; do
     aws s3 sync "s3://$bucket" "$WORK/backup/files/$bucket" \
       --endpoint-url "$STORAGE_S3_ENDPOINT" --region "$STORAGE_S3_REGION" --only-show-errors
   done
@@ -62,6 +79,7 @@ else
   FILES="no (storage keys not set)"
 fi
 
+STEP="packing and encrypting"
 MIGRATIONS_DIR="$(cd "$(dirname "$0")/../../supabase/migrations" && pwd)"
 {
   echo "HSGA Telangana backup"
@@ -77,9 +95,13 @@ tar -czf - -C "$WORK" backup |
   openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -out "$OUT"
 ( cd "$OUT_DIR" && shasum -a 256 "$(basename "$OUT")" > "$(basename "$OUT").sha256" )
 
-# Prove the file opens with the passphrase before calling it a backup.
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE -in "$OUT" |
-  tar -tzf - | grep -qx 'backup/data.sql' || { echo "The new backup does not open: not saved." >&2; rm -f "$OUT"*; exit 1; }
+# Prove the file opens with the passphrase before calling it a backup. The
+# whole list is read first: "tar | grep -q" stops tar halfway, which Linux
+# reports as a failure.
+STEP="checking that the new backup opens"
+not_saved() { echo "The new backup does not open: not saved." >&2; rm -f "$OUT"*; exit 1; }
+CONTENTS="$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE -in "$OUT" | tar -tzf -)" || not_saved
+grep -qx 'backup/data.sql' <<<"$CONTENTS" || not_saved
 
 SIZE="$(du -h "$OUT" | cut -f1)"
 # GitHub refuses files over 100 MB: split big backups; restore.sh joins them.
