@@ -61,6 +61,12 @@ minimum_password_length = 10
 # Accounts are created by administrators only (admin-create-user function).
 enable_signup = false
 
+# The "Forgot password?" email. Its text must match the link's lifetime
+# (one hour) and the portal's reset page.
+[auth.email.template.recovery]
+subject = "Reset your HSGA Telangana password"
+content_path = "./supabase/templates/recovery.html"
+
 # Two-step sign-in: a code from an authenticator app (TOTP). Free plan, no
 # SMS. Which roles must use it is set in the web portal (Sign-in security).
 # On the hosted project: Authentication > Multi-Factor > TOTP enabled.

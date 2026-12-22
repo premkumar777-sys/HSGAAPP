@@ -208,11 +208,10 @@ These are not questions; they are things to tell HSGA honestly.
   10,000 meetings; choose shorter date ranges. The audit log loads page by
   page and has no such limit. The slowest page is the training review queue
   when thousands of items wait (about 3 seconds to draw 2,700 items).
-- **Reset emails need our own email sender:** Supabase's built-in email
-  only delivers to the project's own team members, about 2 an hour. Before
-  staff rely on "Forgot password?", connect a free email service (for
-  example Brevo or Resend) under Authentication > Emails > SMTP. Until then,
-  an administrator re-creates a staff login that forgot its password.
+- **Reset emails go through Brevo:** sent from `no-reply@hsgatelangana.in`
+  (connected 2026-12-22), at most 30 an hour. They stop if the Brevo key is
+  deleted or the three Brevo records are removed from the domain's DNS
+  (GoDaddy). The wording is in `supabase/templates/recovery.html`.
 - **Automatic sign-out happens in the apps, not on the server:** ending
   idle sessions on the server is a paid feature. Someone who copies a
   signed-in session's token could keep using it until it expires (1 hour).
@@ -275,23 +274,17 @@ https://hsgaapp.vercel.app (in `supabase/config.toml` under
 `[remotes.production]`), the four server functions with `ALLOWED_ORIGINS`,
 two Super Admins.
 
+Done on 22 Dec 2026: weekly backup (first one stored and opened with the
+passphrase), reset emails through Brevo from `hsgatelangana.in`, Firebase key
+on Expo, two-step sign-in on both Super Admins, API row limit of 10,000.
+
 Still to do:
 
-- Weekly backup setup (docs/backup-and-restore.md, "One-time setup"):
-  private `hsga-backups` repository, deploy key, four secrets, storage keys,
-  then one manual run. Needs an admin of the HSGAAPP repository. Do this
-  before any real member data goes online.
-- Push the API row limit (10,000, `supabase config push`) together with the
-  fast permission checks migration.
-
-- Connect an email sender (SMTP) so reset emails reach staff, and set the
-  reset email's wording to HSGA's (Authentication > Emails > Templates).
-
-- Each Super Admin sets up two-step sign-in, then require it for the Super
-  Admin role (Sign-in security page).
+- Require two-step sign-in for the Super Admin role (Sign-in security page).
+  Both Super Admins have set it up.
 - Replace the second Super Admin with a trusted HSGA person.
-- Upload Firebase's `google-services.json` and server key to Expo, then
-  build the APK with the `preview` profile (it uses the online project).
+- Build a new APK with the `preview` profile (it uses the online project) and
+  test notifications on a phone. The Firebase key is on Expo.
 - Every new migration: `supabase db push --remote` after it is on main.
 
 ---

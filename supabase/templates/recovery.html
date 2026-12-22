@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Reset your HSGA Telangana password</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f0f5fa">
+    <div style="display: none; max-height: 0; overflow: hidden">
+      Choose a new password for your HSGA Telangana account. The link works for one hour.
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f0f5fa">
+      <tr>
+        <td align="center" style="padding: 24px 12px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            style="max-width: 520px; background-color: #ffffff; border-radius: 8px; font-family: Arial, Helvetica, sans-serif; color: #0f2537"
+          >
+            <tr>
+              <td style="padding: 20px 28px; border-bottom: 1px solid #e6eef5">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="padding-right: 12px">
+                      <img src="https://hsgaapp.vercel.app/favicon.png" alt="" width="48" height="48" style="display: block; border: 0" />
+                    </td>
+                    <td>
+                      <div style="font-size: 17px; font-weight: bold; color: #17364f">HSGA Telangana</div>
+                      <div style="font-size: 13px; line-height: 18px; color: #48617a">Hindustan Scouts &amp; Guides Association</div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 28px; font-size: 16px; line-height: 24px">
+                <h1 style="margin: 0 0 16px; font-size: 22px; line-height: 28px; color: #17364f">Choose a new password</h1>
+                <p style="margin: 0 0 24px">
+                  Someone asked to reset the password for <strong style="word-break: break-word">{{ .Email }}</strong>. If that was
+                  you, use this button:
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 0 0 24px">
+                  <tr>
+                    <td style="background-color: #17364f; border-radius: 6px">
+                      <a
+                        href="{{ .ConfirmationURL }}"
+                        style="display: inline-block; padding: 14px 24px; font-size: 16px; font-weight: bold; color: #ffffff; text-decoration: none"
+                        >Choose a new password</a
+                      >
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin: 0 0 16px">
+                  The link works once, for one hour. If you use two-step sign-in, keep your authenticator app ready for the 6-digit
+                  code.
+                </p>
+                <p style="margin: 0 0 16px">
+                  <strong>Not you?</strong> Ignore this email and your password stays the same. Never forward this email or share the
+                  link.
+                </p>
+                <p style="margin: 24px 0 0; font-size: 13px; line-height: 19px; color: #48617a">
+                  Button not working? Copy this address into your browser:<br />
+                  <span style="word-break: break-all">{{ .ConfirmationURL }}</span>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 16px 28px 20px; border-top: 1px solid #e6eef5; font-size: 13px; line-height: 19px; color: #48617a">
+                Sent automatically by the HSGA Telangana portal. Replies to this address are not read.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
