@@ -276,12 +276,11 @@ two Super Admins.
 
 Done on 22 Dec 2026: weekly backup (first one stored and opened with the
 passphrase), reset emails through Brevo from `hsgatelangana.in`, Firebase key
-on Expo, two-step sign-in on both Super Admins, API row limit of 10,000.
+on Expo, two-step sign-in set up on both Super Admins and required for that
+role, API row limit of 10,000.
 
 Still to do:
 
-- Require two-step sign-in for the Super Admin role (Sign-in security page).
-  Both Super Admins have set it up.
 - Replace the second Super Admin with a trusted HSGA person.
 - Build a new APK with the `preview` profile (it uses the online project) and
   test notifications on a phone. The Firebase key is on Expo.
