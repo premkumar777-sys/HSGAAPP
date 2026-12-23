@@ -37,9 +37,10 @@ notifications).
    Today: no, they see schools only.
 57. **Do students need an ID card?** The app's membership card shows only
     the signed-in person's own card, and students no longer sign in, so
-    nobody can show or print a student's card today. The PRD does not ask
-    for one. If HSGA wants it: a printable card from the portal, and what
-    should be on it (photo, Member ID, school, valid until)?
+    nobody can show or print a student's card today. The PRD lists "Digital
+    ID/certificate access" for the mobile app without saying whose. Should
+    leaders be able to show or print a student's card, and what should be on
+    it (photo, Member ID, school, valid until)? Or does HSGA make its own?
 
 ### Attendance
 
@@ -71,20 +72,8 @@ notifications).
 24. **Correcting a mistake** in a verified or approved record: how, and by
     whom?
 25. **Badge number format**, and which badges need state approval.
-26. **Public certificate check page:** is showing the member's full name
-    acceptable (most are minors), or initials only?
-27. **Who signs certificates**, and should printed signature and seal images
-    be used?
-    *First answer (21 Dec 2026, details still to agree):* signatures differ
-    by district and by who issues the certificate: in a district, a Scout
-    Master's certificate carries a different signature from a District
-    Official's. To agree with HSGA: the list of certificate types, which
-    role signs each one at each level (unit, district, state), whether
-    signatures are scanned images, and who may upload or change them.
-28. **Certificate number format.**
-29. **Certificates for badges, camps and events too?**
-30. **Does every level need state approval**, or is district verification
-    enough for some?
+
+(Questions 26 to 30, about certificates, are set aside: see "Answered".)
 
 ### Audit log and security
 
@@ -233,9 +222,9 @@ These are not questions; they are things to tell HSGA honestly.
   to open.
 - **Member history** will gain projects and finance once those modules
   exist.
-- **Camps and events, still to come:** budget and expenses (finance) and
-  certificates of participation (question 29). Camp photos are a list of
-  files, opened one at a time; there is no photo gallery yet.
+- **Camps and events, still to come:** budget and expenses (finance).
+  Camp photos are a list of files, opened one at a time; there is no photo
+  gallery yet. Certificates of participation are set aside (question 29).
 - **Camp roll without signal, its limits:**
   - The phone must open the camp (or the camp list) once with signal
     before the trip, so the member list is saved on it.
@@ -300,3 +289,14 @@ Still to do:
   sign in, so their unit leader registers them.
 - **56, in part: should children get pushes on their own phones?** No:
   students do not sign in. The rest of question 56 is still open.
+- **26 to 30. Certificates: set aside** (23 Dec 2026, told to the team by
+  HSGA; written confirmation still to come). HSGA provides the certificates
+  itself, because signatures and authorities differ by school and district.
+  Nothing more is built for certificates: no signature or seal images, no
+  certificates for badges, camps or events. What is already built (recommend,
+  verify, approve, print, QR check page) stays as it is. The PRD asks for
+  certificate generation with a QR code (section 14), so keep HSGA's written
+  confirmation. If HSGA ever wants to use it, first settle: who signs at each
+  level and with which images (27), the number format (28), which levels need
+  state approval (30), and whether the public check page may show a child's
+  full name (26).
