@@ -165,7 +165,7 @@ export const SubmissionStatusView: React.FC<SubmissionStatusViewProps> = ({
               <Text style={styles.receiptVal}>{result.leaveCount}</Text>
             </View>
             <View style={styles.receiptRow}>
-              <Text style={styles.receiptKey}>Location:</Text>
+              <Text style={styles.receiptKey}>Your attendance:</Text>
               <Text
                 style={[
                   styles.receiptVal,

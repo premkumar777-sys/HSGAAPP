@@ -10,6 +10,7 @@ import { Card, EmptyState, ErrorState, Header, LoadingIndicator } from '@/compon
 import {
   AttendanceOverviewCard,
   LocationVerificationSheet,
+  MyAttendanceCard,
   ReviewConfirmModal,
   ScoutRosterMarkingView,
   SubmissionStatusView,
@@ -19,6 +20,7 @@ import {
   AttendanceSubmissionResult,
   GeofenceValidationResult,
   LocationEvidence,
+  MyAttendance,
   ScoutAttendanceItem,
 } from '@/services/types';
 import { AttendanceUnit, attendanceService } from '@/services/attendanceService';
@@ -36,6 +38,7 @@ export default function AttendanceScreen() {
   const [units, setUnits] = useState<AttendanceUnit[]>([]);
   const [unitId, setUnitId] = useState<string | null>(null);
   const [session, setSession] = useState<AttendanceSession | null>(null);
+  const [mine, setMine] = useState<MyAttendance | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   // Marking flow
@@ -80,6 +83,20 @@ export default function AttendanceScreen() {
       active = false;
     };
   }, [unitId, reloadKey]);
+
+  // The leader's own attendance is extra: if it cannot load, the roll still works.
+  const userId = auth?.user.id;
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    attendanceService.getMyAttendance(userId).then(
+      (m) => active && setMine(m),
+      () => active && setMine(null),
+    );
+    return () => {
+      active = false;
+    };
+  }, [userId, reloadKey]);
 
   const resetFlow = useCallback(() => {
     setStep('overview');
@@ -227,6 +244,8 @@ export default function AttendanceScreen() {
         {step === 'overview' ? (
           <AttendanceOverviewCard session={session} onInitiateCheckIn={() => setStep('location')} />
         ) : null}
+
+        {step === 'overview' && mine ? <MyAttendanceCard mine={mine} /> : null}
 
         {step === 'location' ? (
           <LocationVerificationSheet

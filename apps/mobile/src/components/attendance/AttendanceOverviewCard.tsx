@@ -68,7 +68,7 @@ export const AttendanceOverviewCard: React.FC<AttendanceOverviewCardProps> = ({
               <Text style={styles.explanationTitle}>Your location is checked once</Text>
               <Text style={styles.explanationText}>
                 When you tap the button below, your phone’s location is read once and sent with the roll. It is never
-                tracked in the background.{' '}
+                tracked in the background. The roll also counts as your own attendance for the day.{' '}
                 {session.geofenceMode === 'block'
                   ? 'HSGA does not accept rolls taken outside the school area.'
                   : 'Rolls taken outside the school area are accepted but flagged for review.'}

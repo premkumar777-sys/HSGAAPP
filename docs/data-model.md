@@ -246,6 +246,16 @@ Rules, all enforced in the database:
 - `correct_attendance` needs a reason (5–200 characters), cannot be used by
   the person who took the roll, and is audited with the old and new mark.
 - Percentage = present ÷ (present + absent); leave is not counted.
+- **Leaders' own attendance** comes from the rolls they take; there is no
+  separate check-in and no QR code (decided 23 Dec 2026). A day counts as
+  "at school" when a roll was sent from `inside` the geofence, not with a
+  mocked location, on the session date itself (India time); any other roll is
+  a day "to check". Several rolls on one day count once. The portal shows it
+  under Attendance, Leaders (`apps/web/src/lib/leaderAttendance.ts`), and the
+  app shows leaders their own month. Nothing extra is stored. Scout Masters
+  and Guide Captains without a roll are listed for users who hold
+  `documents.manage`, because the leader list comes from
+  `document_leader_options`; State Officials see only leaders with a roll.
 - The web portal (Attendance) shows the register, each roll with
   corrections, percentages for a date range, location exceptions and, for
   the Super Admin, the policy.
@@ -274,7 +284,7 @@ Open questions for HSGA:
    its own.
 3. How many days late may a roll be submitted (currently 2)?
 4. Does leave count against attendance (currently it does not)?
-5. Should members check themselves in, or only leaders take the roll?
+5. Answered: only leaders take the roll, because students do not sign in.
 6. What should happen when the phone reports a mocked (fake) location:
    flag only (current) or refuse?
 7. More than one session a day (e.g. parade and meeting), and fixed

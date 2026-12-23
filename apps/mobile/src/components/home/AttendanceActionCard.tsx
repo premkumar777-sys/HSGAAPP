@@ -4,7 +4,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Clock, MapPin, QrCode } from 'lucide-react-native';
+import { Clock, MapPin } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
@@ -75,7 +75,7 @@ export const AttendanceActionCard: React.FC<AttendanceActionCardProps> = ({ sess
           onPress={handleTakeAttendance}
           variant={isMarked ? 'outline' : 'primary'}
           size="md"
-          leftIcon={<QrCode size={18} color={isMarked ? Palette.slate800 : Palette.white} />}
+          leftIcon={<MapPin size={18} color={isMarked ? Palette.slate800 : Palette.white} />}
           style={styles.actionButton}
           accessibilityHint="Navigates to attendance session check-in with geofence verification"
         />

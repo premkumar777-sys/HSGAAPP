@@ -209,6 +209,13 @@ export interface AttendanceSubmissionPayload {
   }[];
 }
 
+/** The signed-in leader's own attendance this month, from the rolls they took. */
+export interface MyAttendance {
+  daysAtSchool: number;
+  /** Days whose roll does not prove it: outside, no location, test location or sent late. */
+  daysToCheck: number;
+}
+
 export interface AttendanceSubmissionResult {
   /** True when HSGA policy refused the roll (outside the geofence in block mode). */
   blocked: boolean;
