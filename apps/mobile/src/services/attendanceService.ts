@@ -17,6 +17,7 @@ import {
   GeofenceResult,
   GeofenceValidationResult,
   LocationEvidence,
+  MyAttendance,
   ScoutAttendanceItem,
 } from './types';
 
@@ -33,11 +34,16 @@ export interface IAttendanceService {
   /** Today's session for a unit; the first of getMyUnits() when unitId is omitted. Null if the user takes no roll. */
   getTodaySession(unitId?: string): Promise<AttendanceSession | null>;
   getSessionRoster(unitId: string): Promise<ScoutAttendanceItem[]>;
+  /** The leader's own attendance this month. Same rules as the portal's Leaders tab. */
+  getMyAttendance(userId: string): Promise<MyAttendance>;
   previewGeofence(evidence: LocationEvidence, session: AttendanceSession): GeofenceValidationResult;
   submitAttendance(payload: AttendanceSubmissionPayload): Promise<AttendanceSubmissionResult>;
 }
 
 const DEFAULT_TITLE = 'Unit meeting';
+
+/** YYYY-MM-DD in India Standard Time (UTC+5:30, no daylight saving), the server's calendar. */
+const istDay = (value: string | number) => new Date(new Date(value).getTime() + 19_800_000).toISOString().slice(0, 10);
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
@@ -153,6 +159,25 @@ class SupabaseAttendanceService implements IAttendanceService {
       classLabel: classLabel({ className: m.class_name, section: m.section }) ?? '',
       status: 'present',
     }));
+  }
+
+  async getMyAttendance(userId: string): Promise<MyAttendance> {
+    const { data, error } = await supabase
+      .from('attendance_sessions')
+      .select('session_date, submitted_at, geofence_result, location_mocked')
+      .eq('submitted_by', userId)
+      .gte('session_date', `${istDay(Date.now()).slice(0, 7)}-01`);
+    if (error) throw new AttendanceError('Unable to load your attendance.');
+    // A roll proves presence only from inside the school area, with a real
+    // location, on the day itself (apps/web/src/lib/leaderAttendance.ts).
+    const days = new Map<string, boolean>();
+    for (const r of data) {
+      const proven =
+        r.geofence_result === 'inside' && r.location_mocked !== true && istDay(r.submitted_at) === r.session_date;
+      days.set(r.session_date, days.get(r.session_date) === true || proven);
+    }
+    const atSchool = [...days.values()].filter(Boolean).length;
+    return { daysAtSchool: atSchool, daysToCheck: days.size - atSchool };
   }
 
   previewGeofence(evidence: LocationEvidence, session: AttendanceSession): GeofenceValidationResult {

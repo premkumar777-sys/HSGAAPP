@@ -16,6 +16,7 @@ import type {
   AttendanceStatus,
   AttendanceTodayRow,
   GeofenceResult,
+  LeaderAttendanceRow,
 } from '@/services/types';
 
 // ---------------------------------------------------------------------------
@@ -105,11 +106,13 @@ function RangeTable<T extends { id: string }>({
 // Attendance overview (register, percentages, exceptions, settings)
 // ---------------------------------------------------------------------------
 
-type Tab = 'today' | 'register' | 'percentages' | 'exceptions' | 'settings';
+type Tab = 'today' | 'register' | 'percentages' | 'leaders' | 'exceptions' | 'settings';
 
 const listSessions = (from: string, to: string) => attendanceService.listSessions(from, to);
 const getPercentages = (from: string, to: string) => attendanceService.getPercentages(from, to);
 const listExceptions = (from: string, to: string) => attendanceService.listExceptions(from, to);
+const listLeadersWithRolls = (from: string, to: string) => attendanceService.listLeaders(from, to, false);
+const listAllLeaders = (from: string, to: string) => attendanceService.listLeaders(from, to, true);
 
 export function AttendancePage() {
   const { can } = useAuth();
@@ -118,6 +121,7 @@ export function AttendancePage() {
     { id: 'today', label: 'Today', show: true },
     { id: 'register', label: 'Register', show: true },
     { id: 'percentages', label: 'Percentages', show: true },
+    { id: 'leaders', label: 'Leaders', show: true },
     { id: 'exceptions', label: 'Location exceptions', show: can('attendance.correct') || can('attendance.take') },
     { id: 'settings', label: 'Settings', show: can('attendance.configure') },
   ];
@@ -126,6 +130,8 @@ export function AttendancePage() {
   const from = params.get('from') ?? istDate(-29);
   const to = params.get('to') ?? istDate(0);
   const [search, setSearch] = useState('');
+
+  const canListLeaders = can('documents.manage');
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -198,6 +204,14 @@ export function AttendancePage() {
             </div>
           </div>
 
+          {tab === 'leaders' ? (
+            <p className="muted" style={{ marginBottom: 16 }}>
+              A leader’s attendance comes from the rolls they take. “At school” means the roll was sent from inside the
+              school area on that day. “To check” means it was sent from outside, late, or without a location we can
+              check.{canListLeaders ? '' : ' Leaders who took no roll in these dates are not listed.'}
+            </p>
+          ) : null}
+
           <div className="card">
             {tab === 'register' ? (
               <RangeTable<AttendanceSessionSummary>
@@ -211,11 +225,19 @@ export function AttendancePage() {
                 rowHref={(s) => `/attendance/${s.id}`}
                 columns={[
                   { header: 'Date', cell: (s) => dateLabel(s.sessionDate) },
-                  { header: 'Unit', cell: (s) => <Link to={`/attendance/${s.id}`}>{s.unitName}</Link> },
-                  { header: 'School', cell: (s) => s.schoolName },
+                  {
+                    header: 'Unit',
+                    cell: (s) => (
+                      <div>
+                        <Link to={`/attendance/${s.id}`}>{s.unitName}</Link>
+                        <div className="muted small">{s.schoolName}</div>
+                      </div>
+                    ),
+                  },
+                  { header: 'Taken by', cell: (s) => s.submittedByName || '—' },
+                  { header: 'Location', cell: (s) => <GeofenceBadge result={s.geofenceResult} distance={s.distanceM} /> },
                   { header: 'Title', cell: (s) => s.title },
                   { header: 'Present / absent / leave', cell: (s) => `${s.present} / ${s.absent} / ${s.onLeave}` },
-                  { header: 'Location', cell: (s) => <GeofenceBadge result={s.geofenceResult} distance={s.distanceM} /> },
                   { header: 'Corrected', cell: (s) => (s.corrected ? s.corrected : '—'), numeric: true },
                 ]}
               />
@@ -240,6 +262,48 @@ export function AttendancePage() {
                     header: 'Attendance',
                     cell: (m) => (m.percentage === null ? '—' : `${m.percentage.toFixed(1)} %`),
                     numeric: true,
+                  },
+                ]}
+              />
+            ) : tab === 'leaders' ? (
+              <RangeTable<LeaderAttendanceRow>
+                key="leaders"
+                from={from}
+                to={to}
+                load={canListLeaders ? listAllLeaders : listLeadersWithRolls}
+                noun="leaders"
+                emptyHint="Leaders appear here once they take a roll in the app."
+                search={search}
+                columns={[
+                  {
+                    header: 'Leader',
+                    cell: (l) =>
+                      l.lastRollDate ? (
+                        <Link
+                          to={{ search: new URLSearchParams({ tab: 'register', from, to }).toString() }}
+                          onClick={() => setSearch(l.fullName)}
+                          title="Show each roll they took">
+                          {l.fullName}
+                        </Link>
+                      ) : (
+                        l.fullName
+                      ),
+                  },
+                  {
+                    header: 'Unit',
+                    cell: (l) => (
+                      <div>
+                        {l.unitName || '—'}
+                        <div className="muted small">{l.schoolName}</div>
+                      </div>
+                    ),
+                  },
+                  { header: 'Days at school', cell: (l) => l.daysAtSchool, numeric: true },
+                  { header: 'Days to check', cell: (l) => l.daysToCheck || '—', numeric: true },
+                  {
+                    header: 'Last roll',
+                    cell: (l) =>
+                      l.lastRollDate ? dateLabel(l.lastRollDate) : <StatusBadge label="No roll taken" tone="warning" />,
                   },
                 ]}
               />

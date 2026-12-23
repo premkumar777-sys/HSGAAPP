@@ -334,6 +334,19 @@ export interface AttendancePercentageRow {
   percentage: number | null;
 }
 
+/** A leader's own attendance, worked out from the rolls they took. */
+export interface LeaderAttendanceRow {
+  id: string;
+  fullName: string;
+  unitName: string;
+  schoolName: string;
+  /** Days with a roll sent from inside the school area on the day itself. */
+  daysAtSchool: number;
+  /** Days with a roll that does not prove it: outside, no location, test location or sent late. */
+  daysToCheck: number;
+  lastRollDate: string | null;
+}
+
 export interface AttendanceExceptionRow {
   id: string;
   sessionId: string | null;

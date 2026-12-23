@@ -1,6 +1,8 @@
 import { friendlyDbError } from '@/lib/errors';
+import { summariseLeaders } from '@/lib/leaderAttendance';
 import { supabase } from '@/lib/supabase';
 
+import { documentService } from './documentService';
 import type {
   AttendanceExceptionRow,
   AttendancePercentageRow,
@@ -10,6 +12,7 @@ import type {
   AttendanceStatus,
   AttendanceTodayRow,
   GeofenceResult,
+  LeaderAttendanceRow,
 } from './types';
 
 export interface IAttendanceService {
@@ -21,9 +24,18 @@ export interface IAttendanceService {
   correctRecord(recordId: string, status: AttendanceStatus, reason: string): Promise<void>;
   getPercentages(from: string, to: string): Promise<AttendancePercentageRow[]>;
   listExceptions(from: string, to: string): Promise<AttendanceExceptionRow[]>;
+  /**
+   * Each leader's own attendance, from the rolls they took. With
+   * includeWithoutRolls (needs documents.manage, which gives the leader list),
+   * Scout Masters and Guide Captains who took no roll are listed too.
+   */
+  listLeaders(from: string, to: string, includeWithoutRolls: boolean): Promise<LeaderAttendanceRow[]>;
   getSettings(organisationId: string): Promise<AttendanceSettings>;
   updateSettings(settings: AttendanceSettings): Promise<void>;
 }
+
+/** The API returns at most this many rows (max_rows in supabase/config.toml). */
+const API_ROW_LIMIT = 10_000;
 
 const num = (v: number | string | null | undefined) => (v === null || v === undefined ? null : Number(v));
 
@@ -193,6 +205,35 @@ class SupabaseAttendanceService implements IAttendanceService {
       accuracyM: num(r.accuracy_m),
       locationMocked: r.location_mocked,
     }));
+  }
+
+  async listLeaders(from: string, to: string, includeWithoutRolls: boolean): Promise<LeaderAttendanceRow[]> {
+    const [rolls, names, leaders] = await Promise.all([
+      supabase
+        .from('attendance_sessions')
+        .select('unit_id, session_date, submitted_at, submitted_by, submitted_by_name, geofence_result, location_mocked')
+        .gte('session_date', from)
+        .lte('session_date', to),
+      unitNames(),
+      includeWithoutRolls ? documentService.leaderOptions() : [],
+    ]);
+    if (rolls.error) throw new Error('Unable to load leader attendance.');
+    if (rolls.data.length >= API_ROW_LIMIT) throw new Error('Too many rolls in these dates. Choose a shorter period.');
+    return summariseLeaders(
+      rolls.data.map((r) => ({
+        leaderId: r.submitted_by,
+        leaderName: r.submitted_by_name ?? '',
+        unitName: names.get(r.unit_id)?.unit ?? '',
+        schoolName: names.get(r.unit_id)?.school ?? '',
+        sessionDate: r.session_date,
+        submittedAt: r.submitted_at,
+        geofenceResult: r.geofence_result as GeofenceResult,
+        locationMocked: r.location_mocked,
+      })),
+      leaders
+        .filter((l) => /scout master|guide captain/i.test(l.roles))
+        .map((l) => ({ id: l.userId, name: l.name })),
+    );
   }
 
   async getSettings(organisationId: string): Promise<AttendanceSettings> {

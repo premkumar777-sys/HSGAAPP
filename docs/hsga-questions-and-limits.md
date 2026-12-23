@@ -50,8 +50,6 @@ notifications).
     own?
 12. **How many days late may a roll be submitted?** Today: 2 days.
 13. **Does leave count against attendance?** Today: no.
-14. **Should members check themselves in**, or only leaders take the roll
-    (today)?
 15. **Fake (mocked) phone location:** flag only (today) or refuse?
 16. **More than one session a day**, and fixed meeting days or times?
 17. **Who is alerted about flagged rolls**, and should a unit that has not
@@ -59,6 +57,11 @@ notifications).
 18. **Storing exact GPS coordinates:** the app keeps the leader's
     coordinates with each roll as evidence (PRD §11). How long should they
     be kept, and who may see them?
+58. **Leaders' own attendance** is counted from the rolls they take. If two
+    leaders come on the same day, only the one who takes the roll is counted.
+    Is that enough, or must each leader check in separately? With fixed
+    meeting days (question 16) it could also show days missed and a
+    percentage.
 
 ### Training, badges and certificates
 
@@ -289,6 +292,11 @@ Still to do:
   sign in, so their unit leader registers them.
 - **56, in part: should children get pushes on their own phones?** No:
   students do not sign in. The rest of question 56 is still open.
+- **14. Should members check themselves in?** No: students do not sign in, so
+  only leaders take the roll.
+- **How is attendance taken?** (23 Dec 2026) By GPS against the school's saved
+  coordinates, with no QR code to scan. The leader's own attendance is
+  recorded too, from the same roll.
 - **26 to 30. Certificates: set aside** (23 Dec 2026, told to the team by
   HSGA; written confirmation still to come). HSGA provides the certificates
   itself, because signatures and authorities differ by school and district.

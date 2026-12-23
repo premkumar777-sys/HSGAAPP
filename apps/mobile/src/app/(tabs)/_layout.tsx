@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Award, Home, QrCode, User, Users } from 'lucide-react-native';
+import { Award, Home, MapPin, User, Users } from 'lucide-react-native';
 import { Platform, StyleSheet } from 'react-native';
 
 import { Palette, Spacing, Typography } from '@/constants/theme';
@@ -29,7 +29,7 @@ export default function TabLayout() {
         options={{
           title: 'Attendance',
           tabBarLabel: 'Attendance',
-          tabBarIcon: ({ color, size }) => <QrCode size={size ?? 22} color={color} />,
+          tabBarIcon: ({ color, size }) => <MapPin size={size ?? 22} color={color} />,
         }}
       />
       <Tabs.Screen
