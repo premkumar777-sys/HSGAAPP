@@ -9,6 +9,7 @@ import { Button, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/com
 import { MemberCertificatesCard } from '@/pages/CertificatePages';
 import { MemberTrainingCard } from '@/pages/TrainingPages';
 import { useServiceData } from '@/hooks/useServiceData';
+import { MEMBER_LOGIN_ENABLED } from '@/lib/features';
 import { EMPTY_MEMBER_CONTACTS, EMPTY_MEMBER_DETAILS, memberService } from '@/services/memberService';
 import { orgService } from '@/services/orgService';
 import type {
@@ -70,7 +71,9 @@ export function MembersPage() {
         { header: 'Unit', cell: (m) => m.unitName },
         { header: 'School', cell: (m) => m.schoolName },
         { header: 'Status', cell: (m) => statusBadge(m.status) },
-        { header: 'App sign-in', cell: (m) => (m.hasLogin ? 'Yes' : '—') },
+        ...(MEMBER_LOGIN_ENABLED
+          ? [{ header: 'App sign-in', cell: (m: MemberSummary) => (m.hasLogin ? 'Yes' : '—') }]
+          : []),
       ]}
     />
   );
@@ -423,7 +426,7 @@ export function MemberPage() {
         <DocumentsCard ownerType="member" ownerId={m.id} canManage={can('documents.manage')} />
       ) : null}
       {can('members.contacts.read') ? <ContactsCard memberId={m.id} canEdit={canManage} /> : null}
-      {canManage ? <AppLoginCard member={m} onCreated={member.reload} /> : null}
+      {canManage && MEMBER_LOGIN_ENABLED ? <AppLoginCard member={m} onCreated={member.reload} /> : null}
     </>
   );
 }

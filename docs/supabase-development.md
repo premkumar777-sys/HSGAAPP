@@ -173,7 +173,8 @@ changes, update it and build again. Only this variant allows plain `http`
 The development-only "test location" button is not in an APK, so a check-in
 uses the phone's real location.
 
-Members without an email sign in with their Member ID, which the app maps to
+Student sign-in is switched off (docs/data-model.md). When it is on, members
+without an email sign in with their Member ID, which the app maps to
 `<member id in lower case>@members.hsga-tg.invalid` (see
 `apps/mobile/src/lib/memberLogin.ts`). The Members module must create member
 accounts with exactly that address.

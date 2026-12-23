@@ -13,6 +13,10 @@
 // in one transaction.
 //
 // Never log request bodies, Member IDs or passwords from here.
+//
+// SWITCHED OFF: HSGA confirmed on 23 Dec 2026 that students do not sign in.
+// Every request is refused unless the MEMBER_LOGINS secret is "on"
+// (docs/data-model.md, "Student sign-in is switched off").
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
 
 const MEMBER_LOGIN_DOMAIN = 'members.hsga-tg.invalid';
@@ -49,6 +53,7 @@ function temporaryPassword(): string {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return reply(req, 405, { error: 'Method not allowed.' });
+  if (Deno.env.get('MEMBER_LOGINS') !== 'on') return reply(req, 403, { error: 'Student sign-in is switched off.' });
 
   const authorization = req.headers.get('Authorization');
   if (!authorization?.startsWith('Bearer ')) return reply(req, 401, { error: 'Sign in first.' });

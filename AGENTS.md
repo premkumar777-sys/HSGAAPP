@@ -18,7 +18,7 @@ Mobile-specific Expo guidance lives in `apps/mobile/AGENTS.md`; read both.
 | Admin web | `apps/web`: React + Vite + TypeScript, React Router. Dev server on port 5180. |
 | Shared | `packages/` (planned): database types generated from Supabase, shared validation. |
 | Backend | `supabase/` (planned): Supabase Postgres + RLS + Auth + database functions (RPC) + Edge Functions + private Storage. No separate API server. |
-| Auth | Email + password, and Member ID + password (mapped to an internal email). TOTP for privileged users. **No phone OTP.** |
+| Auth | Email + password, for staff only. Students do not sign in (HSGA, 23 Dec 2026); the Member ID sign-in is switched off. TOTP for privileged users. **No phone OTP.** |
 | Messaging | In-app notifications, push (FCM), email. **No SMS or WhatsApp** (paid). |
 | i18n | English, Telugu, Hindi, Urdu (Urdu is right-to-left). |
 
