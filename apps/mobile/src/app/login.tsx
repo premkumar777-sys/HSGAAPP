@@ -15,12 +15,13 @@ import { Eye, EyeOff, Lock, LogIn, Mail, Shield } from 'lucide-react-native';
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { BrandLogo, Button, Card, CardBody, TextInput } from '@/components/ui';
 import { useAuth } from '@/auth/AuthContext';
+import { MEMBER_LOGIN_ENABLED } from '@/lib/memberLogin';
 import { LoginMethod } from '@/services/types';
 
 export default function LoginScreen() {
   const { signIn, signedOutReason } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<LoginMethod>('memberId');
+  const [activeTab, setActiveTab] = useState<LoginMethod>(MEMBER_LOGIN_ENABLED ? 'memberId' : 'email');
 
   // All credential fields start empty. Never pre-fill credentials.
   const [email, setEmail] = useState('');
@@ -111,24 +112,26 @@ export default function LoginScreen() {
           <Card style={styles.card}>
             <CardBody style={styles.cardBody}>
               {/* Method Switcher Tabs */}
-              <View style={styles.tabContainer} accessibilityRole="tablist">
-                {tabs.map((tab) => (
-                  <Pressable
-                    key={tab.key}
-                    onPress={() => switchTab(tab.key)}
-                    accessible={true}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: activeTab === tab.key }}
-                    accessibilityLabel={`${tab.label} login`}
-                    style={[styles.tab, activeTab === tab.key && styles.tabActive]}>
-                    <Text
-                      style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}
-                      numberOfLines={1}>
-                      {tab.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+              {MEMBER_LOGIN_ENABLED ? (
+                <View style={styles.tabContainer} accessibilityRole="tablist">
+                  {tabs.map((tab) => (
+                    <Pressable
+                      key={tab.key}
+                      onPress={() => switchTab(tab.key)}
+                      accessible={true}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: activeTab === tab.key }}
+                      accessibilityLabel={`${tab.label} login`}
+                      style={[styles.tab, activeTab === tab.key && styles.tabActive]}>
+                      <Text
+                        style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}
+                        numberOfLines={1}>
+                        {tab.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
 
               {errorMessage ? (
                 <View style={styles.errorBox}>

@@ -143,8 +143,6 @@ notifications).
     hike, training camp, competition, service project, other.
 50. **The camp-roll distance:** default 300 m from the site, changeable per
     event. Is that right for large campsites?
-51. **Can Members see camps and register themselves**, or only through
-    their unit leader? Today: only through their leader.
 52. **Photo consent for camp photos.** Camp photos usually show children.
     Does HSGA have (or need) a guardian's consent to photograph members and
     keep the photos? Who may see them? Today: everyone who can see the camp
@@ -171,8 +169,7 @@ notifications).
     attendance alerts show only "Security alert" or "Attendance alert",
     because they can name people or network addresses and a lock screen can
     be seen by anyone nearby. Pushes pass through Expo and Google
-    (Firebase) to reach the phone. Is that acceptable, and should members
-    (children) receive pushes on their own phones at all?
+    (Firebase) to reach the phone. Is that acceptable?
 
 ### Hosting
 
@@ -231,10 +228,9 @@ These are not questions; they are things to tell HSGA honestly.
   to open.
 - **Member history** will gain projects and finance once those modules
   exist.
-- **Camps and events, still to come:** budget and expenses (finance),
-  certificates of participation (question 29) and member self-registration
-  (question 51). Camp photos are a list of files, opened one at a time;
-  there is no photo gallery yet.
+- **Camps and events, still to come:** budget and expenses (finance) and
+  certificates of participation (question 29). Camp photos are a list of
+  files, opened one at a time; there is no photo gallery yet.
 - **Camp roll without signal, its limits:**
   - The phone must open the camp (or the camp list) once with signal
     before the trip, so the member list is saved on it.
@@ -263,8 +259,8 @@ These are not questions; they are things to tell HSGA honestly.
 - **Two-step sign-in has no backup codes:** a lost phone means asking the
   administrator to reset it. The Super Admin's own reset needs another
   administrator who manages users.
-- **Members (Member ID sign-in) are not offered two-step sign-in**; it is
-  meant for staff.
+- **Students have no sign-in** (see "Answered"). Leaders and officials do
+  everything for them; parents and students see nothing in the app.
 
 ### Setup to remember when going live
 
@@ -291,3 +287,11 @@ Still to do:
 ## Answered
 
 (Move questions here with HSGA's answer and the date.)
+
+- **Do students need a login?** No (meeting on 22 Dec 2026, confirmed on
+  23 Dec 2026). Only officials, school coordinators, Scout Masters and Guide
+  Captains sign in. Student sign-in is switched off, not deleted.
+- **51. Can Members see camps and register themselves?** No: students do not
+  sign in, so their unit leader registers them.
+- **56, in part: should children get pushes on their own phones?** No:
+  students do not sign in. The rest of question 56 is still open.

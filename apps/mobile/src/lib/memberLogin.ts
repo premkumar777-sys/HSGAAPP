@@ -1,4 +1,11 @@
 /**
+ * Students do not sign in (HSGA, 23 Dec 2026), so the sign-in screen asks only
+ * for an email. The server refuses student accounts too: see
+ * docs/data-model.md, "Student sign-in is switched off".
+ */
+export const MEMBER_LOGIN_ENABLED: boolean = false;
+
+/**
  * Member ID sign-in (handoff decision): every account signs in to Supabase
  * Auth with an email. Members who have no email of their own sign in with
  * their HSGA Member ID, which maps to an internal address on a reserved,

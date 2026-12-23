@@ -186,6 +186,12 @@ Migration `20261219150000_members.sql` adds the member / student master
   name and phone for members under 18.
 - `update_member` edits, transfers (the caller must manage both units;
   the member's app sign-in follows them) and deactivates.
+- **Student sign-in is switched off** (HSGA, 23 Dec 2026: students do not
+  need a login). The `create-member-login` function refuses every request,
+  the portal hides "Create app sign-in" and the app asks only for an email.
+  To bring it back: set the function secret `MEMBER_LOGINS=on` and set
+  `MEMBER_LOGIN_ENABLED` to true in `apps/web/src/lib/features.ts` and
+  `apps/mobile/src/lib/memberLogin.ts` (new APK needed). How it works when on:
 - App sign-in: the `create-member-login` Edge Function creates an Auth user
   `<member id lowercase>@members.hsga-tg.invalid` with a temporary
   password shown once, and calls `link_member_account` (service role only)
@@ -784,7 +790,8 @@ phones (migration `20261221120000_push_notifications.sql`).
   code first. Saving the new password records `auth.password_changed` and
   signs the account out on every device. The answer to the request never
   says whether the account exists.
-- **Members** (Member ID, no real email): a leader with `members.manage`
+- **Members** (switched off with student sign-in; Member ID, no real
+  email): a leader with `members.manage`
   over the member presses "Reset password" on the member's page. The
   `create-member-login` function (`action: 'reset'`) checks the leader with
   their own token, then `prepare_member_password_reset` (service role only)
