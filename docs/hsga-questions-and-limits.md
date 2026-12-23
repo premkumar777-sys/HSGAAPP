@@ -35,6 +35,11 @@ notifications).
 8. **Membership validity and renewal rules** (how long, when to renew).
 9. **Should the Secretary / Treasurer see member records** (for fees)?
    Today: no, they see schools only.
+57. **Do students need an ID card?** The app's membership card shows only
+    the signed-in person's own card, and students no longer sign in, so
+    nobody can show or print a student's card today. The PRD does not ask
+    for one. If HSGA wants it: a printable card from the portal, and what
+    should be on it (photo, Member ID, school, valid until)?
 
 ### Attendance
 
