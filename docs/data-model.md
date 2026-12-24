@@ -64,8 +64,8 @@ scope depth does not match it (SQLSTATE `23514`):
 |---|---|---|---|
 | `super_admin` | Super Admin | organisation | every permission |
 | `state_official` | State Officials | organisation | hierarchy read |
-| `secretary` | Secretary | organisation | hierarchy read, `finance.read` |
-| `treasurer` | Treasurer | organisation | hierarchy read, `finance.read` |
+| `secretary` | Secretary | organisation | hierarchy read, finance (see "Finance") |
+| `treasurer` | Treasurer | organisation | hierarchy read, finance (see "Finance") |
 | `district_official` | District Officials | district | hierarchy read |
 | `school_coordinator` | Principal / School Coordinator | school | hierarchy read |
 | `scout_master` | Scout Master | unit | hierarchy read |
@@ -74,12 +74,7 @@ scope depth does not match it (SQLSTATE `23514`):
 
 "Hierarchy read" is `organisations.read`, `districts.read`, `schools.read` and
 `units.read`. `users.manage` and `audit.read` belong to Super Admin only.
-Finance write permissions are deliberately not defined until HSGA confirms fee
-rules and approval chains (PRD §15). The foundation codes were renamed in place
-(`organisation_admin` → `super_admin`, `district_admin` → `district_official`,
-`unit_leader` → `scout_master`), keeping their ids. A permission added later is
-not granted to Super Admin automatically; each new permission's role mapping is
-an explicit, reviewed migration.
+Finance permissions follow HSGA's answers of 24 Dec 2026; see "Finance".
 
 The RLS check intersects permissions with the assignment scope. Changing a
 catalog mapping or assigning a role is a trusted administrative operation,
@@ -489,7 +484,7 @@ summary, four registers and a camps report, each saved as PDF, Excel or CSV.
   - It loads each event in turn, six at a time. If there are ever hundreds,
     move it to one database function and give it its own name in
     `log_report_export`.
-- Not yet: finance, inventory and project reports, which come with those
+- School fees and expenses are exported from the Finance page. Not yet: project reports, which come with those
   modules.
 
 Open questions for HSGA:
@@ -647,6 +642,64 @@ shows a leader their check-in for today, their unit (active members, their
 days at school this month) and a "Needs your attention" list. Mobile
 notifications now read the same notifications as the portal (no sample
 notices). At full size the call takes about 0.04 s.
+
+## Finance
+
+PRD §15, as HSGA described it on 24 Dec 2026 (migration `20261225090000`).
+Money is tracked **per school**: no fees or balances for students. No
+vendors, no stock, no online payment inside the system.
+
+**Bills** (`school_bills`, `school_bill_lines`), called slips on screen:
+
+1. The Super Admin or Secretary sets the fees (`fee_rates`): registration,
+   renewal, exam, camp, Scout uniform, Guide uniform. A slip keeps the price
+   it was sent with.
+2. The School Coordinator asks for uniforms with sizes (`request_uniforms`).
+   The Super Admin or Secretary approves with the cost or rejects with a
+   reason (`decide_uniform_request`). Other fees are sent without a request,
+   to one or many schools at once, one slip each (`bill_schools`).
+3. The slip gets its number then (`INV-2026-27-0001`, counting up per
+   financial year without gaps) and shows HSGA's bank details
+   (`finance_payee`, changed only by the Super Admin; every change alerts the
+   finance office).
+4. The school pays the **full amount in one payment** and enters it
+   (`enter_school_payment`): for UPI or bank, the reference number and the
+   receiver; for cash or cheque, who collects it and when, before handing it
+   over. A receiver that is not HSGA's account, or a reference number already
+   on another slip, is marked for the office.
+5. The office marks it completed when the money has arrived, or sends it back
+   with a reason (`decide_school_payment`).
+6. For uniforms, the office marks them sent and the school received
+   (`mark_uniforms`).
+
+Status: `requested` → `unpaid` or `rejected`; `unpaid` → `payment_sent` →
+`completed` (or back to `unpaid`); `requested` or `unpaid` → `cancelled`.
+
+**Expenses**: entered by the office (`add_expense`), counted only after a
+Super Admin approves them, never the person who entered them
+(`decide_expense`).
+
+**The ledger** (`finance_ledger`) holds money in (+) and out (−) in whole
+paise. A trigger refuses any change or deletion, also for the server's own
+functions; what a payment or expense said cannot be changed either. A mistake
+(for example a cheque that bounced) is undone by the Super Admin with a
+reason, which adds an opposite line. Received, spent and balance come from
+the ledger; "still to come" is the unpaid slips (`finance_overview`).
+
+| Permission | Roles |
+| --- | --- |
+| `finance.read` (every school's slips, totals, expenses) | Super Admin, Secretary, Treasurer |
+| `finance.fees` (fees, approve requests, send fees, cancel a slip) | Super Admin, Secretary |
+| `finance.record` (mark completed, mark sent, enter expenses) | Super Admin, Secretary, Treasurer |
+| `finance.admin` (approve expenses, undo, bank details) | Super Admin |
+| `finance.school` (own school's slips, requests and payments) | School Coordinator, Super Admin |
+
+All tables are closed; everything goes through the functions. Every step is
+in the audit log, without account numbers. Alerts use the notification kind
+`finance`; a phone push never shows the amount.
+
+Portal: Finance (`/finance`) for the office, Fees & uniforms (`/fees`) for
+schools, and the printable slip (`/fees/<id>/slip`).
 
 ## Two-step sign-in and session timeouts
 

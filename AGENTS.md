@@ -69,4 +69,4 @@ The code is identical on Supabase free and paid plans; the plan choice only affe
 3. List every file you changed and anything you could not verify.
 4. **Never invent requirements.** If something is unclear, write it down as a question.
 5. Anything touching auth, RLS, finance, audit, migrations or attendance logic must be **hand-reviewed** by a developer before merge.
-6. Do not start finance, inventory or vendor modules until HSGA confirms fee amounts and approval chains.
+6. Do not build inventory (stock), vendor or per-student fee features: HSGA does not need them (24 Dec 2026). Fee amounts are typed in by HSGA, never written in code.

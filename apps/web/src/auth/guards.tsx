@@ -20,9 +20,10 @@ export function RequireAuth() {
 
 /**
  * Blocks a page the user's permissions don't include (e.g. typing /finance
- * directly). UI only: the database rejects the data regardless.
+ * directly). With several permissions, any one of them is enough. UI only: the
+ * database rejects the data regardless.
  */
-export function RequirePermission({ permission }: { permission: PermissionCode }) {
+export function RequirePermission({ permission }: { permission: PermissionCode | PermissionCode[] }) {
   const { can } = useAuth();
-  return can(permission) ? <Outlet /> : <NotFoundPage />;
+  return [permission].flat().some(can) ? <Outlet /> : <NotFoundPage />;
 }

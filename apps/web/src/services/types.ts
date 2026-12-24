@@ -16,6 +16,10 @@ export type PermissionCode =
   | 'users.manage'
   | 'audit.read'
   | 'finance.read'
+  | 'finance.fees'
+  | 'finance.record'
+  | 'finance.admin'
+  | 'finance.school'
   | 'districts.manage'
   | 'schools.manage'
   | 'schools.approve'
@@ -637,7 +641,7 @@ export interface BadgeRegisterRow {
 }
 
 export type ReportName =
-  'summary' | 'members' | 'leader_attendance' | 'badges' | 'certificates' | 'camps';
+  | 'summary' | 'members' | 'leader_attendance' | 'badges' | 'certificates' | 'camps' | 'school_fees' | 'expenses';
 
 // ---------------------------------------------------------------------------
 // Camps and events
@@ -788,4 +792,191 @@ export interface EventPerson {
   userId: string;
   name: string;
   roleName: string;
+}
+
+// ---------------------------------------------------------------------------
+// Finance: money is whole paise, tracked per school
+// ---------------------------------------------------------------------------
+
+export type FeeType = 'registration' | 'renewal' | 'exam' | 'camp' | 'uniform_scouts' | 'uniform_guides';
+export type BillStatus = 'requested' | 'rejected' | 'unpaid' | 'payment_sent' | 'completed' | 'cancelled';
+export type PaymentMethod = 'upi' | 'bank' | 'cash' | 'cheque';
+
+/** HSGA's own account, printed on every slip. */
+export interface Payee {
+  payeeName: string;
+  bankName: string;
+  accountNumber: string;
+  ifsc: string;
+  upiId: string;
+  address: string;
+}
+
+export interface FinanceSetup {
+  /** Paise; a fee that has not been set is missing. */
+  rates: Partial<Record<FeeType, number>>;
+  payee: Payee | null;
+}
+
+/** One line of a list of bills. A uniform request has no number or total until HSGA approves it. */
+export interface SchoolBill {
+  id: string;
+  billNumber: string | null;
+  kind: 'uniform' | 'fees';
+  status: BillStatus;
+  schoolId: string;
+  schoolName: string;
+  districtName: string;
+  /** What it is for, e.g. "6 Scout uniforms, 4 Guide uniforms". */
+  summary: string;
+  totalPaise: number | null;
+  createdAt: string;
+  issuedAt: string | null;
+  completedAt: string | null;
+  method: PaymentMethod | null;
+  collectorName: string | null;
+  handoverAt: string | null;
+  paymentEnteredAt: string | null;
+  /** False when the money went to an account that is not HSGA's; null when that cannot be told. */
+  receiverMatches: boolean | null;
+  sentAt: string | null;
+  receivedAt: string | null;
+}
+
+export interface BillLine {
+  id: string;
+  feeType: FeeType;
+  label: string;
+  description: string | null;
+  size: string | null;
+  quantity: number;
+  unitPaise: number | null;
+  amountPaise: number | null;
+  /** The price set under Fees, to start from when approving. */
+  setPaise: number | null;
+}
+
+export interface BillPayment {
+  id: string;
+  method: PaymentMethod;
+  amountPaise: number;
+  status: 'waiting' | 'confirmed' | 'returned' | 'reversed';
+  referenceNumber: string | null;
+  receiverName: string | null;
+  receiverAccount: string | null;
+  receiverIfsc: string | null;
+  paidOn: string | null;
+  receiverMatches: boolean | null;
+  /** The same reference number is on another slip (shown to the HSGA office only). */
+  referenceUsed: boolean;
+  collectorName: string | null;
+  handoverAt: string | null;
+  chequeNumber: string | null;
+  chequeBank: string | null;
+  enteredBy: string;
+  enteredAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  reversedBy: string | null;
+  reversedAt: string | null;
+  reversalReason: string | null;
+}
+
+export interface SchoolBillDetail {
+  id: string;
+  billNumber: string | null;
+  kind: 'uniform' | 'fees';
+  status: BillStatus;
+  totalPaise: number | null;
+  note: string | null;
+  school: { name: string; code: string; hsgauid: string | null; address: string | null; district: string };
+  lines: BillLine[];
+  payments: BillPayment[];
+  payee: Payee | null;
+  issuedAt: string | null;
+  completedAt: string | null;
+  sentAt: string | null;
+  receivedAt: string | null;
+  decisionNote: string | null;
+  cancelReason: string | null;
+  /** Who did what and when, oldest first. */
+  history: { at: string; text: string; by: string; note?: string | null }[];
+  /** What the viewer may do now. The server checks again. */
+  can: Record<'decide' | 'withdraw' | 'cancel' | 'pay' | 'confirm' | 'undo' | 'send' | 'receive', boolean>;
+}
+
+export interface UniformItem {
+  wing: 'scouts' | 'guides';
+  size: string;
+  quantity: number;
+}
+
+/** What the form holds; only the fields of the chosen method are sent. */
+export interface PaymentInput {
+  method: PaymentMethod;
+  amountPaise: number;
+  /** UPI and bank transfer */
+  referenceNumber: string;
+  receiverName: string;
+  receiverAccount: string;
+  receiverIfsc: string;
+  paidOn: string;
+  /** Cash and cheque */
+  collectorName: string;
+  handoverAt: string;
+  chequeNumber: string;
+  chequeBank: string;
+}
+
+export interface FeeLineInput {
+  feeType: FeeType;
+  description: string;
+  quantity: number;
+  unitPaise: number;
+}
+
+export type ExpenseCategory = 'camp' | 'training' | 'uniforms' | 'travel' | 'printing' | 'office' | 'other';
+export type ExpenseStatus = 'submitted' | 'approved' | 'rejected' | 'reversed';
+
+export interface Expense {
+  id: string;
+  expenseNumber: string;
+  category: ExpenseCategory;
+  description: string;
+  paidTo: string;
+  amountPaise: number;
+  spentOn: string;
+  billReference: string | null;
+  status: ExpenseStatus;
+  enteredBy: string;
+  enteredAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  reversalReason: string | null;
+  /** The viewer entered it, so someone else must approve it. */
+  mine: boolean;
+}
+
+export interface ExpenseInput {
+  category: ExpenseCategory;
+  description: string;
+  paidTo: string;
+  amountPaise: number;
+  spentOn: string;
+  billReference: string;
+}
+
+export interface FinanceOverview {
+  collectedPaise: number;
+  spentPaise: number;
+  balancePaise: number;
+  toBePaidPaise: number;
+  onTheWayPaise: number;
+  requests: number;
+  unpaid: number;
+  paymentsToCheck: number;
+  uniformsToSend: number;
+  expensesToApprove: number;
 }

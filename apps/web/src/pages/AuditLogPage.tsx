@@ -25,6 +25,7 @@ const MODULES: Record<string, string> = {
   certificate_template: 'Certificate templates',
   district: 'Districts',
   event: 'Camps & events',
+  finance: 'Finance',
   document: 'Documents',
   member: 'Members',
   member_contacts: 'Member contacts (restricted)',
@@ -85,6 +86,23 @@ const VERBS: Record<string, string> = {
   roll_blocked: 'Camp roll refused (location)',
   attendance_corrected: 'Camp attendance corrected',
   report_submitted: 'Final report submitted',
+  fees_changed: 'Fees changed',
+  bank_details_changed: 'HSGA bank details changed',
+  uniforms_requested: 'Uniforms requested',
+  request_approved: 'Uniform request approved',
+  request_rejected: 'Uniform request rejected',
+  school_billed: 'Fees sent to a school',
+  bill_cancelled: 'Slip cancelled',
+  payment_entered: 'Payment entered',
+  payment_confirmed: 'Payment received',
+  payment_not_received: 'Payment not received',
+  payment_undone: 'Payment undone',
+  uniforms_sent: 'Uniforms sent',
+  uniforms_received: 'Uniforms received',
+  expense_entered: 'Expense entered',
+  expense_approved: 'Expense approved',
+  expense_rejected: 'Expense rejected',
+  expense_undone: 'Expense undone',
 };
 
 const humanise = (text: string) => text.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -115,6 +133,8 @@ function recordHref(e: AuditEvent): string | null {
       return `/schools/${e.entityId}`;
     case 'certificate':
       return `/certificates/${e.entityId}`;
+    case 'school_bill':
+      return `/fees/${e.entityId}`;
     default:
       return null;
   }

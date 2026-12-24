@@ -6,7 +6,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/PasswordResetPages';
 import { DistrictsPage, SchoolsPage, UnitsPage } from '@/pages/OrganisationPages';
-import { ComingSoonPage, NotFoundPage } from '@/pages/StatusPages';
+import { NotFoundPage } from '@/pages/StatusPages';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { NewSchoolPage, SchoolPage } from '@/pages/SchoolPage';
@@ -21,6 +21,8 @@ import { AccountSecurityPage, SignInSecurityPage } from '@/pages/SecurityPages';
 import { CertificatePage, CertificatePrintPage, CertificatesPage } from '@/pages/CertificatePages';
 import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
 import { EventPage, EventsPage, NewEventPage } from '@/pages/EventPages';
+import { BillSchoolsPage, FinancePage } from '@/pages/FinancePages';
+import { BillPage, RequestUniformsPage, SchoolFeesPage, SlipPage } from '@/pages/SchoolFeesPages';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -36,6 +38,10 @@ export const router = createBrowserRouter([
       {
         element: <RequirePermission permission="certificates.read" />,
         children: [{ path: 'certificates/:certificateId/print', element: <CertificatePrintPage /> }],
+      },
+      {
+        element: <RequirePermission permission={['finance.read', 'finance.school']} />,
+        children: [{ path: 'fees/:billId/slip', element: <SlipPage /> }],
       },
       {
         element: <AppLayout />,
@@ -85,7 +91,19 @@ export const router = createBrowserRouter([
           { element: <RequirePermission permission="events.manage" />, children: [{ path: 'events/new', element: <NewEventPage /> }] },
           { element: <RequirePermission permission="documents.read" />, children: [{ path: 'documents', element: <DocumentsPage /> }] },
           { element: <RequirePermission permission="members.read" />, children: [{ path: 'reports', element: <ReportsPage /> }] },
-          { element: <RequirePermission permission="finance.read" />, children: [{ path: 'finance', element: <ComingSoonPage title="Finance" phase="Phase 5" /> }] },
+          { element: <RequirePermission permission="finance.read" />, children: [{ path: 'finance', element: <FinancePage /> }] },
+          { element: <RequirePermission permission="finance.fees" />, children: [{ path: 'finance/bill', element: <BillSchoolsPage /> }] },
+          {
+            element: <RequirePermission permission="finance.school" />,
+            children: [
+              { path: 'fees', element: <SchoolFeesPage /> },
+              { path: 'fees/request', element: <RequestUniformsPage /> },
+            ],
+          },
+          {
+            element: <RequirePermission permission={['finance.read', 'finance.school']} />,
+            children: [{ path: 'fees/:billId', element: <BillPage /> }],
+          },
           {
             element: <RequirePermission permission="users.manage" />,
             children: [
