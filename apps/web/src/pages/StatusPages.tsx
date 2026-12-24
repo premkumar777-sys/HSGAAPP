@@ -1,18 +1,5 @@
 import { Link } from 'react-router';
 
-import { EmptyState, PageHeader } from '@/components/ui';
-
-export function ComingSoonPage({ title, phase }: { title: string; phase: string }) {
-  return (
-    <>
-      <PageHeader title={title} />
-      <div className="card">
-        <EmptyState title="Coming soon" description={`Planned for ${phase} of the PRD roadmap.`} />
-      </div>
-    </>
-  );
-}
-
 export function NotFoundPage() {
   return (
     <div className="card">

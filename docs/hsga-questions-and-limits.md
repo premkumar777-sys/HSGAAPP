@@ -7,7 +7,8 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 24 Dec 2026 (leaders check in; student attendance removed).
+Last updated: 24 Dec 2026 (finance; leaders check in; student attendance
+removed).
 
 ---
 
@@ -113,17 +114,17 @@ Last updated: 24 Dec 2026 (leaders check in; student attendance removed).
     leaders or State Officials.
 38. **How long should documents be kept** after a member or leader leaves?
 
-### Modules waiting on HSGA (not started)
+### Finance
 
-39. **Finance (PRD §15):** fee rules, who collects and approves payments,
-    receipt format, and the approval chain for expenses.
-40. **Uniform and inventory (PRD §16):** items, sizes, stock locations, who
-    approves stock changes.
-41. **Vendors (PRD §17):** what is recorded about vendors and purchases.
-42. **Camps and events (PRD §18):** planning, approval, registration, camp
-    roll, photos and documents, and camps in member history are built (see
-    "Camps and events" below); fees and expenses wait for the finance
-    answers (question 39).
+61. **The slip:** a photo of the slip HSGA uses now, and the office address to
+    print on it. Today: a simple invoice with the emblem, a number, the items,
+    the total and HSGA's bank details.
+62. **HSGA's bank and UPI details:** the Super Admin types them into Finance,
+    Fees and bank details. Slips cannot say where to pay until then.
+63. **The fee amounts:** also typed there by the Super Admin or Secretary.
+64. **Camp fees and camp expenses:** should they be linked to the camp, so its
+    page shows what it cost? Today a camp fee is a line on the school's slip
+    and an expense has the kind "Camps and events".
 
 ### Camps and events
 
@@ -137,7 +138,7 @@ Last updated: 24 Dec 2026 (leaders check in; student attendance removed).
     general guardian consent; medical details per participant are not
     collected, because they are sensitive data about minors.
 48. **Fees, budget and expenses for camps** (PRD §18 "budget"): wait for
-    the finance rules (question 39).
+    the finance link (question 64).
 49. **Which kinds of events does HSGA run?** Today: camp, rally, jamboree,
     hike, training camp, competition, service project, other.
 50. **The camp-roll distance:** default 300 m from the site, changeable per
@@ -228,9 +229,14 @@ These are not questions; they are things to tell HSGA honestly.
 - **Search:** District Officials (and others who don't manage users) don't
   see district-level leaders in search, because there is no page for them
   to open.
-- **Member history** will gain projects and finance once those modules
-  exist.
-- **Camps and events, still to come:** budget and expenses (finance).
+- **Member history** will gain projects once that module exists. Finance is
+  per school, so it is not in a member's history.
+- **Finance** is on the web portal only, not in the phone app. A photo of an
+  expense's bill cannot be attached yet (only its number). GST is not on the
+  slip.
+- **An expense needs two people:** whoever enters it cannot approve it, so a
+  Super Admin's own expense waits for the other Super Admin.
+- **Camps and events, still to come:** budget and expenses (question 64).
   Camp photos are a list of files, opened one at a time; there is no photo
   gallery yet. Certificates of participation are set aside (question 29).
 - **Camp roll without signal, its limits:**
@@ -301,6 +307,14 @@ Still to do:
   sign in, so their unit leader registers them.
 - **56, in part: should children get pushes on their own phones?** No:
   students do not sign in. The rest of question 56 is still open.
+- **39. Finance** (told to the team, 24 Dec 2026; not in writing yet). Fees are
+  registration, renewal, exam, camp and uniform, set by the Super Admin or
+  Secretary. They are for the school; nothing per student. The school asks
+  for uniforms, HSGA approves with the cost or rejects with a reason. The
+  school pays the full amount once, with its own PhonePe, Google Pay or bank,
+  or by cash or cheque through a named collector. HSGA marks it completed when
+  the money arrives. The admin approves expenses.
+- **40 and 41. Uniform stock and vendors:** not needed (24 Dec 2026).
 - **Is student attendance needed?** No (told to the team by phone,
   24 Dec 2026; written confirmation still to come, because the PRD asks for
   it). Student rolls were removed from the database, the portal and the app.

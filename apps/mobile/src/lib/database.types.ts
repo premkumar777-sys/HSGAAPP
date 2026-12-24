@@ -407,6 +407,98 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"expenses": {
+                  Row: {
+                    "amount_paise": number,"bill_reference": string | null,"category": string,"created_at": string,"created_by": string | null,"created_by_name": string,"decided_at": string | null,"decided_by": string | null,"decided_by_name": string | null,"decision_note": string | null,"description": string,"expense_number": string,"id": string,"organisation_id": string,"paid_to": string,"reversal_reason": string | null,"reversed_at": string | null,"reversed_by_name": string | null,"spent_on": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"bill_reference"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"created_by_name": string,"decided_at"?: string | null,"decided_by"?: string | null,"decided_by_name"?: string | null,"decision_note"?: string | null,"description": string,"expense_number": string,"id"?: string,"organisation_id": string,"paid_to": string,"reversal_reason"?: string | null,"reversed_at"?: string | null,"reversed_by_name"?: string | null,"spent_on": string,"status"?: string
+                  }
+                  Update: {
+                    "amount_paise"?: number,"bill_reference"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decided_by_name"?: string | null,"decision_note"?: string | null,"description"?: string,"expense_number"?: string,"id"?: string,"organisation_id"?: string,"paid_to"?: string,"reversal_reason"?: string | null,"reversed_at"?: string | null,"reversed_by_name"?: string | null,"spent_on"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expenses_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fee_rates": {
+                  Row: {
+                    "amount_paise": number,"fee_type": string,"organisation_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"fee_type": string,"organisation_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "amount_paise"?: number,"fee_type"?: string,"organisation_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fee_rates_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"finance_ledger": {
+                  Row: {
+                    "amount_paise": number,"created_at": string,"created_by": string | null,"created_by_name": string,"entry_date": string,"entry_type": string,"expense_id": string | null,"id": string,"organisation_id": string,"payment_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"created_at"?: string,"created_by"?: string | null,"created_by_name": string,"entry_date"?: string,"entry_type": string,"expense_id"?: string | null,"id"?: string,"organisation_id": string,"payment_id"?: string | null
+                  }
+                  Update: {
+                    "amount_paise"?: number,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"entry_date"?: string,"entry_type"?: string,"expense_id"?: string | null,"id"?: string,"organisation_id"?: string,"payment_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "finance_ledger_expense_id_fkey"
+      columns: ["expense_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "finance_ledger_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "finance_ledger_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "school_payments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"finance_payee": {
+                  Row: {
+                    "account_number": string | null,"address": string | null,"bank_name": string | null,"ifsc": string | null,"organisation_id": string,"payee_name": string,"updated_at": string,"updated_by": string | null,"upi_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_number"?: string | null,"address"?: string | null,"bank_name"?: string | null,"ifsc"?: string | null,"organisation_id": string,"payee_name": string,"updated_at"?: string,"updated_by"?: string | null,"upi_id"?: string | null
+                  }
+                  Update: {
+                    "account_number"?: string | null,"address"?: string | null,"bank_name"?: string | null,"ifsc"?: string | null,"organisation_id"?: string,"payee_name"?: string,"updated_at"?: string,"updated_by"?: string | null,"upi_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "finance_payee_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: true
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"leader_check_ins": {
                   Row: {
                     "accuracy_m": number | null,"blocked": boolean,"check_in_date": string,"checked_in_at": string,"device_info": string | null,"device_time": string | null,"distance_m": number | null,"district_id": string,"geofence_latitude": number | null,"geofence_longitude": number | null,"geofence_radius_m": number,"geofence_result": string,"id": string,"latitude": number | null,"location_mocked": boolean | null,"longitude": number | null,"organisation_id": string,"proven": boolean,"school_id": string,"unit_names": string,"user_id": string | null,"user_name": string
@@ -635,6 +727,78 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"school_bill_lines": {
+                  Row: {
+                    "amount_paise": number | null,"bill_id": string,"description": string | null,"fee_type": string,"id": string,"position": number,"quantity": number,"size": string | null,"unit_paise": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise"?: never,"bill_id": string,"description"?: string | null,"fee_type": string,"id"?: string,"position": number,"quantity": number,"size"?: string | null,"unit_paise"?: number | null
+                  }
+                  Update: {
+                    "amount_paise"?: never,"bill_id"?: string,"description"?: string | null,"fee_type"?: string,"id"?: string,"position"?: number,"quantity"?: number,"size"?: string | null,"unit_paise"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "school_bill_lines_bill_id_fkey"
+      columns: ["bill_id"]
+isOneToOne: false
+      referencedRelation: "school_bills"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"school_bills": {
+                  Row: {
+                    "bill_number": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by_name": string | null,"completed_at": string | null,"created_at": string,"created_by": string | null,"created_by_name": string,"decided_at": string | null,"decided_by": string | null,"decided_by_name": string | null,"decision_note": string | null,"district_id": string,"id": string,"issued_at": string | null,"kind": string,"note": string | null,"organisation_id": string,"received_at": string | null,"received_by_name": string | null,"received_note": string | null,"school_id": string,"sent_at": string | null,"sent_by_name": string | null,"sent_note": string | null,"status": string,"total_paise": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bill_number"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by_name"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"created_by_name": string,"decided_at"?: string | null,"decided_by"?: string | null,"decided_by_name"?: string | null,"decision_note"?: string | null,"district_id": string,"id"?: string,"issued_at"?: string | null,"kind": string,"note"?: string | null,"organisation_id": string,"received_at"?: string | null,"received_by_name"?: string | null,"received_note"?: string | null,"school_id": string,"sent_at"?: string | null,"sent_by_name"?: string | null,"sent_note"?: string | null,"status": string,"total_paise"?: number | null
+                  }
+                  Update: {
+                    "bill_number"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by_name"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decided_by_name"?: string | null,"decision_note"?: string | null,"district_id"?: string,"id"?: string,"issued_at"?: string | null,"kind"?: string,"note"?: string | null,"organisation_id"?: string,"received_at"?: string | null,"received_by_name"?: string | null,"received_note"?: string | null,"school_id"?: string,"sent_at"?: string | null,"sent_by_name"?: string | null,"sent_note"?: string | null,"status"?: string,"total_paise"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "school_bills_district_id_fkey"
+      columns: ["district_id"]
+isOneToOne: false
+      referencedRelation: "districts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "school_bills_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "school_bills_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"school_payments": {
+                  Row: {
+                    "amount_paise": number,"bill_id": string,"cheque_bank": string | null,"cheque_number": string | null,"collector_name": string | null,"decided_at": string | null,"decided_by": string | null,"decided_by_name": string | null,"decision_note": string | null,"declared_at": string,"declared_by": string | null,"declared_by_name": string,"handover_at": string | null,"id": string,"method": string,"paid_on": string | null,"payee": Json | null,"receiver_account": string | null,"receiver_ifsc": string | null,"receiver_matches": boolean | null,"receiver_name": string | null,"reference_number": string | null,"reversal_reason": string | null,"reversed_at": string | null,"reversed_by_name": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"bill_id": string,"cheque_bank"?: string | null,"cheque_number"?: string | null,"collector_name"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_by_name"?: string | null,"decision_note"?: string | null,"declared_at"?: string,"declared_by"?: string | null,"declared_by_name": string,"handover_at"?: string | null,"id"?: string,"method": string,"paid_on"?: string | null,"payee"?: Json | null,"receiver_account"?: string | null,"receiver_ifsc"?: string | null,"receiver_matches"?: boolean | null,"receiver_name"?: string | null,"reference_number"?: string | null,"reversal_reason"?: string | null,"reversed_at"?: string | null,"reversed_by_name"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "amount_paise"?: number,"bill_id"?: string,"cheque_bank"?: string | null,"cheque_number"?: string | null,"collector_name"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_by_name"?: string | null,"decision_note"?: string | null,"declared_at"?: string,"declared_by"?: string | null,"declared_by_name"?: string,"handover_at"?: string | null,"id"?: string,"method"?: string,"paid_on"?: string | null,"payee"?: Json | null,"receiver_account"?: string | null,"receiver_ifsc"?: string | null,"receiver_matches"?: boolean | null,"receiver_name"?: string | null,"reference_number"?: string | null,"reversal_reason"?: string | null,"reversed_at"?: string | null,"reversed_by_name"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "school_payments_bill_id_fkey"
+      columns: ["bill_id"]
+isOneToOne: false
+      referencedRelation: "school_bills"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"schools": {
                   Row: {
                     "address": string | null,"approved_at": string | null,"approved_by": string | null,"attendance_radius_m": number | null,"board": string | null,"code": string,"contact_email": string | null,"contact_phone": string | null,"coordinator_name": string | null,"created_at": string,"created_by": string | null,"district_id": string,"hsgauid": string | null,"id": string,"latitude": number | null,"longitude": number | null,"mandal": string | null,"mou_date": string | null,"mou_number": string | null,"name": string,"organisation_id": string,"pin_code": string | null,"principal_name": string | null,"status": string,"udise_code": string | null,"updated_at": string,"updated_by": string | null
@@ -817,7 +981,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "approve_school":
+            "add_expense":
+{ Args: { "p_expense": Json,"p_organisation_id": string }; Returns: string
+                           },
+"approve_school":
 { Args: { "p_school_id": string }; Returns: string
                            },
 "archive_document":
@@ -839,6 +1006,9 @@ isOneToOne: false
               "document_id": string,"version_id": string
             }[]
                            },
+"bill_schools":
+{ Args: { "p_lines": Json,"p_note": string,"p_school_ids": (string)[] }; Returns: number
+                           },
 "can_manage_users":
 { Args: { "p_organisation_id": string }; Returns: boolean
                            },
@@ -847,6 +1017,9 @@ isOneToOne: false
                            },
 "cancel_event":
 { Args: { "p_event_id": string,"p_reason": string }; Returns: undefined
+                           },
+"cancel_school_bill":
+{ Args: { "p_bill_id": string,"p_reason": string }; Returns: undefined
                            },
 "certificate_queue":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -891,8 +1064,17 @@ isOneToOne: false
 "decide_event":
 { Args: { "p_approve": boolean,"p_event_id": string,"p_note": string }; Returns: undefined
                            },
+"decide_expense":
+{ Args: { "p_approve": boolean,"p_expense_id": string,"p_note": string }; Returns: undefined
+                           },
+"decide_school_payment":
+{ Args: { "p_note": string,"p_payment_id": string,"p_received": boolean }; Returns: undefined
+                           },
 "decide_training_progress":
 { Args: { "p_decision": string,"p_note"?: string,"p_progress_id": string }; Returns: string
+                           },
+"decide_uniform_request":
+{ Args: { "p_approve": boolean,"p_bill_id": string,"p_note": string,"p_prices": Json }; Returns: undefined
                            },
 "delete_event_schedule_item":
 { Args: { "p_item_id": string }; Returns: undefined
@@ -904,6 +1086,9 @@ isOneToOne: false
                            },
 "document_upload_path":
 { Args: { "p_version_id": string }; Returns: string
+                           },
+"enter_school_payment":
+{ Args: { "p_bill_id": string,"p_payment": Json }; Returns: string
                            },
 "event_attendance_sheet":
 { Args: { "p_date": string,"p_event_id": string }; Returns: {
@@ -930,6 +1115,12 @@ isOneToOne: false
                            },
 "export_audit_events":
 { Args: { "p_actor_user_id"?: string,"p_entity_id"?: string,"p_from"?: string,"p_module"?: string,"p_to"?: string }; Returns: Json[]
+                           },
+"finance_overview":
+{ Args: { "p_from": string,"p_organisation_id": string,"p_to": string }; Returns: Json
+                           },
+"finance_setup":
+{ Args: { "p_organisation_id": string }; Returns: Json
                            },
 "finish_document_upload":
 { Args: { "p_version_id": string }; Returns: string
@@ -968,9 +1159,19 @@ isOneToOne: false
               "capacity": number,"district_name": string,"ends_on": string,"event_code": string,"id": string,"kind": string,"level": string,"my_unit_registered": number,"needs_my_approval": boolean,"open_to": string,"registered": number,"registration_open": boolean,"school_name": string,"starts_on": string,"status": string,"title": string,"venue": string
             }[]
                            },
+"list_expenses":
+{ Args: { "p_organisation_id": string }; Returns: {
+              "amount_paise": number,"bill_reference": string,"category": string,"created_at": string,"created_by_name": string,"decided_at": string,"decided_by_name": string,"decision_note": string,"description": string,"expense_number": string,"id": string,"mine": boolean,"paid_to": string,"reversal_reason": string,"spent_on": string,"status": string
+            }[]
+                           },
 "list_organisation_users":
 { Args: { "p_organisation_id": string }; Returns: {
               "assigned_at": string,"assignment_id": string,"display_name": string,"district_name": string,"email": string,"is_active": boolean,"role_code": string,"role_name": string,"school_name": string,"unit_name": string,"user_id": string
+            }[]
+                           },
+"list_school_bills":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bill_number": string,"collector_name": string,"completed_at": string,"created_at": string,"declared_at": string,"district_name": string,"handover_at": string,"id": string,"issued_at": string,"kind": string,"payment_method": string,"received_at": string,"receiver_matches": boolean,"school_id": string,"school_name": string,"sent_at": string,"status": string,"summary": string,"total_paise": number
             }[]
                            },
 "list_two_step_status":
@@ -983,6 +1184,9 @@ isOneToOne: false
                            },
 "mark_notifications_read":
 { Args: { "p_ids"?: (string)[] }; Returns: number
+                           },
+"mark_uniforms":
+{ Args: { "p_bill_id": string,"p_note": string,"p_step": string }; Returns: undefined
                            },
 "member_history":
 { Args: { "p_member_id": string }; Returns: {
@@ -1058,6 +1262,9 @@ isOneToOne: false
               "badges_issued": number,"certificates_issued": number,"district_name": string,"group_id": string,"group_name": string,"guides": number,"members_active": number,"members_with_level": number,"school_name": string,"schools_approved": number,"schools_pending": number,"scouts": number,"units": number
             }[]
                            },
+"request_uniforms":
+{ Args: { "p_items": Json,"p_note": string,"p_school_id": string }; Returns: string
+                           },
 "revoke_certificate":
 { Args: { "p_certificate_id": string,"p_reason": string }; Returns: undefined
                            },
@@ -1082,6 +1289,9 @@ isOneToOne: false
 "save_training_requirement":
 { Args: { "p_details": Json,"p_id": string,"p_level_id": string }; Returns: string
                            },
+"school_bill_detail":
+{ Args: { "p_bill_id": string }; Returns: Json
+                           },
 "search_audit_events":
 { Args: { "p_actor_user_id"?: string,"p_before_at"?: string,"p_before_id"?: string,"p_entity_id"?: string,"p_from"?: string,"p_limit"?: number,"p_module"?: string,"p_to"?: string }; Returns: {
               "action": string,"actor_name": string,"actor_roles": string,"actor_user_id": string,"details": Json,"entity_id": string,"entity_label": string,"entity_type": string,"id": string,"occurred_at": string
@@ -1089,6 +1299,12 @@ isOneToOne: false
                            },
 "set_event_staff":
 { Args: { "p_duty": string,"p_event_id": string,"p_remove"?: boolean,"p_user_id": string }; Returns: undefined
+                           },
+"set_fee_rates":
+{ Args: { "p_organisation_id": string,"p_rates": Json }; Returns: undefined
+                           },
+"set_finance_payee":
+{ Args: { "p_organisation_id": string,"p_payee": Json }; Returns: undefined
                            },
 "set_session_timeouts":
 { Args: { "p_mobile_idle_minutes": number,"p_organisation_id": string,"p_web_idle_minutes": number }; Returns: undefined
@@ -1112,6 +1328,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "assessor_name": string,"category": string,"done_on": string,"full_name": string,"id": string,"item_name": string,"kind": string,"level_name": string,"member_code": string,"member_id": string,"notes": string,"requires_approval": boolean,"score": number,"step": string,"submitted_at": string,"submitted_by_name": string,"unit_id": string,"verified_by_name": string
             }[]
+                           },
+"undo_expense":
+{ Args: { "p_expense_id": string,"p_reason": string }; Returns: undefined
+                           },
+"undo_school_payment":
+{ Args: { "p_payment_id": string,"p_reason": string }; Returns: undefined
                            },
 "unregister_push_device":
 { Args: { "p_token": string }; Returns: undefined

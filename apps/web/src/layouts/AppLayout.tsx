@@ -12,7 +12,8 @@ interface NavItem {
   label: string;
   /** Hidden unless the user holds this permission. Omit for always-visible. */
   permission?: PermissionCode;
-  soon?: boolean;
+  /** Hidden from users who hold this one, because they have a fuller page. */
+  unless?: PermissionCode;
 }
 
 interface NavSection {
@@ -41,6 +42,7 @@ const NAV: NavSection[] = [
       { to: '/training', label: 'Training', permission: 'training.read' },
       { to: '/certificates', label: 'Certificates', permission: 'certificates.read' },
       { to: '/events', label: 'Camps & events', permission: 'events.read' },
+      { to: '/fees', label: 'Fees & uniforms', permission: 'finance.school', unless: 'finance.read' },
       { to: '/documents', label: 'Documents', permission: 'documents.read' },
       { to: '/reports', label: 'Reports', permission: 'members.read' },
     ],
@@ -51,7 +53,7 @@ const NAV: NavSection[] = [
       { to: '/users', label: 'Users & roles', permission: 'users.manage' },
       { to: '/security', label: 'Sign-in security', permission: 'users.manage' },
       // Only Secretary, Treasurer and Super Admin hold this (PRD §15).
-      { to: '/finance', label: 'Finance', permission: 'finance.read', soon: true },
+      { to: '/finance', label: 'Finance', permission: 'finance.read' },
       { to: '/audit', label: 'Audit log', permission: 'audit.read' },
     ],
   },
@@ -79,7 +81,7 @@ export function AppLayout() {
 
         <nav className="nav" aria-label="Main">
           {NAV.map((section) => {
-            const visible = section.items.filter((item) => !item.permission || can(item.permission));
+            const visible = section.items.filter((item) => (!item.permission || can(item.permission)) && !(item.unless && can(item.unless)));
             if (visible.length === 0) return null;
             return (
               <div key={section.title}>
@@ -91,7 +93,6 @@ export function AppLayout() {
                     end={item.to === '/'}
                     className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
                     {item.label}
-                    {item.soon ? <span className="nav-soon">Soon</span> : null}
                   </NavLink>
                 ))}
               </div>

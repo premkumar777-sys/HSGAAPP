@@ -14,6 +14,10 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   schools_district_code_unique: 'Another school in this district already uses that code.',
   units_school_code_unique: 'Another unit in this school already uses that code.',
   districts_organisation_code_unique: 'Another district already uses that code.',
+  finance_payee_account_format: 'The account number must be 6 to 18 digits.',
+  finance_payee_ifsc_format: 'The IFSC must be 11 characters, such as SBIN0001234.',
+  finance_payee_upi_format: 'The UPI ID must look like name@bank.',
+  finance_payee_account_pair: 'Enter both the account number and the IFSC.',
   units_wing_valid: 'Choose Scouts or Guides.',
 };
 
