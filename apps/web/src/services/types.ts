@@ -730,6 +730,23 @@ export interface EventSummary {
   registrationOpen: boolean;
 }
 
+/** One line of the camps and events report. */
+export interface CampReportRow extends EventSummary {
+  headName: string | null;
+  staff: number;
+  days: number;
+  /** Null unless the viewer runs the event: only they see its camp roll. */
+  roll: {
+    daysSoFar: number;
+    daysTaken: number;
+    /** Days with a roll taken away from the site, or without a location that can be checked. */
+    daysToCheck: number;
+    present: number;
+    absent: number;
+  } | null;
+  reportSubmittedOn: string | null;
+}
+
 /** What the planner fills in. Dates are YYYY-MM-DD, times HH:MM; empty means not set. */
 export interface EventInput {
   title: string;

@@ -220,8 +220,9 @@ These are not questions; they are things to tell HSGA honestly.
   real Android phone yet, only in the browser preview. The next APK build is
   needed for it.
 - **Reports:** saved as PDF, Excel or CSV on the web portal. The PDF is made
-  through the browser's print window (choose "Save as PDF"). There is no
-  camps and events report yet.
+  through the browser's print window (choose "Save as PDF"). In the camps
+  report, attendance shows only for camps the person runs; it does not list
+  the schools that took part.
 - **Search:** District Officials (and others who don't manage users) don't
   see district-level leaders in search, because there is no page for them
   to open.

@@ -7,14 +7,12 @@ import { DataTable, ErrorAlert } from '@/components/DataTable';
 import { DocumentsCard } from '@/components/Documents';
 import { Button, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
+import { KINDS, OPEN_TO, STATUS, where } from '@/lib/eventLabels';
 import { eventService } from '@/services/eventService';
 import { orgService } from '@/services/orgService';
 import type {
   EventDetail,
   EventInput,
-  EventKind,
-  EventLevel,
-  EventOpenTo,
   EventStatus,
   EventSummary,
 } from '@/services/types';
@@ -34,36 +32,8 @@ const day = (value: string | null) =>
 
 const dateRange = (from: string, to: string) => (from === to ? day(from) : `${day(from)} – ${day(to)}`);
 
-const KINDS: Record<EventKind, string> = {
-  camp: 'Camp',
-  rally: 'Rally',
-  jamboree: 'Jamboree',
-  hike: 'Hike',
-  training_camp: 'Training camp',
-  competition: 'Competition',
-  service: 'Service project',
-  other: 'Other',
-};
-
-const OPEN_TO: Record<EventOpenTo, string> = { all: 'Scouts and Guides', scouts: 'Scouts only', guides: 'Guides only' };
-
-const STATUS: Record<EventStatus, { label: string; tone: 'success' | 'warning' | 'neutral' | 'danger' }> = {
-  draft: { label: 'Draft', tone: 'neutral' },
-  submitted: { label: 'Waiting for approval', tone: 'warning' },
-  approved: { label: 'Approved', tone: 'success' },
-  rejected: { label: 'Returned for changes', tone: 'warning' },
-  cancelled: { label: 'Cancelled', tone: 'neutral' },
-  completed: { label: 'Completed', tone: 'success' },
-};
-
 function EventStatusBadge({ status }: { status: EventStatus }) {
   return <StatusBadge label={STATUS[status].label} tone={STATUS[status].tone} />;
-}
-
-function where(e: { level: EventLevel; districtName: string | null; schoolName: string | null }) {
-  if (e.level === 'state') return 'State level';
-  if (e.level === 'district') return `${e.districtName ?? 'District'} district`;
-  return e.schoolName ?? 'School';
 }
 
 // ---------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import { ExportBar } from '@/components/ReportExport';
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
 import { useReportExport } from '@/hooks/useReportExport';
 import { useServiceData } from '@/hooks/useServiceData';
+import { KINDS, OPEN_TO, STATUS as EVENT_STATUS, where } from '@/lib/eventLabels';
 import type { Cell, ExportFormat, ReportFile } from '@/lib/reportFile';
 import { attendanceService } from '@/services/attendanceService';
 import { certificateService } from '@/services/certificateService';
@@ -14,7 +15,9 @@ import { reportService } from '@/services/reportService';
 import type {
   AttendanceSessionSummary,
   BadgeRegisterRow,
+  CampReportRow,
   Certificate,
+  EventStatus,
   GeofenceResult,
   LeaderAttendanceRow,
   MemberRegisterRow,
@@ -64,21 +67,27 @@ const dates = (from: string, to: string): [string, string] => ['Attendance dates
 // Page
 // ---------------------------------------------------------------------------
 
-type Tab = 'summary' | 'members' | 'attendance' | 'badges' | 'certificates';
+type Tab = 'summary' | 'members' | 'attendance' | 'badges' | 'certificates' | 'camps';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'summary', label: 'Summary' },
   { id: 'members', label: 'Member register' },
   { id: 'attendance', label: 'Attendance' },
   { id: 'badges', label: 'Badges' },
   { id: 'certificates', label: 'Certificates' },
+  { id: 'camps', label: 'Camps & events' },
 ];
 
 export function ReportsPage() {
+  const { can } = useAuth();
   const [params, setParams] = useSearchParams();
-  const tab = (TABS.find((t) => t.id === params.get('tab'))?.id ?? 'summary') as Tab;
+  const tabs = TABS.filter((t) => t.id !== 'camps' || can('events.read'));
+  const tab = tabs.find((t) => t.id === params.get('tab'))?.id ?? 'summary';
   const from = params.get('from') || daysAgo(29);
   const to = params.get('to') || today();
-  const datesApply = tab !== 'badges' && tab !== 'certificates';
+  const datesApply = tab === 'summary' || tab === 'members' || tab === 'attendance';
+  // Camps have their own dates: they are planned ahead, and there are few of them.
+  const campsFrom = params.get('camps_from') || daysAgo(364);
+  const campsTo = params.get('camps_to') ?? '';
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -94,7 +103,7 @@ export function ReportsPage() {
         description="Registers and totals for your area, as PDF, Excel or CSV. You see only the districts, schools and units you are responsible for. Date of birth and contact details are never exported."
       />
       <div className="tabs" role="tablist" aria-label="Reports">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -138,6 +147,35 @@ export function ReportsPage() {
           </div>
         </div>
       ) : null}
+      {tab === 'camps' ? (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <div className="card-body toolbar toolbar-wrap">
+            <div className="field field-inline">
+              <label htmlFor="camps-from">Camps from</label>
+              <input
+                id="camps-from"
+                className="input"
+                type="date"
+                value={campsFrom}
+                max={campsTo || undefined}
+                onChange={(e) => e.target.value && set('camps_from', e.target.value)}
+              />
+            </div>
+            <div className="field field-inline">
+              <label htmlFor="camps-to">To</label>
+              <input
+                id="camps-to"
+                className="input"
+                type="date"
+                value={campsTo}
+                min={campsFrom}
+                onChange={(e) => set('camps_to', e.target.value)}
+              />
+            </div>
+            <span className="muted small">Leave “To” empty to include every camp planned ahead.</span>
+          </div>
+        </div>
+      ) : null}
       {tab === 'summary' ? (
         <SummaryReport key={`${from}${to}${params.get('group')}`} from={from} to={to} group={params.get('group') as ReportGroup | null} onGroup={(g) => set('group', g)} />
       ) : tab === 'members' ? (
@@ -146,8 +184,10 @@ export function ReportsPage() {
         <AttendanceReport key={`${from}${to}`} from={from} to={to} />
       ) : tab === 'badges' ? (
         <BadgeRegister />
-      ) : (
+      ) : tab === 'certificates' ? (
         <CertificateRegister />
+      ) : (
+        <CampsReport key={`${campsFrom}${campsTo}`} from={campsFrom} to={campsTo} />
       )}
     </>
   );
@@ -789,6 +829,192 @@ function CertificateRegister() {
             },
           ]}
         />
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Camps and events
+// ---------------------------------------------------------------------------
+
+type CampFilter = 'held' | 'waiting' | 'cancelled' | 'all';
+const CAMP_FILTERS: Record<CampFilter, { label: string; statuses: EventStatus[] }> = {
+  held: { label: 'Approved and completed', statuses: ['approved', 'completed'] },
+  waiting: { label: 'Not yet approved', statuses: ['draft', 'submitted', 'rejected'] },
+  cancelled: { label: 'Cancelled', statuses: ['cancelled'] },
+  all: { label: 'All', statuses: ['draft', 'submitted', 'rejected', 'approved', 'completed', 'cancelled'] },
+};
+
+const campAttendance = (rows: CampReportRow[]) => {
+  const present = rows.reduce((sum, c) => sum + (c.roll?.present ?? 0), 0);
+  const marked = present + rows.reduce((sum, c) => sum + (c.roll?.absent ?? 0), 0);
+  return marked ? Math.round((present / marked) * 1000) / 10 : null;
+};
+
+const finalReport = (c: CampReportRow) =>
+  c.reportSubmittedOn ?? (c.status === 'approved' && c.endsOn < today() ? 'Not submitted' : null);
+
+const campDates = (c: CampReportRow) =>
+  c.startsOn === c.endsOn ? day(c.startsOn) : `${day(c.startsOn)} to ${day(c.endsOn)}`;
+
+function CampsReport({ from, to }: { from: string; to: string }) {
+  const fetch = useCallback(() => reportService.camps(from, to), [from, to]);
+  const { data, loading, error, reload } = useServiceData(fetch, 'Unable to load camps and events.');
+  const [filter, setFilter] = useState<CampFilter>('held');
+  const exporter = useExport();
+  const rows = useMemo(() => (data ?? []).filter((c) => CAMP_FILTERS[filter].statuses.includes(c.status)), [data, filter]);
+  if (loading && !data) return <div className="card"><LoadingState /></div>;
+  if (error || !data) return <div className="card"><ErrorState message={error ?? 'Unable to load.'} onRetry={reload} /></div>;
+
+  const registered = rows.reduce((sum, c) => sum + c.registered, 0);
+  const missing = rows.filter((c) => finalReport(c) === 'Not submitted').length;
+  const hidden = rows.some((c) => !c.roll);
+
+  const onExport = (format: ExportFormat) =>
+    // The server has no camps report name yet, so it is logged as a summary with view=camps.
+    exporter.save(format, 'summary', { view: 'camps', status: filter, from, ...(to ? { to } : {}) }, {
+      title: 'Camps and events',
+      name: 'camps-and-events',
+      details: [
+        ['Dates', to ? `${day(from)} to ${day(to)}` : `${day(from)} onwards`],
+        ['Status', CAMP_FILTERS[filter].label],
+        ['Registrations', String(registered)],
+        ['Attendance %', 'present out of all marks in the camp rolls'],
+        ...(hidden ? ([['Blank rolls', 'camps run by others']] as [string, string][]) : []),
+      ],
+      headers: [
+        'Event ID', 'Name', 'Type', 'Level', 'District', 'School', 'Open to', 'Venue', 'Starts', 'Ends', 'Days',
+        'Status', 'Camp head', 'Staff', 'Registered', 'Places', 'Roll days so far', 'Rolls taken', 'Rolls to check',
+        'Present marks', 'Absent marks', 'Attendance %', 'Final report',
+      ],
+      rows: rows.map((c) => [
+        c.code, c.title, KINDS[c.kind], { state: 'State', district: 'District', school: 'School' }[c.level],
+        c.districtName, c.schoolName, OPEN_TO[c.openTo], c.venue, c.startsOn, c.endsOn, c.days,
+        EVENT_STATUS[c.status].label, c.headName, c.staff, c.registered, c.capacity, c.roll?.daysSoFar,
+        c.roll?.daysTaken, c.roll?.daysToCheck, c.roll?.present, c.roll?.absent, campAttendance([c]), finalReport(c),
+      ]),
+      print: {
+        headers: [
+          'Event ID', 'Name', 'Type', 'Held by', 'Venue', 'Starts', 'Ends', 'Status', 'Camp head', 'Registered',
+          'Attendance %', 'Final report',
+        ],
+        rows: rows.map((c) => [
+          c.code, c.title, KINDS[c.kind], where(c), c.venue, c.startsOn, c.endsOn, EVENT_STATUS[c.status].label,
+          c.headName, c.registered, campAttendance([c]), finalReport(c),
+        ]),
+      },
+    });
+
+  return (
+    <div className="card">
+      <ExportBar
+        count={rows.length}
+        label={rows.length === 1 ? 'camp or event' : 'camps and events'}
+        state={exporter.state}
+        onExport={onExport}>
+        <label className="sr-only" htmlFor="camps-status">
+          Status
+        </label>
+        <select
+          id="camps-status"
+          className="input input-inline"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value as CampFilter)}>
+          {Object.entries(CAMP_FILTERS).map(([value, { label }]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>{' '}
+      </ExportBar>
+      {rows.length === 0 ? (
+        <EmptyState title="No camps or events" description="None match these dates and this status." />
+      ) : (
+        <>
+          <div className="report-totals">
+            <div>
+              <span className="stat-label">Registrations</span>
+              <strong>{registered}</strong>
+            </div>
+            <div>
+              <span className="stat-label">Attendance</span>
+              <strong>{pct(campAttendance(rows))}</strong>
+            </div>
+            <div>
+              <span className="stat-label">Final reports missing</span>
+              <strong>{missing}</strong>
+            </div>
+          </div>
+          <DataTable<CampReportRow>
+            rows={rows}
+            rowHref={(c) => `/events/${c.id}`}
+            columns={[
+              {
+                header: 'Camp or event',
+                cell: (c) => (
+                  <div>
+                    <Link to={`/events/${c.id}`}>{c.title}</Link>
+                    <div className="muted small">
+                      {c.code} · {KINDS[c.kind]}
+                    </div>
+                    <div className="muted small">{where(c)}</div>
+                  </div>
+                ),
+              },
+              {
+                header: 'Dates',
+                cell: (c) => (
+                  <div>
+                    {campDates(c)}
+                    <div className="muted small">{c.venue}</div>
+                  </div>
+                ),
+              },
+              {
+                header: 'Status',
+                cell: (c) => (
+                  <div>
+                    <StatusBadge label={EVENT_STATUS[c.status].label} tone={EVENT_STATUS[c.status].tone} />
+                    {finalReport(c) ? (
+                      <div className="muted small">
+                        Report {c.reportSubmittedOn ? day(c.reportSubmittedOn) : 'not submitted'}
+                      </div>
+                    ) : null}
+                  </div>
+                ),
+              },
+              {
+                header: 'Registered',
+                numeric: true,
+                cell: (c) => (
+                  <span>
+                    {c.registered}
+                    {c.capacity ? <div className="muted small">of {c.capacity}</div> : null}
+                  </span>
+                ),
+              },
+              {
+                header: 'Attendance',
+                numeric: true,
+                cell: (c) => (
+                  <span>
+                    {pct(campAttendance([c]))}
+                    {c.roll && c.roll.daysSoFar > 0 ? (
+                      <div className="muted small">
+                        {c.roll.daysTaken} of {c.roll.daysSoFar} roll{c.roll.daysSoFar === 1 ? '' : 's'}
+                      </div>
+                    ) : null}
+                  </span>
+                ),
+              },
+            ]}
+          />
+          <p className="muted small card-body">
+            Attendance % is present out of all marks in the camp rolls.
+            {hidden ? ' Rolls are shown only for camps you run.' : ''} The full final report is on each camp’s page.
+          </p>
+        </>
       )}
     </div>
   );

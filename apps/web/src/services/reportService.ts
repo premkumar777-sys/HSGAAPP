@@ -1,9 +1,45 @@
 import { friendlyDbError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
-import type { BadgeRegisterRow, MemberRegisterRow, ReportGroup, ReportName, SummaryRow } from './types';
+import { eventService } from './eventService';
+import type {
+  BadgeRegisterRow,
+  CampReportRow,
+  EventSummary,
+  MemberRegisterRow,
+  ReportGroup,
+  ReportName,
+  SummaryRow,
+} from './types';
 
 const num = (v: number | string | null | undefined) => (v === null || v === undefined ? null : Number(v));
+
+/** How many camps are loaded at a time. */
+const CAMPS_AT_ONCE = 6;
+
+async function campRow(summary: EventSummary): Promise<CampReportRow> {
+  const event = await eventService.get(summary.id);
+  const taken = event.days.filter((d) => d.present + d.absent > 0);
+  const sum = (pick: (d: (typeof taken)[number]) => number) => taken.reduce((total, d) => total + pick(d), 0);
+  return {
+    ...summary,
+    headName: event.headName,
+    staff: event.staff.length,
+    days: Math.round((Date.parse(summary.endsOn) - Date.parse(summary.startsOn)) / 86_400_000) + 1,
+    roll: event.can.seeParticipants
+      ? {
+          daysSoFar: event.days.length,
+          daysTaken: taken.length,
+          daysToCheck: taken.filter((d) => d.flagged > 0).length,
+          present: sum((d) => d.present),
+          absent: sum((d) => d.absent),
+        }
+      : null,
+    reportSubmittedOn: event.reportSubmittedAt
+      ? new Date(event.reportSubmittedAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+      : null,
+  };
+}
 
 /**
  * Reports run with the caller's own access: each person sees only their
@@ -88,6 +124,22 @@ export const reportService = {
       issuedOn: r.issued_on,
       examinerName: r.examiner_name,
     }));
+  },
+
+  /**
+   * Camps and events on any day from `from` to `to` (no `to`: everything
+   * planned), latest first. The final report's text and the emergency
+   * contacts are left out: they stay on the event's own page.
+   */
+  async camps(from: string, to: string): Promise<CampReportRow[]> {
+    const events = (await eventService.list('all'))
+      .filter((e) => e.endsOn >= from && (!to || e.startsOn <= to))
+      .sort((a, b) => b.startsOn.localeCompare(a.startsOn) || a.code.localeCompare(b.code));
+    const rows: CampReportRow[] = [];
+    for (let i = 0; i < events.length; i += CAMPS_AT_ONCE) {
+      rows.push(...(await Promise.all(events.slice(i, i + CAMPS_AT_ONCE).map(campRow))));
+    }
+    return rows;
   },
 
   /** Records the export in the audit log. Call before handing over the file. */
