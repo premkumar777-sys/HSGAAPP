@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select extensions.plan(24);
+select extensions.plan(21);
 
 -- Synthetic fixtures only.
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
@@ -79,10 +79,6 @@ create function pg_temp.outside() returns jsonb language sql as $$
     select '{"latitude": 17.395, "longitude": 78.4867, "accuracy_m": 8, "mocked": true}'::jsonb;
 $$;
 
-create function pg_temp.roll() returns jsonb language sql as $$
-    select '[{"member_id": "67000000-0000-0000-0000-000000000001", "status": "present"}]'::jsonb;
-$$;
-
 create function pg_temp.unread() returns integer language sql as $$
     select count(*)::integer from public.notifications where read_at is null;
 $$;
@@ -90,58 +86,57 @@ $$;
 set local role authenticated;
 
 -- ---------------------------------------------------------------------------
--- A flagged roll (warn mode) notifies those who can correct it there
+-- A check-in from outside (warn mode) notifies those who look after the school
 -- ---------------------------------------------------------------------------
 
 select pg_temp.act_as('17000000-0000-0000-0000-000000000001');
 select extensions.is(
     (select r ->> 'geofence_result'
-     from public.submit_attendance('57000000-0000-0000-0000-000000000001', pg_temp.today(), null,
-          pg_temp.roll(), pg_temp.outside()) as r),
+     from public.check_in('47000000-0000-0000-0000-000000000001', pg_temp.outside()) as r),
     'outside',
-    'the leader submits a roll from outside the school area');
-select extensions.is(pg_temp.unread(), 0, 'the leader is not notified about their own roll');
+    'the leader checks in from outside the school area');
+select extensions.is(pg_temp.unread(), 0, 'the leader is not notified about their own check-in');
 
 select pg_temp.act_as('17000000-0000-0000-0000-000000000002');
 select extensions.is(pg_temp.unread(), 1, 'the coordinator of that school is notified');
 select extensions.results_eq(
     $$select kind, title, link from public.notifications$$,
-    $$select 'attendance_exception'::text, 'Roll flagged: Unit N One'::text,
-             '/attendance/' || (select id from public.attendance_sessions
-                                where unit_id = '57000000-0000-0000-0000-000000000001')::text$$,
-    'the notification names the unit and links to the roll');
+    $$values ('attendance_exception'::text, 'Check-in to look at: Leader N'::text, '/attendance?tab=check-ins'::text)$$,
+    'the notification names the leader and opens the check-ins');
 select extensions.matches(
     (select body from public.notifications),
-    '^School N1-1, .*Leader N was about 1[0-9]{3} m from the school \(limit 100 m\), and the phone reported a test \(mocked\) location\. The roll was accepted and flagged\.$',
-    'the notification says who, how far and that the location was mocked');
+    '^School N1-1, .*About 1[0-9]{3} m from the school \(limit 100 m\), and the phone reported a test \(mocked\) location\. It was accepted and marked\.$',
+    'the notification says how far and that the location was mocked');
 
 select pg_temp.act_as('17000000-0000-0000-0000-000000000003');
 select extensions.is(pg_temp.unread(), 0, 'the coordinator of another school is not notified');
 select pg_temp.act_as('17000000-0000-0000-0000-000000000004');
 select extensions.is(pg_temp.unread(), 1, 'the district official is notified');
 select pg_temp.act_as('17000000-0000-0000-0000-000000000005');
-select extensions.is(pg_temp.unread(), 0, 'a state official (who cannot correct attendance) is not notified');
+select extensions.is(pg_temp.unread(), 0, 'a state official (who does not review check-ins) is not notified');
 select pg_temp.act_as('17000000-0000-0000-0000-000000000006');
 select extensions.is(pg_temp.unread(), 1, 'the super admin is notified');
 
 -- ---------------------------------------------------------------------------
--- A refused roll (block mode)
+-- A refused check-in (block mode), as if on another day
 -- ---------------------------------------------------------------------------
 
-select public.update_attendance_settings('27000000-0000-0000-0000-000000000001', 'block', 100, 2);
+select public.update_attendance_settings('27000000-0000-0000-0000-000000000001', 'block', 100);
+reset role;
+delete from public.leader_check_ins;
+set local role authenticated;
 select pg_temp.act_as('17000000-0000-0000-0000-000000000001');
 select extensions.is(
     (select r ->> 'blocked'
-     from public.submit_attendance('57000000-0000-0000-0000-000000000001', pg_temp.today() - 1, null,
-          pg_temp.roll(), pg_temp.outside()) as r),
+     from public.check_in('47000000-0000-0000-0000-000000000001', pg_temp.outside()) as r),
     'true',
-    'in block mode the roll from outside is refused');
+    'in block mode a check-in from outside is refused');
 
 select pg_temp.act_as('17000000-0000-0000-0000-000000000002');
 select extensions.results_eq(
-    $$select title, link like '/attendance/%' from public.notifications order by title$$,
-    $$values ('Roll flagged: Unit N One'::text, true), ('Roll refused: Unit N One', false)$$,
-    'a refused roll is notified and links to the exceptions list (no roll was saved)');
+    $$select title, body like '%It was not accepted.' from public.notifications order by title$$,
+    $$values ('Check-in refused: Leader N'::text, true), ('Check-in to look at: Leader N', false)$$,
+    'a refused check-in is notified too');
 select extensions.is(pg_temp.unread(), 2, 'the coordinator now has two unread notifications');
 
 -- ---------------------------------------------------------------------------
@@ -175,27 +170,6 @@ select extensions.is(public.mark_notifications_read(), 0, 'marking again changes
 
 select pg_temp.act_as('17000000-0000-0000-0000-000000000004');
 select extensions.is(pg_temp.unread(), 2, 'the district official''s notifications are untouched');
-
--- ---------------------------------------------------------------------------
--- Today's attendance by unit
--- ---------------------------------------------------------------------------
-
-select extensions.results_eq(
-    $$select unit_name, active_members, session_id is not null, geofence_result from public.attendance_today()$$,
-    $$values ('Unit N Two'::text, 1, false, null::text), ('Unit N One', 1, true, 'outside')$$,
-    'the district official sees both units, those not yet submitted first');
-
-select pg_temp.act_as('17000000-0000-0000-0000-000000000003');
-select extensions.results_eq(
-    $$select unit_name, session_id is not null from public.attendance_today()$$,
-    $$values ('Unit N Two'::text, false)$$,
-    'a school coordinator sees only their school''s units');
-
-select pg_temp.act_as('17000000-0000-0000-0000-000000000001');
-select extensions.results_eq(
-    $$select unit_name, session_id is not null from public.attendance_today()$$,
-    $$values ('Unit N One'::text, true)$$,
-    'a scout master sees only their unit');
 
 -- ---------------------------------------------------------------------------
 -- Inactive accounts are never notified

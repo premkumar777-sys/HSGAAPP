@@ -11,7 +11,7 @@ import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { NewSchoolPage, SchoolPage } from '@/pages/SchoolPage';
 import { MemberPage, MembersPage, NewMemberPage } from '@/pages/MemberPages';
-import { AttendancePage, AttendanceSessionPage } from '@/pages/AttendancePages';
+import { AttendancePage } from '@/pages/AttendancePages';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { TrainingPage } from '@/pages/TrainingPages';
 import { AuditLogPage } from '@/pages/AuditLogPage';
@@ -65,7 +65,6 @@ export const router = createBrowserRouter([
             element: <RequirePermission permission="attendance.read" />,
             children: [
               { path: 'attendance', element: <AttendancePage /> },
-              { path: 'attendance/:sessionId', element: <AttendanceSessionPage /> },
             ],
           },
           { element: <RequirePermission permission="training.read" />, children: [{ path: 'training', element: <TrainingPage /> }] },

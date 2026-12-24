@@ -15,7 +15,7 @@ import type { AuditEvent, AuditFilters } from '@/services/types';
 // ---------------------------------------------------------------------------
 
 const MODULES: Record<string, string> = {
-  attendance: 'Attendance',
+  attendance: 'Leader attendance',
   attendance_settings: 'Attendance settings',
   audit: 'Audit log',
   auth: 'Sign-in & security',
@@ -54,7 +54,8 @@ const VERBS: Record<string, string> = {
   progress_recorded: 'Progress recorded',
   submitted: 'Submitted',
   corrected: 'Corrected',
-  blocked: 'Blocked',
+  checked_in: 'Leader checked in',
+  blocked: 'Refused (location)',
   viewed: 'Viewed',
   exported: 'Exported',
   archived: 'Archived',
@@ -114,8 +115,6 @@ function recordHref(e: AuditEvent): string | null {
       return `/schools/${e.entityId}`;
     case 'certificate':
       return `/certificates/${e.entityId}`;
-    case 'attendance_session':
-      return `/attendance/${e.entityId}`;
     default:
       return null;
   }

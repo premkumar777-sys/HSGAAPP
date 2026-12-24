@@ -13,15 +13,15 @@ import { useAuth } from '@/auth/AuthContext';
 import { Palette, Spacing } from '@/constants/theme';
 import { CampRollNotice } from '@/components/events/CampRollSender';
 import {
-  AttendanceActionCard,
+  CheckInActionCard,
   HomeHeader,
   QuickActionsGrid,
   RosterSummaryWidget,
 } from '@/components/home';
 import { LoadingIndicator, OfflineBanner } from '@/components/ui';
-import { AttendanceSession, UserProfile } from '@/services/types';
+import { UserProfile } from '@/services/types';
 import { userService } from '@/services/userService';
-import { attendanceService } from '@/services/attendanceService';
+import { type CheckInContext, checkInService } from '@/services/checkInService';
 import { DashboardMetrics, dashboardService } from '@/services/dashboardService';
 
 export default function HomeScreen() {
@@ -32,7 +32,7 @@ export default function HomeScreen() {
   // Loaded State
   const [user, setUser] = useState<UserProfile | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
-  const [session, setSession] = useState<AttendanceSession | null>(null);
+  const [checkIns, setCheckIns] = useState<CheckInContext | null>(null);
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [metricsError, setMetricsError] = useState<string | null>(null);
 
@@ -40,21 +40,18 @@ export default function HomeScreen() {
     try {
       // The account comes from the phone when there is no signal; the rest
       // needs signal and is left out without it, so the home screen still opens.
-      const [userData, unread, sessionData] = await Promise.allSettled([
+      const [userData, unread, checkInData] = await Promise.allSettled([
         userService.getCurrentUser(),
         userService.getUnreadNotificationsCount(),
-        attendanceService.getTodaySession(),
+        checkInService.context(),
       ]);
       if (userData.status === 'rejected') throw userData.reason;
       setUser(userData.value);
       setUnreadCount(unread.status === 'fulfilled' ? unread.value : 0);
-      const todaySession = sessionData.status === 'fulfilled' ? sessionData.value : null;
-      setSession(todaySession);
+      setCheckIns(checkInData.status === 'fulfilled' ? checkInData.value : null);
       if (auth?.offline) return;
-      // The unit whose roll is shown above; numbers for the whole area
-      // when the user has no unit of their own.
       try {
-        setMetrics(await dashboardService.metrics(todaySession?.unitId));
+        setMetrics(await dashboardService.metrics());
         setMetricsError(null);
       } catch (err) {
         setMetricsError(err instanceof Error ? err.message : 'Unable to load your unit summary.');
@@ -109,14 +106,14 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        {/* Prominent Attendance Action Card (Central Priority) */}
-        {session ? <AttendanceActionCard session={session} /> : null}
+        {/* Scout Masters and Guide Captains: today's check-in at each of their schools */}
+        {checkIns?.schools.map((s) => <CheckInActionCard key={s.id} school={s} />)}
 
         {/* 5 Operational Quick Action Modules */}
         <QuickActionsGrid enrolled={metrics?.membersActive} />
 
         {/* The unit's real numbers and what needs attention */}
-        {metrics ? <RosterSummaryWidget metrics={metrics} /> : null}
+        {metrics ? <RosterSummaryWidget metrics={metrics} mine={checkIns?.schools.length ? checkIns.month : null} /> : null}
         {metricsError ? <Text style={styles.metricsError}>{metricsError}</Text> : null}
 
         {/* Bottom breathing space */}

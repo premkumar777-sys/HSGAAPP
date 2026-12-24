@@ -203,7 +203,7 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: 'pin_code', label: 'PIN code' },
       { key: 'latitude', label: 'Latitude', hint: 'e.g. 17.385044' },
       { key: 'longitude', label: 'Longitude', hint: 'e.g. 78.486671' },
-      { key: 'attendance_radius_m', label: 'Attendance radius (metres)', hint: '10 to 2000' },
+      { key: 'attendance_radius_m', label: 'Check-in area (metres)', hint: 'Leaders check in within this distance; 10 to 2000' },
     ],
   },
   {

@@ -30,10 +30,10 @@ export const NotificationPreferencesCard: React.FC = () => {
           <View style={styles.toggleInfo}>
             <View style={styles.titleRow}>
               <UserCheck size={16} color={Palette.navy800} />
-              <Text style={styles.toggleTitle}>Troop Attendance & Parades</Text>
+              <Text style={styles.toggleTitle}>Attendance</Text>
             </View>
             <Text style={styles.toggleDesc}>
-              Reminders to complete and verify weekly troop parade muster rolls.
+              Leaders’ check-ins that need to be looked at.
             </Text>
           </View>
           <Switch
@@ -41,7 +41,7 @@ export const NotificationPreferencesCard: React.FC = () => {
             onValueChange={setAttendanceAlerts}
             thumbColor={attendanceAlerts ? Palette.navy800 : Palette.slate300}
             trackColor={{ false: Palette.slate200, true: Palette.navy100 }}
-            accessibilityLabel="Troop Attendance alerts toggle"
+            accessibilityLabel="Attendance alerts toggle"
           />
         </View>
 

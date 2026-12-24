@@ -24,8 +24,8 @@ export type PermissionCode =
   | 'members.manage'
   | 'members.contacts.read'
   | 'attendance.read'
-  | 'attendance.take'
-  | 'attendance.correct'
+  | 'attendance.check_in'
+  | 'attendance.review'
   | 'attendance.configure'
   | 'training.read'
   | 'training.record'
@@ -280,104 +280,48 @@ export interface MemberLoginResult {
 }
 
 // ---------------------------------------------------------------------------
-// Attendance
+// Leaders' attendance (check-ins)
 // ---------------------------------------------------------------------------
 
-export type AttendanceStatus = 'present' | 'absent' | 'leave';
 export type GeofenceResult = 'inside' | 'outside' | 'no_location' | 'no_geofence';
 
-export interface AttendanceSessionSummary {
-  id: string;
-  sessionDate: string;
-  title: string;
-  unitId: string;
-  unitName: string;
-  schoolName: string;
-  submittedAt: string;
-  submittedByName: string;
-  geofenceResult: GeofenceResult;
-  distanceM: number | null;
-  present: number;
-  absent: number;
-  onLeave: number;
-  corrected: number;
-}
-
-export interface AttendanceRecordRow {
-  id: string;
-  memberId: string;
-  memberCode: string;
-  fullName: string;
-  status: AttendanceStatus;
-  correctedAt: string | null;
-  correctionReason: string | null;
-}
-
-export interface AttendanceSessionDetail extends AttendanceSessionSummary {
-  submittedBy: string | null;
-  deviceTime: string | null;
-  accuracyM: number | null;
-  locationMocked: boolean | null;
-  radiusM: number | null;
-  records: AttendanceRecordRow[];
-}
-
-export interface AttendancePercentageRow {
-  id: string;
-  memberCode: string;
-  fullName: string;
-  unitName: string;
-  present: number;
-  absent: number;
-  onLeave: number;
-  /** Null when the member had no present or absent marks in the range. */
-  percentage: number | null;
-}
-
-/** A leader's own attendance, worked out from the rolls they took. */
+/** One Scout Master's or Guide Captain's own attendance over some dates. */
 export interface LeaderAttendanceRow {
   id: string;
   fullName: string;
   unitName: string;
   schoolName: string;
-  /** Days with a roll sent from inside the school area on the day itself. */
+  /** False for someone who checked in but no longer leads a unit in the viewer's area. */
+  expected: boolean;
+  /** Days with a check-in inside the school area, with a real location. */
   daysAtSchool: number;
-  /** Days with a roll that does not prove it: outside, no location, test location or sent late. */
+  /** Days whose check-ins do not prove it: outside, no location or a test location. */
   daysToCheck: number;
-  lastRollDate: string | null;
+  lastCheckInAt: string | null;
 }
 
-export interface AttendanceExceptionRow {
+/** One check-in, or a refused attempt. */
+export interface CheckInRow {
   id: string;
-  sessionId: string | null;
-  sessionDate: string;
-  attemptedAt: string;
-  attemptedByName: string;
+  /** YYYY-MM-DD in India. */
+  date: string;
+  checkedInAt: string;
+  fullName: string;
   unitName: string;
   schoolName: string;
-  reason: 'outside_geofence' | 'no_location';
-  blocked: boolean;
+  geofenceResult: GeofenceResult;
   distanceM: number | null;
-  radiusM: number | null;
+  radiusM: number;
   accuracyM: number | null;
-  locationMocked: boolean | null;
+  locationMocked: boolean;
+  blocked: boolean;
+  proven: boolean;
 }
 
 export interface AttendanceSettings {
   organisationId: string;
   geofenceMode: 'warn' | 'block';
   defaultRadiusM: number;
-  lateSubmissionDays: number;
-}
-
-export interface AttendanceTodayRow {
-  id: string;
-  unitName: string;
-  schoolName: string;
-  activeMembers: number;
-  sessionId: string | null;
-  submittedAt: string | null;
-  geofenceResult: GeofenceResult | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -656,8 +600,6 @@ export interface SummaryRow {
   membersWithLevel: number;
   badgesIssued: number;
   certificatesIssued: number;
-  rollsTaken: number;
-  attendancePercentage: number | null;
 }
 
 export interface MemberRegisterRow {
@@ -678,10 +620,6 @@ export interface MemberRegisterRow {
   highestLevel: string | null;
   badgesIssued: number;
   certificatesIssued: number;
-  present: number;
-  absent: number;
-  onLeave: number;
-  attendancePercentage: number | null;
 }
 
 export interface BadgeRegisterRow {
@@ -699,7 +637,7 @@ export interface BadgeRegisterRow {
 }
 
 export type ReportName =
-  'summary' | 'members' | 'attendance_members' | 'attendance_sessions' | 'badges' | 'certificates';
+  'summary' | 'members' | 'leader_attendance' | 'badges' | 'certificates' | 'camps';
 
 // ---------------------------------------------------------------------------
 // Camps and events

@@ -6,7 +6,6 @@ import { type HistoryKind, searchService } from '@/services/searchService';
 
 const KIND_LABEL: Record<HistoryKind, string> = {
   membership: 'Membership',
-  attendance: 'Attendance',
   training: 'Training',
   badge: 'Badge',
   event: 'Camp or event',
@@ -18,10 +17,10 @@ const formatDay = (value: string) =>
   new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
- * One timeline for the member (PRD §32): joining, transfers, attendance by
- * academic year, training, badges, camps and events, certificates and
- * documents. Each part appears only for those allowed to see it; projects
- * and finance join it as those modules are built.
+ * One timeline for the member (PRD §32): joining, transfers, training,
+ * badges, camps and events, certificates and documents. Each part appears
+ * only for those allowed to see it; projects and finance join it as those
+ * modules are built.
  */
 export function MemberHistoryCard({ memberId }: { memberId: string }) {
   const fetchHistory = useCallback(() => searchService.memberHistory(memberId), [memberId]);

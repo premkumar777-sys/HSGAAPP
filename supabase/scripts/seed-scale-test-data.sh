@@ -127,35 +127,16 @@ from public.members where full_name like 'Scale %';
 insert into public.member_contacts (member_id, guardian_name, guardian_relationship, guardian_phone)
 select id, 'Scale Guardian', 'Parent', '90000' || lpad(n::text, 5, '0') from mem;
 
--- Attendance: every unit meets weekly for a year (school terms only) --------
-create temp table att_unit as
-select id, organisation_id, district_id, school_id from u
-union all
-select id, organisation_id, district_id, school_id from public.units where id = (select demo_troop from cfg);
-
-insert into public.attendance_sessions (organisation_id, district_id, school_id, unit_id, session_date, title,
-                                        submitted_by, submitted_by_name, submitted_at, latitude, longitude,
-                                        accuracy_m, geofence_radius_m, distance_m, geofence_result)
-select a.organisation_id, a.district_id, a.school_id, a.id, c.today - 7 * w, 'Weekly meeting',
-       coalesce(l.user_id, (select id from auth.users where email = 'scoutmaster.hyd@example.test')),
-       'Scale Leader', (c.today - 7 * w)::timestamp + time '16:30', 17.4, 78.4, 12, 150,
-       (random() * 80)::int, case when random() < 0.03 then 'outside' else 'inside' end
-from att_unit a left join leader l on l.id = a.id, cfg c, generate_series(0, 51) w
-where extract(month from c.today - 7 * w) not in (5);  -- summer holidays
-
-insert into public.attendance_records (session_id, member_id, status)
-select s.id, m.id, case when r < 0.82 then 'present' when r < 0.95 then 'absent' else 'leave' end
-from public.attendance_sessions s
-join public.members m on m.unit_id = s.unit_id and m.joined_on <= s.session_date
-cross join lateral (select random() + 0 * s.distance_m as r) x
-where s.title = 'Weekly meeting' and m.full_name like 'Scale %';
-
-insert into public.attendance_exceptions (organisation_id, district_id, school_id, unit_id, session_id,
-                                          attempted_by, attempted_by_name, attempted_at, session_date, reason,
-                                          blocked, latitude, longitude, accuracy_m, distance_m, geofence_radius_m)
-select organisation_id, district_id, school_id, unit_id, id, submitted_by, 'Scale Leader', submitted_at,
-       session_date, 'outside_geofence', false, latitude, longitude, accuracy_m, 400, 150
-from public.attendance_sessions where geofence_result = 'outside';
+-- Attendance: every leader checks in each weekday for a year (not in May) ---
+insert into public.leader_check_ins (organisation_id, district_id, school_id, user_id, user_name, unit_names,
+                                     check_in_date, checked_in_at, latitude, longitude, accuracy_m,
+                                     geofence_radius_m, distance_m, geofence_result, blocked)
+select l.organisation_id, l.district_id, l.school_id, l.user_id, 'Scale Leader ' || l.n, 'Scale Unit', x.on_day,
+       (x.on_day + time '09:00') at time zone 'Asia/Kolkata' + random() * interval '1 hour', 17.4, 78.4, 12, 150,
+       case when x.r < 0.03 then 400 else (x.r * 100)::int end, case when x.r < 0.03 then 'outside' else 'inside' end, false
+from leader l
+cross join lateral (select c.today - i as on_day, random() + 0 * l.n as r from cfg c, generate_series(1, 365) i) x
+where extract(month from x.on_day) <> 5 and extract(isodow from x.on_day) < 6;
 
 -- Training, badges, certificates -------------------------------------------
 insert into public.member_requirement_progress (member_id, requirement_id, status, completed_on, assessor_name,
@@ -268,9 +249,9 @@ from cfg c,
      lateral (select (array['event', 'attendance_exception', 'document_expiry', 'security_alert'])[1 + i % 4] as kind) k;
 
 insert into public.audit_events (actor_user_id, organisation_id, action, entity_type, entity_id, occurred_at, details)
-select coalesce(l.user_id, c.admin), c.org, 'attendance.submitted', 'attendance_session', s.id, s.submitted_at,
-       jsonb_build_object('unit_id', s.unit_id, 'session_date', s.session_date)
-from public.attendance_sessions s left join leader l on l.id = s.unit_id, cfg c;
+select k.user_id, k.organisation_id, 'attendance.checked_in', 'leader_check_in', k.id, k.checked_in_at,
+       jsonb_build_object('school_id', k.school_id, 'geofence_result', k.geofence_result)
+from public.leader_check_ins k where k.user_name like 'Scale Leader %';
 insert into public.audit_events (actor_user_id, organisation_id, action, entity_type, entity_id, occurred_at, details)
 select c.admin, c.org, 'member.created', 'member', m.id, now() - interval '370 days',
        jsonb_build_object('unit_id', m.unit_id)
@@ -294,9 +275,7 @@ from (values
   ('units', (select count(*) from public.units)),
   ('members', (select count(*) from public.members)),
   ('staff accounts', (select count(distinct user_id) from public.user_assignments)),
-  ('attendance sessions', (select count(*) from public.attendance_sessions)),
-  ('attendance marks', (select count(*) from public.attendance_records)),
-  ('attendance exceptions', (select count(*) from public.attendance_exceptions)),
+  ('leader check-ins', (select count(*) from public.leader_check_ins)),
   ('training progress', (select count(*) from public.member_requirement_progress)),
   ('badges', (select count(*) from public.member_badges)),
   ('certificates', (select count(*) from public.certificates)),

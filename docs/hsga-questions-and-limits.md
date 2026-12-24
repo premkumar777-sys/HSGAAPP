@@ -7,8 +7,7 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 21 Dec 2026 (camp roll without signal, online setup and phone push
-notifications).
+Last updated: 24 Dec 2026 (leaders check in; student attendance removed).
 
 ---
 
@@ -44,24 +43,27 @@ notifications).
 
 ### Attendance
 
-10. **Roll taken outside the school area:** accept and flag (today) or
-    refuse?
+10. **A leader checks in from outside the school area:** accept and mark it
+    (today) or refuse it? Either way it does not count as a day at school.
 11. **Default school area radius** (today 100 m). Does each school set its
     own?
-12. **How many days late may a roll be submitted?** Today: 2 days.
-13. **Does leave count against attendance?** Today: no.
-15. **Fake (mocked) phone location:** flag only (today) or refuse?
-16. **More than one session a day**, and fixed meeting days or times?
-17. **Who is alerted about flagged rolls**, and should a unit that has not
-    taken the roll by a set time raise an alert?
+15. **Fake (mocked) phone location:** today it is accepted, marked and does
+    not count. Should it be refused?
+16. **Fixed meeting days or times?** With them the portal could show the days
+    a leader missed and a percentage. Today it shows days at school only.
+17. **Who is alerted about check-ins to look at?** Today: the School
+    Coordinator, District Official and Super Admin. Should a leader who has
+    not checked in by a set time also raise an alert?
 18. **Storing exact GPS coordinates:** the app keeps the leader's
-    coordinates with each roll as evidence (PRD §11). How long should they
-    be kept, and who may see them?
-58. **Leaders' own attendance** is counted from the rolls they take. If two
-    leaders come on the same day, only the one who takes the roll is counted.
-    Is that enough, or must each leader check in separately? With fixed
-    meeting days (question 16) it could also show days missed and a
-    percentage.
+    coordinates with each check-in as evidence (PRD §11). How long should
+    they be kept, and who may see them?
+58. **Once a visit, or in and out?** Today a leader checks in once, on
+    arriving. Should they also check out when they leave?
+59. **Do School Coordinators check in too?** Today only Scout Masters and
+    Guide Captains do.
+60. **Is the camp roll still wanted?** Today staff mark each child present or
+    absent every day of a camp. We kept it when student attendance was
+    removed, because it keeps track of the children while they are away.
 
 ### Training, badges and certificates
 
@@ -152,7 +154,7 @@ notifications).
 54. **How late may a camp roll taken without signal be sent?** Today: any
     day of the camp, sent at any time later, with the location read at the
     site. Organisers see how many rolls for a day arrived late. Should there
-    be a limit (unit attendance allows 2 days late)?
+    be a limit?
 55. **Two staff take the same child's roll without signal.** Today the
     roll that reaches the server first counts; the other phone is told which
     marks were not used, and staff can correct them with a reason. Is that
@@ -195,11 +197,11 @@ These are not questions; they are things to tell HSGA honestly.
   is unreadable. Keep it in a password manager and give a copy to an HSGA
   office bearer.
 - **Lists show up to 10,000 rows:** the portal loads whole lists (members,
-  documents, training queue, attendance meetings for the chosen dates,
-  registers). Tested with a full-size year (1,500 members, 72,000
-  attendance marks): every page answers within about half a second. A
-  state-wide attendance view over more than about 20 months could pass
-  10,000 meetings; choose shorter date ranges. The audit log loads page by
+  documents, training queue, leaders' check-ins for the chosen dates,
+  registers). Tested with a full-size year (1,500 members, 28,800
+  check-ins): every page answers within about half a second. A state-wide
+  list of check-ins over more than about 4 months can pass 10,000 rows; the
+  page then asks for shorter dates. The audit log loads page by
   page and has no such limit. The slowest page is the training review queue
   when thousands of items wait (about 3 seconds to draw 2,700 items).
 - **Reset emails go through Brevo:** sent from `no-reply@hsgatelangana.in`
@@ -245,8 +247,12 @@ These are not questions; they are things to tell HSGA honestly.
     reason).
   - Not tried on a real phone in a no-signal area yet; it needs the next
     APK build.
-- **Unit (school) attendance still needs signal**; only the camp roll
-  works without it.
+- **Checking in at the school needs signal**, because the date and time are
+  the server's; only the camp roll works without it.
+- **GPS can be faked** on a phone set up for it. The app marks what the phone
+  reports as a test location, but cannot catch every trick.
+- **Each school needs its latitude and longitude** before a check-in there can
+  count; until then it is saved as "to look at".
 - **Phone push notifications** need the installed app (APK) and the
   user's permission; the web portal and the browser preview show
   notifications only when opened. A phone signed out without signal can
@@ -295,11 +301,13 @@ Still to do:
   sign in, so their unit leader registers them.
 - **56, in part: should children get pushes on their own phones?** No:
   students do not sign in. The rest of question 56 is still open.
-- **14. Should members check themselves in?** No: students do not sign in, so
-  only leaders take the roll.
-- **How is attendance taken?** (23 Dec 2026) By GPS against the school's saved
-  coordinates, with no QR code to scan. The leader's own attendance is
-  recorded too, from the same roll.
+- **Is student attendance needed?** No (told to the team by phone,
+  24 Dec 2026; written confirmation still to come, because the PRD asks for
+  it). Student rolls were removed from the database, the portal and the app.
+  Leaders check in themselves instead. This also closes questions 12 (late
+  rolls), 13 (leave) and 14 (members checking themselves in).
+- **How do leaders check in?** (23 Dec 2026) By GPS against the school's saved
+  coordinates, with no QR code to scan.
 - **26 to 30. Certificates: set aside** (23 Dec 2026, told to the team by
   HSGA; written confirmation still to come). HSGA provides the certificates
   itself, because signatures and authorities differ by school and district.

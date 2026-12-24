@@ -336,6 +336,8 @@ Every protected request should answer:
 
 **Attendance is online-only.** Offline queues and sync-conflict handling are not part of the current requirement. The app should request foreground location only when the user initiates a check-in; it must not continuously track users in the background.
 
+> **Built (24 Dec 2026):** HSGA does not need student attendance. Scout Masters and Guide Captains check in at their own school, and camps have a daily roll. See [docs/data-model.md](docs/data-model.md#attendance-leaders-check-ins). The rest of this section is the original plan; its safety rules still apply.
+
 ### Recommended flow
 
 1. Authenticated unit leader selects the relevant session/member(s) and initiates attendance.
