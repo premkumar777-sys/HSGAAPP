@@ -8,7 +8,7 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   schools_latitude_range: 'Latitude must be between -90 and 90.',
   schools_longitude_range: 'Longitude must be between -180 and 180.',
   schools_location_pair: 'Enter both latitude and longitude, or neither.',
-  schools_radius_range: 'Attendance radius must be between 10 and 2000 metres.',
+  schools_radius_range: 'The check-in area must be between 10 and 2000 metres.',
   schools_phone_format: 'Phone number can contain only digits, spaces, dashes and a leading +.',
   schools_email_format: 'Enter a valid email address.',
   schools_district_code_unique: 'Another school in this district already uses that code.',

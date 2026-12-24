@@ -13,10 +13,10 @@ import { attendanceService } from '@/services/attendanceService';
 import { certificateService } from '@/services/certificateService';
 import { reportService } from '@/services/reportService';
 import type {
-  AttendanceSessionSummary,
   BadgeRegisterRow,
   CampReportRow,
   Certificate,
+  CheckInRow,
   EventStatus,
   GeofenceResult,
   LeaderAttendanceRow,
@@ -42,7 +42,7 @@ const pct = (value: number | null) => (value === null ? '—' : `${value}%`);
 const GROUP_LABEL: Record<ReportGroup, string> = { district: 'District', school: 'School', unit: 'Unit' };
 
 const GEOFENCE_LABEL: Record<GeofenceResult, string> = {
-  inside: 'At school',
+  inside: 'Inside the area',
   outside: 'Outside',
   no_location: 'No location',
   no_geofence: 'Not checked',
@@ -61,7 +61,7 @@ function useExport() {
   };
 }
 
-const dates = (from: string, to: string): [string, string] => ['Attendance dates', `${day(from)} to ${day(to)}`];
+const dates = (from: string, to: string): [string, string] => ['Dates', `${day(from)} to ${day(to)}`];
 
 // ---------------------------------------------------------------------------
 // Page
@@ -71,7 +71,7 @@ type Tab = 'summary' | 'members' | 'attendance' | 'badges' | 'certificates' | 'c
 const TABS: { id: Tab; label: string }[] = [
   { id: 'summary', label: 'Summary' },
   { id: 'members', label: 'Member register' },
-  { id: 'attendance', label: 'Attendance' },
+  { id: 'attendance', label: 'Leader attendance' },
   { id: 'badges', label: 'Badges' },
   { id: 'certificates', label: 'Certificates' },
   { id: 'camps', label: 'Camps & events' },
@@ -80,11 +80,12 @@ const TABS: { id: Tab; label: string }[] = [
 export function ReportsPage() {
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
-  const tabs = TABS.filter((t) => t.id !== 'camps' || can('events.read'));
+  const tabs = TABS.filter(
+    (t) => (t.id !== 'camps' || can('events.read')) && (t.id !== 'attendance' || can('attendance.read')),
+  );
   const tab = tabs.find((t) => t.id === params.get('tab'))?.id ?? 'summary';
   const from = params.get('from') || daysAgo(29);
   const to = params.get('to') || today();
-  const datesApply = tab === 'summary' || tab === 'members' || tab === 'attendance';
   // Camps have their own dates: they are planned ahead, and there are few of them.
   const campsFrom = params.get('camps_from') || daysAgo(364);
   const campsTo = params.get('camps_to') ?? '';
@@ -115,11 +116,11 @@ export function ReportsPage() {
           </button>
         ))}
       </div>
-      {datesApply ? (
+      {tab === 'attendance' ? (
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="card-body toolbar toolbar-wrap">
             <div className="field field-inline">
-              <label htmlFor="report-from">Attendance from</label>
+              <label htmlFor="report-from">From</label>
               <input
                 id="report-from"
                 className="input"
@@ -141,9 +142,6 @@ export function ReportsPage() {
                 onChange={(e) => e.target.value && set('to', e.target.value)}
               />
             </div>
-            <span className="muted small">
-              The dates apply to attendance. Members, training, badges and certificates are as of today.
-            </span>
           </div>
         </div>
       ) : null}
@@ -177,9 +175,9 @@ export function ReportsPage() {
         </div>
       ) : null}
       {tab === 'summary' ? (
-        <SummaryReport key={`${from}${to}${params.get('group')}`} from={from} to={to} group={params.get('group') as ReportGroup | null} onGroup={(g) => set('group', g)} />
+        <SummaryReport key={params.get('group')} group={params.get('group') as ReportGroup | null} onGroup={(g) => set('group', g)} />
       ) : tab === 'members' ? (
-        <MemberRegister key={`${from}${to}`} from={from} to={to} />
+        <MemberRegister />
       ) : tab === 'attendance' ? (
         <AttendanceReport key={`${from}${to}`} from={from} to={to} />
       ) : tab === 'badges' ? (
@@ -198,19 +196,15 @@ export function ReportsPage() {
 // ---------------------------------------------------------------------------
 
 function SummaryReport({
-  from,
-  to,
   group,
   onGroup,
 }: {
-  from: string;
-  to: string;
   group: ReportGroup | null;
   onGroup: (group: ReportGroup) => void;
 }) {
   const fetch = useCallback(
-    async () => (group ? { group, rows: await reportService.summary(group, from, to) } : reportService.summaryAuto(from, to)),
-    [group, from, to],
+    async () => (group ? { group, rows: await reportService.summary(group) } : reportService.summaryAuto()),
+    [group],
   );
   const { data, loading, error, reload } = useServiceData(fetch, 'Unable to load the summary.');
   const exporter = useExport();
@@ -240,17 +234,11 @@ function SummaryReport({
       r.membersWithLevel,
       r.badgesIssued,
       r.certificatesIssued,
-      r.rollsTaken,
-      r.attendancePercentage,
     ];
-    exporter.save(format, 'summary', { group: g, from, to }, {
+    exporter.save(format, 'summary', { group: g }, {
       title: `Summary by ${g}`,
       name: `summary-by-${g}`,
-      details: [
-        dates(from, to),
-        ['Active members', String(total((r) => r.membersActive))],
-        ['Rolls taken', String(total((r) => r.rollsTaken))],
-      ],
+      details: [['Active members', String(total((r) => r.membersActive))]],
       headers: [
         ...placeHeaders,
         ...(g !== 'unit' ? ['Approved schools', 'Pending schools'] : []),
@@ -261,15 +249,13 @@ function SummaryReport({
         'Members with a level complete',
         'Badges issued',
         'Certificates issued',
-        `Rolls taken ${from} to ${to}`,
-        `Attendance % ${from} to ${to}`,
       ],
       rows: rows.map((r) => [...place(r), ...(g !== 'unit' ? [r.schoolsApproved, r.schoolsPending] : []), ...figures(r)]),
       print: {
         headers: [
           ...placeHeaders,
           ...(g === 'district' ? ['Approved schools', 'Pending schools'] : g === 'school' ? ['Status'] : []),
-          'Units', 'Members', 'Scouts', 'Guides', 'Level done', 'Badges', 'Certificates', 'Rolls', 'Attendance %',
+          'Units', 'Members', 'Scouts', 'Guides', 'Level done', 'Badges', 'Certificates',
         ],
         rows: rows.map((r) => [
           ...place(r),
@@ -322,10 +308,6 @@ function SummaryReport({
             <div>
               <span className="stat-label">Certificates issued</span>
               <strong>{total((r) => r.certificatesIssued)}</strong>
-            </div>
-            <div>
-              <span className="stat-label">Rolls taken</span>
-              <strong>{total((r) => r.rollsTaken)}</strong>
             </div>
           </div>
           <DataTable<SummaryRow>
@@ -383,18 +365,6 @@ function SummaryReport({
                 numeric: true,
                 cell: (r) => `${r.badgesIssued} / ${r.certificatesIssued}`,
               },
-              {
-                header: 'Attendance',
-                numeric: true,
-                cell: (r) => (
-                  <span>
-                    {pct(r.attendancePercentage)}
-                    <div className="muted small">
-                      {r.rollsTaken} roll{r.rollsTaken === 1 ? '' : 's'}
-                    </div>
-                  </span>
-                ),
-              },
             ]}
           />
         </>
@@ -407,9 +377,10 @@ function SummaryReport({
 // Member register
 // ---------------------------------------------------------------------------
 
-function MemberRegister({ from, to }: { from: string; to: string }) {
-  const fetch = useCallback(() => reportService.memberRegister(from, to), [from, to]);
-  const { data, loading, error, reload } = useServiceData(fetch, 'Unable to load the member register.');
+const fetchMembers = () => reportService.memberRegister();
+
+function MemberRegister() {
+  const { data, loading, error, reload } = useServiceData(fetchMembers, 'Unable to load the member register.');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'active' | 'inactive' | 'all'>('active');
   const exporter = useExport();
@@ -431,33 +402,31 @@ function MemberRegister({ from, to }: { from: string; to: string }) {
   if (error || !data) return <div className="card"><ErrorState message={error ?? 'Unable to load.'} onRetry={reload} /></div>;
 
   const onExport = (format: ExportFormat) =>
-    exporter.save(format, 'members', { from, to, status, ...(query.trim() ? { search: query.trim() } : {}) }, {
+    exporter.save(format, 'members', { status, ...(query.trim() ? { search: query.trim() } : {}) }, {
       title: 'Member register',
       name: 'member-register',
       details: [
-        dates(from, to),
         ['Members', { active: 'Active', inactive: 'Inactive', all: 'Active and inactive' }[status]],
         ...(query.trim() ? ([['Search', query.trim()]] as [string, string][]) : []),
       ],
       headers: [
         'Member ID', 'Name', 'Gender', 'Class', 'Section', 'Status', 'Joined', 'Valid until', 'District', 'School',
         'Unit', 'Wing', 'Levels completed', 'Highest level', 'Badges issued', 'Certificates issued',
-        `Present ${from} to ${to}`, 'Absent', 'Leave', 'Attendance %',
       ],
       rows: rows.map((m) => [
         m.memberCode, m.fullName, m.gender, m.className, m.section, m.status, m.joinedOn, m.validUntil,
         m.districtName, m.schoolName, m.unitName, m.wing, m.levelsCompleted, m.highestLevel, m.badgesIssued,
-        m.certificatesIssued, m.present, m.absent, m.onLeave, m.attendancePercentage,
+        m.certificatesIssued,
       ]),
       print: {
         headers: [
-          'Member ID', 'Name', 'Class', 'Unit', 'School', 'Status', 'Highest level', 'Badges', 'Present', 'Absent',
-          'Leave', 'Attendance %',
+          'Member ID', 'Name', 'Class', 'Unit', 'School', 'Status', 'Highest level', 'Badges', 'Certificates',
+          'Valid until',
         ],
         rows: rows.map((m) => [
           m.memberCode, m.fullName, [m.className, m.section].filter(Boolean).join('-'), m.unitName, m.schoolName,
-          m.status === 'active' ? 'Active' : 'Inactive', m.highestLevel, m.badgesIssued, m.present, m.absent,
-          m.onLeave, m.attendancePercentage,
+          m.status === 'active' ? 'Active' : 'Inactive', m.highestLevel, m.badgesIssued,
+          m.certificatesIssued, m.validUntil,
         ]),
       },
     });
@@ -531,18 +500,6 @@ function MemberRegister({ from, to }: { from: string; to: string }) {
               ),
             },
             {
-              header: 'Attendance',
-              numeric: true,
-              cell: (m) => (
-                <div>
-                  {pct(m.attendancePercentage)}
-                  <div className="muted small">
-                    {m.present}P · {m.absent}A · {m.onLeave}L
-                  </div>
-                </div>
-              ),
-            },
-            {
               header: 'Status',
               cell: (m) =>
                 m.status === 'active' ? (
@@ -559,122 +516,98 @@ function MemberRegister({ from, to }: { from: string; to: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// Attendance
+// Leaders' attendance
 // ---------------------------------------------------------------------------
 
+const resultLabel = (c: CheckInRow) => (c.proven ? 'At school' : c.blocked ? 'Refused' : 'To look at');
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
 function AttendanceReport({ from, to }: { from: string; to: string }) {
-  const { can } = useAuth();
-  const allLeaders = can('documents.manage');
   const fetch = useCallback(
-    () =>
-      Promise.all([
-        attendanceService.listSessions(from, to),
-        reportService.memberRegister(from, to),
-        attendanceService.listLeaders(from, to, allLeaders),
-      ]),
-    [from, to, allLeaders],
+    () => Promise.all([attendanceService.listLeaders(from, to), attendanceService.listCheckIns(from, to)]),
+    [from, to],
   );
-  const { data, loading, error, reload } = useServiceData(fetch, 'Unable to load attendance.');
-  const rollsExport = useExport();
-  const membersExport = useExport();
+  const { data, loading, error, reload } = useServiceData(fetch, 'Unable to load leaders’ attendance.');
   const leadersExport = useExport();
+  const checkInsExport = useExport();
   if (loading && !data) return <div className="card"><LoadingState /></div>;
   if (error || !data) return <div className="card"><ErrorState message={error ?? 'Unable to load.'} onRetry={reload} /></div>;
-  const [sessions, members, leaders] = data;
-  const withRecords = members.filter((m) => m.present + m.absent + m.onLeave > 0);
+  const [leaders, checkIns] = data;
 
   return (
     <>
       <div className="card" style={{ marginBottom: 16 }}>
         <ExportBar
-          count={sessions.length}
-          label={sessions.length === 1 ? 'roll taken' : 'rolls taken'}
-          state={rollsExport.state}
+          count={leaders.length}
+          label={leaders.length === 1 ? 'leader' : 'leaders'}
+          state={leadersExport.state}
           onExport={(format) =>
-            rollsExport.save(format, 'attendance_sessions', { from, to }, {
-              title: 'Attendance rolls',
-              name: 'attendance-rolls',
-              details: [dates(from, to)],
-              headers: ['Date', 'Unit', 'School', 'Title', 'Taken by', 'Taken at', 'Location check', 'Distance (m)', 'Present', 'Absent', 'Leave', 'Corrected'],
-              rows: sessions.map((s) => [
-                s.sessionDate, s.unitName, s.schoolName, s.title, s.submittedByName,
-                new Date(s.submittedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
-                GEOFENCE_LABEL[s.geofenceResult], s.distanceM, s.present, s.absent, s.onLeave, s.corrected,
+            leadersExport.save(format, 'leader_attendance', { from, to }, {
+              title: 'Leader attendance',
+              name: 'leader-attendance',
+              details: [
+                dates(from, to),
+                ['Days at school', 'days with a check-in inside the school area'],
+                ['Days to look at', 'days with only check-ins from outside, or without a location we can check'],
+              ],
+              headers: ['Leader', 'Unit', 'School', 'Days at school', 'Days to look at', 'Last check-in'],
+              rows: leaders.map((l) => [
+                l.fullName, l.unitName, l.schoolName, l.daysAtSchool, l.daysToCheck,
+                l.lastCheckInAt ? istDate(new Date(l.lastCheckInAt)) : 'None',
               ]),
             })
           }
         />
-        {sessions.length === 0 ? (
-          <EmptyState title="No rolls taken" description="No attendance was taken in these dates." />
+        {leaders.length === 0 ? (
+          <EmptyState title="No leaders in your area" description="Scout Masters and Guide Captains are listed here." />
         ) : (
-          <DataTable<AttendanceSessionSummary>
-            rows={sessions}
-            rowHref={(s) => `/attendance/${s.id}`}
+          <DataTable<LeaderAttendanceRow>
+            rows={leaders}
             columns={[
-              { header: 'Date', cell: (s) => <span className="nowrap">{day(s.sessionDate)}</span> },
               {
-                header: 'Unit',
-                cell: (s) => (
+                header: 'Leader',
+                cell: (l) => (
                   <div>
-                    {s.unitName}
-                    <div className="muted small">{s.schoolName}</div>
+                    {l.fullName}
+                    <div className="muted small">{[l.unitName, l.schoolName].filter(Boolean).join(' · ')}</div>
                   </div>
                 ),
               },
-              { header: 'Taken by', cell: (s) => s.submittedByName },
-              { header: 'Present', numeric: true, cell: (s) => s.present },
-              { header: 'Absent', numeric: true, cell: (s) => s.absent },
-              { header: 'Leave', numeric: true, cell: (s) => s.onLeave },
+              { header: 'Days at school', numeric: true, cell: (l) => l.daysAtSchool },
+              { header: 'Days to look at', numeric: true, cell: (l) => l.daysToCheck || '—' },
+              {
+                header: 'Last check-in',
+                cell: (l) => (l.lastCheckInAt ? day(istDate(new Date(l.lastCheckInAt))) : <span className="muted">None</span>),
+              },
             ]}
           />
         )}
       </div>
       <div className="card">
         <ExportBar
-          count={withRecords.length}
-          label={`member${withRecords.length === 1 ? '' : 's'} with attendance records`}
-          state={membersExport.state}
+          count={checkIns.length}
+          label={checkIns.length === 1 ? 'check-in' : 'check-ins'}
+          state={checkInsExport.state}
           onExport={(format) =>
-            membersExport.save(format, 'attendance_members', { from, to }, {
-              title: 'Attendance by member',
-              name: 'attendance-by-member',
-              details: [dates(from, to), ['Attendance %', 'present out of present plus absent; leave is not counted']],
-              headers: ['Member ID', 'Name', 'Unit', 'School', 'Present', 'Absent', 'Leave', 'Attendance %'],
-              rows: withRecords.map((m) => [
-                m.memberCode, m.fullName, m.unitName, m.schoolName, m.present, m.absent, m.onLeave, m.attendancePercentage,
-              ]),
-            })
-          }
-        />
-        <p className="muted small card-body" style={{ paddingTop: 0 }}>
-          Attendance % is present out of present plus absent; leave is not counted. The member register shows each
-          member’s figures.
-        </p>
-      </div>
-      <div className="card" style={{ marginTop: 16 }}>
-        <ExportBar
-          count={leaders.length}
-          label={`leader${leaders.length === 1 ? '' : 's'}, from the rolls they took`}
-          state={leadersExport.state}
-          onExport={(format) =>
-            // Logged as the rolls it is worked out from, with view=leaders.
-            leadersExport.save(format, 'attendance_sessions', { from, to, view: 'leaders' }, {
-              title: 'Leader attendance',
-              name: 'leader-attendance',
-              details: [
-                dates(from, to),
-                ['Days to check', 'roll sent from outside the school area, late, or without a location we can check'],
-                ...(allLeaders ? [] : ([['Not listed', 'leaders who took no roll']] as [string, string][])),
+            checkInsExport.save(format, 'leader_attendance', { from, to, view: 'check-ins' }, {
+              title: 'Leader check-ins',
+              name: 'leader-check-ins',
+              details: [dates(from, to)],
+              headers: [
+                'Date', 'Time', 'Leader', 'Unit', 'School', 'Location check', 'Distance (m)', 'Limit (m)',
+                'GPS accuracy (m)', 'Test location', 'Result',
               ],
-              headers: ['Leader', 'Unit', 'School', 'Days at school', 'Days to check', 'Last roll'],
-              rows: leaders.map((l: LeaderAttendanceRow) => [
-                l.fullName, l.unitName, l.schoolName, l.daysAtSchool, l.daysToCheck, l.lastRollDate ?? 'No roll taken',
+              rows: checkIns.map((c) => [
+                c.date, clock(c.checkedInAt), c.fullName, c.unitName, c.schoolName, GEOFENCE_LABEL[c.geofenceResult],
+                c.distanceM, c.radiusM, c.accuracyM, c.locationMocked ? 'Yes' : null, resultLabel(c),
               ]),
             })
           }
         />
         <p className="muted small card-body" style={{ paddingTop: 0 }}>
-          Each leader’s days at school. See them on screen under <Link to={`/attendance?tab=leaders&from=${from}&to=${to}`}>Attendance, Leaders</Link>.
+          Every check-in in these dates, with the time and the distance from the school. See them on screen under{' '}
+          <Link to={`/attendance?tab=check-ins&from=${from}&to=${to}`}>Attendance, Check-ins</Link>.
         </p>
       </div>
     </>
@@ -872,8 +805,7 @@ function CampsReport({ from, to }: { from: string; to: string }) {
   const hidden = rows.some((c) => !c.roll);
 
   const onExport = (format: ExportFormat) =>
-    // The server has no camps report name yet, so it is logged as a summary with view=camps.
-    exporter.save(format, 'summary', { view: 'camps', status: filter, from, ...(to ? { to } : {}) }, {
+    exporter.save(format, 'camps', { status: filter, from, ...(to ? { to } : {}) }, {
       title: 'Camps and events',
       name: 'camps-and-events',
       details: [

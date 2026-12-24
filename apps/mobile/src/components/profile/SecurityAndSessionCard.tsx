@@ -56,13 +56,13 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
       if (status === 'granted') {
         Alert.alert(
           'Location Access Enabled',
-          'Foreground location permission granted. Your location is checked only when you mark attendance.',
+          'Foreground location permission granted. Your location is read only when you check in or take a camp roll.',
           [{ text: 'OK', style: 'default' }]
         );
       } else {
         Alert.alert(
           'Location Permission Required',
-          'To verify parade check-ins within the authorized unit perimeter, please enable Location Access in your Android System Settings.',
+          'To check in at your school, allow location for this app in your phone’s Settings.',
           [{ text: 'OK', style: 'default' }]
         );
       }
@@ -121,7 +121,7 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
                 />
               </View>
               <Text style={styles.permDesc}>
-                Used only when you mark attendance, to confirm you are within your unit’s approved location. Background location is disabled per HSGA child safeguarding policy.
+                Used only when you check in at your school or take a camp roll, to confirm you are there. Background location is disabled per HSGA child safeguarding policy.
               </Text>
             </View>
           </View>
@@ -149,7 +149,7 @@ export const SecurityAndSessionCard: React.FC<SecurityAndSessionCardProps> = ({
             <View style={styles.privacyTextWrap}>
               <Text style={styles.privacyTitle}>State Branch Data Governance</Text>
               <Text style={styles.privacyDesc}>
-                Member records, attendance logs, and proficiency badge submissions are governed by the HSGA Telangana Constitution. Personal records are strictly protected, never commercialized, and stored on encrypted Indian servers.
+                Member records, leaders’ check-ins, and proficiency badge submissions are governed by the HSGA Telangana Constitution. Personal records are strictly protected, never commercialized, and stored on encrypted Indian servers.
               </Text>
             </View>
           </View>

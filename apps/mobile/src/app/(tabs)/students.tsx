@@ -279,10 +279,7 @@ export default function StudentsScreen() {
 
         <View style={styles.mockDisclaimer}>
           <Shield size={14} color={Palette.slate400} style={styles.mockIcon} />
-          <Text style={styles.mockText}>
-            You see only the members of your unit or school. Rank, patrol and attendance will appear here when those
-            modules are built.
-          </Text>
+          <Text style={styles.mockText}>You see only the members of your unit or school.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

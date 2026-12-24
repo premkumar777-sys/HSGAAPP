@@ -36,146 +36,18 @@ export interface UserProfile {
   classificationDisplay?: string;
 }
 
-export type AttendanceStatus = 'not_marked' | 'marked' | 'closed';
-
-/** Today's roll for one unit (from attendance_context on the server). */
-export interface AttendanceSession {
-  /** The unit's id: one default session ("Unit meeting") per unit per day. */
-  id: string;
-  unitId: string;
-  unitName: string;
-  title: string;
-  /** YYYY-MM-DD, today in India Standard Time (server). */
-  date: string;
-  displayDate: string;
-  status: AttendanceStatus;
-  markedAt?: string;
-  memberCount: number;
-  presentCount?: number;
-  absentCount?: number;
-  leaveCount?: number;
-  /** Where the roll was taken, as judged by the server. */
-  geofenceResult?: GeofenceResult;
-  geofenceRadiusMetres: number;
-  /** The school's name: the geofence is centred on the school. */
-  geofenceLocationName: string;
-  /** False when the school has no approved location yet. */
-  isGeofenceActive: boolean;
-  latitude: number;
-  longitude: number;
-  /** HSGA policy: 'warn' accepts and flags, 'block' refuses outside the geofence. */
-  geofenceMode: 'warn' | 'block';
+/** A place whose surroundings a location is checked against: a school, or a camp site. */
+export interface GeofencePlace {
+  name: string;
+  /** Null until a location has been approved. */
+  latitude: number | null;
+  longitude: number | null;
+  radiusMetres: number;
+  /** HSGA policy: 'warn' accepts and marks, 'block' refuses outside the area. */
+  mode: 'warn' | 'block';
 }
 
 export type GeofenceResult = 'inside' | 'outside' | 'no_location' | 'no_geofence';
-
-export type ScoutSyllabusRank =
-  | 'pravesh'
-  | 'pratham_sopan'
-  | 'dwitiya_sopan'
-  | 'tritiya_sopan'
-  | 'rajya_puraskar'
-  | 'rashtrapati';
-
-export interface StudentSummary {
-  id: string;
-  memberId: string;
-  fullName: string;
-  section: 'Scout' | 'Guide';
-  patrolName: string;
-  rank: ScoutSyllabusRank;
-  rankDisplay: string;
-  attendanceRate: number; // percentage (0 - 100)
-  status: 'active' | 'leave';
-  lastSeenDate: string;
-}
-
-export interface SyllabusRequirement {
-  id: string;
-  code: string;
-  title: string;
-  description: string;
-  completed: boolean;
-  verifiedDate?: string;
-  verifiedBy?: string;
-}
-
-export interface StudentSyllabusStage {
-  stageId: string;
-  rank: ScoutSyllabusRank;
-  rankTitle: string;
-  status: 'completed' | 'in_progress' | 'locked';
-  requirementsCount: number;
-  completedCount: number;
-  requirements: SyllabusRequirement[];
-}
-
-export interface StudentBadgeRecord {
-  id: string;
-  badgeName: string;
-  category: string;
-  status: 'verified' | 'issued' | 'recommended' | 'in_progress';
-  statusDisplay: string;
-  awardedDate?: string;
-  assessorName?: string;
-  assessorRole?: string;
-}
-
-export interface StudentCampParticipation {
-  id: string;
-  eventTitle: string;
-  level: 'State' | 'District' | 'Unit';
-  dateRange: string;
-  location: string;
-  attendanceConfirmed: boolean;
-}
-
-export interface StudentDetail extends StudentSummary {
-  dob: string;
-  parentContact: string;
-  guardianName: string;
-  schoolName: string;
-  unitName: string;
-  joinedDate: string;
-  paradesAttended: number;
-  totalParadesConducted: number;
-  syllabusStages: StudentSyllabusStage[];
-  badges: StudentBadgeRecord[];
-  campsAttended: StudentCampParticipation[];
-}
-
-export interface StudentRecommendationPayload {
-  studentId: string;
-  studentName: string;
-  targetRank: ScoutSyllabusRank;
-  targetRankTitle: string;
-  recommendationNotes: string;
-  submittingLeaderName: string;
-  submissionDate: string;
-  isMockPayload: boolean;
-  simulateFailure?: boolean;
-}
-
-export interface StudentRecommendationResult {
-  success: boolean;
-  recommendationId: string;
-  studentId: string;
-  status: 'recommended';
-  message: string;
-  serverTimestamp: string;
-  isMockResponse: boolean;
-}
-
-export type ScoutAttendanceStatus = 'present' | 'absent' | 'leave';
-
-export interface ScoutAttendanceItem {
-  studentId: string;
-  memberId: string;
-  fullName: string;
-  /** Class and section, e.g. "Class 8 · A"; empty when not recorded. */
-  classLabel: string;
-  status: ScoutAttendanceStatus;
-}
 
 export interface LocationEvidence {
   latitude: number;
@@ -197,35 +69,11 @@ export interface GeofenceValidationResult {
   fixTimestamp: string;
 }
 
-export interface AttendanceSubmissionPayload {
-  unitId: string;
-  sessionDate: string;
-  title: string;
-  /** Null when the device could not get a location (recorded as an exception). */
-  locationEvidence: LocationEvidence | null;
-  roster: {
-    studentId: string;
-    status: ScoutAttendanceStatus;
-  }[];
-}
-
-/** The signed-in leader's own attendance this month, from the rolls they took. */
+/** The signed-in leader's own attendance this month, from their check-ins. */
 export interface MyAttendance {
   daysAtSchool: number;
-  /** Days whose roll does not prove it: outside, no location, test location or sent late. */
+  /** Days whose check-ins do not prove it: outside, no location or a test location. */
   daysToCheck: number;
-}
-
-export interface AttendanceSubmissionResult {
-  /** True when HSGA policy refused the roll (outside the geofence in block mode). */
-  blocked: boolean;
-  sessionId?: string;
-  geofenceResult: GeofenceResult;
-  distanceMetres: number | null;
-  radiusMetres: number;
-  presentCount: number;
-  absentCount: number;
-  leaveCount: number;
 }
 
 export interface ActivityItem {

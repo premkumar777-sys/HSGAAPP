@@ -9,12 +9,12 @@ export interface DashboardMetrics {
   membersActive: number | null;
   scouts: number | null;
   guides: number | null;
-  unitsWithMembers: number | null;
-  rollsToday: number | null;
-  unitsWithoutRoll7Days: number | null;
-  rollsThisMonth: number | null;
-  flaggedRollsThisMonth: number | null;
-  attendancePercentageThisMonth: number | null;
+  /** Leaders who should check in at the caller's schools. Null for leaders themselves, like the three below. */
+  leaders: number | null;
+  leadersAtSchoolToday: number | null;
+  leadersWithoutCheckIn7Days: number | null;
+  /** Leader-days this month with only check-ins that do not prove the leader was at the school. */
+  leaderDaysToCheckThisMonth: number | null;
   trainingWaiting: number | null;
   trainingRework: number | null;
   badgesWaiting: number | null;
@@ -22,11 +22,9 @@ export interface DashboardMetrics {
   documentsExpired: number | null;
 }
 
-const num = (v: number | string | null | undefined) => (v === null || v === undefined ? null : Number(v));
-
 export const dashboardService = {
-  async metrics(unitId?: string): Promise<DashboardMetrics> {
-    const { data, error } = await supabase.rpc('dashboard_metrics', unitId ? { p_unit_id: unitId } : {});
+  async metrics(): Promise<DashboardMetrics> {
+    const { data, error } = await supabase.rpc('dashboard_metrics');
     if (error) throw new Error(friendlyDbError(error, 'Unable to load the dashboard numbers.'));
     const r = data[0];
     if (!r) throw new Error('Unable to load the dashboard numbers.');
@@ -34,12 +32,10 @@ export const dashboardService = {
       membersActive: r.members_active,
       scouts: r.scouts,
       guides: r.guides,
-      unitsWithMembers: r.units_with_members,
-      rollsToday: r.rolls_today,
-      unitsWithoutRoll7Days: r.units_without_roll_7_days,
-      rollsThisMonth: r.rolls_this_month,
-      flaggedRollsThisMonth: r.flagged_rolls_this_month,
-      attendancePercentageThisMonth: num(r.attendance_percentage_this_month),
+      leaders: r.leaders,
+      leadersAtSchoolToday: r.leaders_at_school_today,
+      leadersWithoutCheckIn7Days: r.leaders_without_check_in_7_days,
+      leaderDaysToCheckThisMonth: r.leader_days_to_check_this_month,
       trainingWaiting: r.training_waiting,
       trainingRework: r.training_rework,
       badgesWaiting: r.badges_waiting,

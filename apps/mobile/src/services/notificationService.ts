@@ -37,7 +37,6 @@ const KINDS: Record<string, Pick<NotificationItem, 'category' | 'categoryDisplay
     category: 'attendance',
     categoryDisplay: 'Attendance',
     priority: 'important',
-    relatedReference: { type: 'attendance', route: '/(tabs)/attendance', label: 'Open Attendance' },
   },
   document_expiry: {
     category: 'reminder',

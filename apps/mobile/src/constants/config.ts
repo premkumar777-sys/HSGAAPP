@@ -17,7 +17,7 @@ export const AppConfig = {
     requiresGeofence: true,
     defaultGeofenceRadiusMetres: Number(process.env.EXPO_PUBLIC_GEOFENCE_DEFAULT_RADIUS_METRES ?? 100),
     maxLocationAgeSeconds: 60,
-    backgroundTrackingEnabled: false, // Invariant: Foreground only upon check-in initiation
+    backgroundTrackingEnabled: false, // Invariant: Foreground only, when a leader checks in or takes a camp roll
   },
 
   // Supabase: publishable key only (see src/lib/supabase.ts).

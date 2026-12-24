@@ -1,206 +1,137 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { CalendarX } from 'lucide-react-native';
+import { useFocusEffect } from 'expo-router';
+import { MapPin } from 'lucide-react-native';
 
-import { useAuth } from '@/auth/AuthContext';
-import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
-import { Card, EmptyState, ErrorState, Header, LoadingIndicator } from '@/components/ui';
 import {
-  AttendanceOverviewCard,
+  CheckInCard,
+  CheckInResultCard,
   LocationVerificationSheet,
   MyAttendanceCard,
-  ReviewConfirmModal,
-  ScoutRosterMarkingView,
-  SubmissionStatusView,
 } from '@/components/attendance';
-import {
-  AttendanceSession,
-  AttendanceSubmissionResult,
-  GeofenceValidationResult,
-  LocationEvidence,
-  MyAttendance,
-  ScoutAttendanceItem,
-} from '@/services/types';
-import { AttendanceUnit, attendanceService } from '@/services/attendanceService';
+import { Card, EmptyState, ErrorState, Header, LoadingIndicator } from '@/components/ui';
+import { Palette, Spacing } from '@/constants/theme';
+import { type CheckInContext, type CheckInResult, checkInService, type CheckInSchool } from '@/services/checkInService';
+import type { LocationEvidence } from '@/services/types';
 
-type AttendanceStep = 'overview' | 'location' | 'roster' | 'submitting' | 'success' | 'failure';
+type Step = 'overview' | 'location' | 'result';
 
+/** Scout Masters and Guide Captains check in at their school. */
 export default function AttendanceScreen() {
-  const router = useRouter();
-  const { session: auth } = useAuth();
+  const [context, setContext] = useState<CheckInContext | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [step, setStep] = useState<Step>('overview');
+  const [school, setSchool] = useState<CheckInSchool | null>(null);
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<CheckInResult | null>(null);
+  const [sendError, setSendError] = useState('');
 
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [step, setStep] = useState<AttendanceStep>('overview');
-
-  const [units, setUnits] = useState<AttendanceUnit[]>([]);
-  const [unitId, setUnitId] = useState<string | null>(null);
-  const [session, setSession] = useState<AttendanceSession | null>(null);
-  const [mine, setMine] = useState<MyAttendance | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  // Marking flow
-  const [evidence, setEvidence] = useState<LocationEvidence | null>(null);
-  const [validation, setValidation] = useState<GeofenceValidationResult | null>(null);
-  const [roster, setRoster] = useState<ScoutAttendanceItem[]>([]);
-  const [isReviewModalVisible, setIsReviewModalVisible] = useState(false);
-  const [submissionResult, setSubmissionResult] = useState<AttendanceSubmissionResult | null>(null);
-  const [submissionError, setSubmissionError] = useState('');
-
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
-
-  // Reload when the tab is opened again, unless a roll is being marked.
-  useFocusEffect(
-    useCallback(() => {
-      if (step === 'overview') reload();
-    }, [step, reload]),
-  );
-
-  // Load units, today's session and the roll. Results from a stale run are ignored.
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const myUnits = await attendanceService.getMyUnits();
-        const chosen = unitId && myUnits.some((u) => u.id === unitId) ? unitId : (myUnits[0]?.id ?? null);
-        const todaySession = chosen ? await attendanceService.getTodaySession(chosen) : null;
-        const todayRoster = todaySession ? await attendanceService.getSessionRoster(todaySession.unitId) : [];
-        if (!active) return;
-        setUnits(myUnits);
-        setUnitId(chosen);
-        setSession(todaySession);
-        setRoster(todayRoster);
-        setLoadError(null);
-      } catch (err: unknown) {
-        if (active) setLoadError(err instanceof Error ? err.message : 'Unable to load attendance.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [unitId, reloadKey]);
-
-  // The leader's own attendance is extra: if it cannot load, the roll still works.
-  const userId = auth?.user.id;
-  useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    attendanceService.getMyAttendance(userId).then(
-      (m) => active && setMine(m),
-      () => active && setMine(null),
-    );
-    return () => {
-      active = false;
-    };
-  }, [userId, reloadKey]);
-
-  const resetFlow = useCallback(() => {
-    setStep('overview');
-    setEvidence(null);
-    setValidation(null);
-    setSubmissionResult(null);
-    setSubmissionError('');
-    setIsReviewModalVisible(false);
+  const load = useCallback(async () => {
+    try {
+      setContext(await checkInService.context());
+      setLoadError('');
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Unable to load your attendance.');
+    }
   }, []);
 
-  // Android back button walks back through the marking steps.
-  useEffect(() => {
-    const onBackPress = () => {
-      if (isReviewModalVisible) {
-        setIsReviewModalVisible(false);
-        return true;
-      }
-      if (step === 'roster') {
-        setStep('location');
-        return true;
-      }
-      if (step === 'location') {
-        setStep('overview');
-        return true;
-      }
-      if (step === 'failure') {
-        setStep('roster');
-        return true;
-      }
-      return false;
-    };
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, [isReviewModalVisible, step]);
+  // Each time the tab is opened: the day may have changed.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
-  const handleLocationVerified = (
-    locEvidence: LocationEvidence | null,
-    geofenceValidation: GeofenceValidationResult | null,
-  ) => {
-    setEvidence(locEvidence);
-    setValidation(geofenceValidation);
-    setStep('roster');
+  const backToOverview = useCallback(() => {
+    setStep('overview');
+    setSchool(null);
+    setResult(null);
+    setSendError('');
+    void load();
+  }, [load]);
+
+  // The Android back button returns to the overview, but not while sending.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (step === 'overview') return false;
+      if (!sending) backToOverview();
+      return true;
+    });
+    return () => sub.remove();
+  }, [step, sending, backToOverview]);
+
+  /** Always a new reading: after an error, the leader may have moved. */
+  const readLocation = (at: CheckInSchool) => {
+    setSchool(at);
+    setStep('location');
   };
 
-  const handleSubmitAttendance = async () => {
-    if (!session) return;
-    setIsReviewModalVisible(false);
-    setStep('submitting');
-    setSubmissionError('');
+  const send = async (to: CheckInSchool, location: LocationEvidence | null) => {
+    setResult(null);
+    setSendError('');
+    setSending(true);
+    setStep('result');
     try {
-      const result = await attendanceService.submitAttendance({
-        unitId: session.unitId,
-        sessionDate: session.date,
-        title: session.title,
-        locationEvidence: evidence,
-        roster: roster.map((r) => ({ studentId: r.studentId, status: r.status })),
-      });
-      setSubmissionResult(result);
-      setStep('success');
-    } catch (err: unknown) {
-      setSubmissionError(err instanceof Error ? err.message : 'Submission failed.');
-      setStep('failure');
+      setResult(await checkInService.checkIn(to.id, location));
+    } catch (err) {
+      setSendError(err instanceof Error ? err.message : 'Could not check in. Try again.');
+    } finally {
+      setSending(false);
     }
   };
 
-  const handleDone = () => {
-    resetFlow();
-    setLoading(true);
-    reload();
-  };
-
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <Header title="Attendance" subtitle="Today’s roll" />
-        <LoadingIndicator message="Loading today’s attendance..." style={styles.loader} />
-      </SafeAreaView>
+  let content: React.ReactNode;
+  if (step === 'location' && school) {
+    content = (
+      <LocationVerificationSheet
+        place={school.place}
+        record="check-in"
+        placeWord="school"
+        continueLabel="Check in now"
+        startAtOnce
+        onVerificationComplete={(location) => void send(school, location)}
+        onCancel={backToOverview}
+      />
     );
-  }
-
-  if (loadError || !session) {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <Header title="Attendance" subtitle="Today’s roll" />
-        <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
-          <Card>
-            {loadError ? (
-              <ErrorState
-                message={loadError}
-                onRetry={() => {
-                  setLoading(true);
-                  reload();
-                }}
-              />
-            ) : (
-              <EmptyState
-                title="No roll to take"
-                description="Attendance is taken by Scout Masters, Guide Captains and School Coordinators for their units."
-                icon={<CalendarX size={36} color={Palette.slate400} />}
-              />
-            )}
-          </Card>
-        </ScrollView>
-      </SafeAreaView>
+  } else if (step === 'result' && school) {
+    content = (
+      <CheckInResultCard
+        schoolName={school.name}
+        sending={sending}
+        result={result}
+        error={sendError}
+        onRetry={() => readLocation(school)}
+        onDone={backToOverview}
+      />
+    );
+  } else if (context && context.schools.length > 0) {
+    content = (
+      <>
+        {loadError ? <ErrorState message={loadError} onRetry={() => void load()} /> : null}
+        {context.schools.map((s) => (
+          <CheckInCard
+            key={s.id}
+            school={s}
+            onCheckIn={() => readLocation(s)}
+          />
+        ))}
+        <MyAttendanceCard mine={context.month} />
+      </>
+    );
+  } else {
+    content = (
+      <Card>
+        {loadError ? (
+          <ErrorState message={loadError} onRetry={() => void load()} />
+        ) : (
+          <EmptyState
+            title="Nothing to check in to"
+            description="Scout Masters and Guide Captains check in here when they reach their school. Officials see leaders’ attendance on the web portal."
+            icon={<MapPin size={36} color={Palette.slate400} />}
+          />
+        )}
+      </Card>
     );
   }
 
@@ -208,134 +139,24 @@ export default function AttendanceScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <Header
         title="Attendance"
-        subtitle={session.unitName}
-        showBack={step !== 'overview'}
-        onBackPress={() => {
-          if (step === 'roster') setStep('location');
-          else if (step === 'location') setStep('overview');
-          else if (step === 'failure') setStep('roster');
-          else router.replace('/(tabs)');
-        }}
+        subtitle="Check in at your school"
+        showBack={step !== 'overview' && !sending}
+        onBackPress={backToOverview}
       />
-
-      <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
-        {/* Unit choice: School Coordinators take the roll for several units */}
-        {step === 'overview' && units.length > 1 ? (
-          <View style={styles.unitRow}>
-            {units.map((u) => (
-              <Pressable
-                key={u.id}
-                onPress={() => {
-                  if (u.id === unitId) return;
-                  setLoading(true);
-                  setUnitId(u.id);
-                }}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityState={{ selected: u.id === unitId }}
-                accessibilityLabel={`Take attendance for ${u.name}`}
-                style={[styles.unitChip, u.id === unitId && styles.unitChipActive]}>
-                <Text style={[styles.unitChipText, u.id === unitId && styles.unitChipTextActive]}>{u.name}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        {step === 'overview' ? (
-          <AttendanceOverviewCard session={session} onInitiateCheckIn={() => setStep('location')} />
-        ) : null}
-
-        {step === 'overview' && mine ? <MyAttendanceCard mine={mine} /> : null}
-
-        {step === 'location' ? (
-          <LocationVerificationSheet
-            session={session}
-            onVerificationComplete={handleLocationVerified}
-            onCancel={() => setStep('overview')}
-          />
-        ) : null}
-
-        {step === 'roster' ? (
-          <ScoutRosterMarkingView
-            roster={roster}
-            onRosterChange={setRoster}
-            onProceedToReview={() => setIsReviewModalVisible(true)}
-            onBackToLocation={() => setStep('location')}
-          />
-        ) : null}
-
-        {step === 'submitting' || step === 'success' || step === 'failure' ? (
-          <SubmissionStatusView
-            status={step}
-            result={submissionResult}
-            errorMessage={submissionError}
-            onRetry={() => void handleSubmitAttendance()}
-            onDone={handleDone}
-            onEdit={() => {
-              setStep('roster');
-              setIsReviewModalVisible(true);
-            }}
-          />
-        ) : null}
-
-        <ReviewConfirmModal
-          visible={isReviewModalVisible}
-          session={session}
-          evidence={evidence}
-          validation={validation}
-          roster={roster}
-          submittingLeaderName={auth?.user.fullName ?? ''}
-          onSubmit={() => void handleSubmitAttendance()}
-          onBack={() => setIsReviewModalVisible(false)}
-        />
-      </ScrollView>
+      {!context && !loadError ? (
+        <LoadingIndicator message="Loading your attendance…" style={styles.loader} />
+      ) : (
+        <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
+          {content}
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: Palette.white,
-  },
-  loader: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  content: {
-    flex: 1,
-    backgroundColor: Palette.slate50,
-  },
-  scrollContent: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxxl,
-  },
-  unitRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-    marginBottom: Spacing.md,
-  },
-  unitChip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.full,
-    borderWidth: 1,
-    borderColor: Palette.slate300,
-    backgroundColor: Palette.white,
-    minHeight: 36,
-    justifyContent: 'center',
-  },
-  unitChipActive: {
-    backgroundColor: Palette.navy800,
-    borderColor: Palette.navy800,
-  },
-  unitChipText: {
-    fontSize: Typography.fontSizes.sm,
-    color: Palette.slate700,
-  },
-  unitChipTextActive: {
-    color: Palette.white,
-    fontWeight: Typography.fontWeights.semibold,
-  },
+  safeArea: { flex: 1, backgroundColor: Palette.white },
+  loader: { flex: 1, justifyContent: 'center' },
+  content: { flex: 1, backgroundColor: Palette.slate50 },
+  scrollContent: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
 });

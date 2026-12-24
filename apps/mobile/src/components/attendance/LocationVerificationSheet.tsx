@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   AlertCircle,
@@ -15,9 +15,9 @@ import * as Location from 'expo-location';
 
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Button, Card, CardBody, CardFooter, StatusBadge } from '@/components/ui';
-import { AttendanceSession, GeofenceValidationResult, LocationEvidence } from '@/services/types';
-import { attendanceService } from '@/services/attendanceService';
+import { GeofencePlace, GeofenceValidationResult, LocationEvidence } from '@/services/types';
 import { formatAccuracy } from '@/utils/geo';
+import { previewGeofence } from '@/utils/geofence';
 
 export type VerificationState =
   | 'idle'
@@ -27,89 +27,148 @@ export type VerificationState =
   | 'verified';
 
 interface LocationVerificationSheetProps {
-  session: AttendanceSession;
-  /** evidence/validation are null when the roll goes ahead without a location (warn mode only). */
-  onVerificationComplete: (
-    evidence: LocationEvidence | null,
-    validation: GeofenceValidationResult | null,
-  ) => void;
+  place: GeofencePlace;
+  /** Null when it goes ahead without a location (warn mode only). */
+  onVerificationComplete: (evidence: LocationEvidence | null) => void;
   onCancel: () => void;
-  /** What the geofence is centred on, in words; default "school". */
-  placeWord?: string;
-  /** Label of the button after a successful check; default "Continue to the Roll". */
-  continueLabel?: string;
+  /** What the location is sent with, in words. */
+  record: 'check-in' | 'camp roll';
+  /** What the geofence is centred on, in words. */
+  placeWord: 'school' | 'site';
+  /** Label of the button after a successful check. */
+  continueLabel: string;
+  /**
+   * For a check-in, sent as soon as the leader continues: read the location
+   * when the sheet opens, and again if they wait before continuing.
+   */
+  startAtOnce?: boolean;
 }
 
-/**
- * Reads the phone's location ONCE (foreground only) and shows a preview of
- * the geofence check. The server repeats the check and decides; this
- * screen only lets the leader see where they stand before marking the roll.
- */
-export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps> = ({
-  session,
-  onVerificationComplete,
-  onCancel,
-  placeWord = 'school',
-  continueLabel = 'Continue to the Roll',
-}) => {
-  const [state, setState] = useState<VerificationState>('idle');
-  const [evidence, setEvidence] = useState<LocationEvidence | null>(null);
-  const [validation, setValidation] = useState<GeofenceValidationResult | null>(null);
-  const [errorMessage, setErrorMessage] = useState('');
+/** A reading older than this says nothing about where the leader is now. */
+const MAX_READING_AGE_MS = 2 * 60_000;
 
-  const warnMode = session.geofenceMode === 'warn';
+type Reading =
+  | { kind: 'location'; location: LocationEvidence }
+  | { kind: 'denied' }
+  | { kind: 'unavailable'; message: string };
 
-  const showResult = (coords: LocationEvidence) => {
-    setEvidence(coords);
-    setValidation(attendanceService.previewGeofence(coords, session));
-    setState('verified');
-  };
-
-  const handleRequestAndCapture = async () => {
-    setState('capturing');
-    setErrorMessage('');
-    try {
-      let { status } = await Location.getForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        status = (await Location.requestForegroundPermissionsAsync()).status;
-      }
-      if (status !== 'granted') {
-        setState('permission_denied');
-        return;
-      }
-      if (!(await Location.hasServicesEnabledAsync())) {
-        setState('location_unavailable');
-        setErrorMessage('Location is turned off on this phone. Turn it on in Settings and try again.');
-        return;
-      }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      showResult({
+/** Asks for permission if needed, then reads the location once, in the foreground. */
+async function readLocation(): Promise<Reading> {
+  try {
+    let { status } = await Location.getForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      status = (await Location.requestForegroundPermissionsAsync()).status;
+    }
+    if (status !== 'granted') return { kind: 'denied' };
+    if (!(await Location.hasServicesEnabledAsync())) {
+      return {
+        kind: 'unavailable',
+        message: 'Location is turned off on this phone. Turn it on in Settings and try again.',
+      };
+    }
+    const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    return {
+      kind: 'location',
+      location: {
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
         accuracy: position.coords.accuracy ?? 100,
         altitude: position.coords.altitude,
         timestamp: position.timestamp,
         mocked: position.mocked ?? false,
-      });
-    } catch {
-      setState('location_unavailable');
-      setErrorMessage('Could not get a location fix. Move to an open area and try again.');
+      },
+    };
+  } catch {
+    return {
+      kind: 'unavailable',
+      message: 'Could not get a location fix. Move to an open area and try again.',
+    };
+  }
+}
+
+/**
+ * Reads the phone's location ONCE (foreground only) and shows a preview of
+ * the geofence check. The server repeats the check and decides; this
+ * screen only lets the leader see where they stand before sending.
+ */
+export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps> = ({
+  place,
+  onVerificationComplete,
+  onCancel,
+  record,
+  placeWord,
+  continueLabel,
+  startAtOnce = false,
+}) => {
+  const [state, setState] = useState<VerificationState>(startAtOnce ? 'capturing' : 'idle');
+  const [evidence, setEvidence] = useState<LocationEvidence | null>(null);
+  const [validation, setValidation] = useState<GeofenceValidationResult | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
+  /** By the phone's clock, only to tell how long ago; the GPS time can differ from it. */
+  const [readAt, setReadAt] = useState(0);
+
+  const warnMode = place.mode === 'warn';
+  const approved = place.latitude !== null && place.longitude !== null;
+
+  const show = useCallback(
+    (reading: Reading) => {
+      if (reading.kind === 'location') {
+        setEvidence(reading.location);
+        setReadAt(Date.now());
+        setValidation(previewGeofence(reading.location, place, record));
+        setState('verified');
+      } else if (reading.kind === 'denied') {
+        setState('permission_denied');
+      } else {
+        setErrorMessage(reading.message);
+        setState('location_unavailable');
+      }
+    },
+    [place, record],
+  );
+
+  const handleRequestAndCapture = async () => {
+    setState('capturing');
+    show(await readLocation());
+  };
+
+  // Once, when the sheet opens; the buttons read it again.
+  const [autoStart] = useState(startAtOnce);
+  useEffect(() => {
+    if (!autoStart) return;
+    let open = true;
+    void readLocation().then((reading) => {
+      if (open) show(reading);
+    });
+    return () => {
+      open = false;
+    };
+  }, [autoStart, show]);
+
+  const handleContinue = () => {
+    if (startAtOnce && Math.abs(Date.now() - readAt) > MAX_READING_AGE_MS) {
+      void handleRequestAndCapture();
+    } else {
+      onVerificationComplete(evidence);
     }
   };
 
   /** Development builds only: a fixed test location, sent to the server marked as mocked. */
   const applyDevLocation = (metresNorth: number) => {
-    showResult({
-      latitude: session.latitude + metresNorth / 111_320,
-      longitude: session.longitude,
-      accuracy: 5,
-      timestamp: Date.now(),
-      mocked: true,
+    show({
+      kind: 'location',
+      location: {
+        latitude: (place.latitude ?? 0) + metresNorth / 111_320,
+        longitude: place.longitude ?? 0,
+        accuracy: 5,
+        timestamp: Date.now(),
+        mocked: true,
+      },
     });
   };
 
   const devButtons =
-    __DEV__ && session.isGeofenceActive ? (
+    __DEV__ && approved ? (
       <View style={styles.testOutToggleRow}>
         <Pressable onPress={() => applyDevLocation(15)} style={styles.testOutBtn}>
           <Text style={styles.testOutText}>Development only: use a test location at the {placeWord}</Text>
@@ -122,18 +181,18 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
 
   const continueWithoutLocation = warnMode ? (
     <Button
-      label="Continue without location (will be flagged)"
-      onPress={() => onVerificationComplete(null, null)}
+      label="Continue without location (will be marked)"
+      onPress={() => onVerificationComplete(null)}
       variant="ghost"
       size="sm"
       style={styles.mockTestBtn}
     />
   ) : (
-    <Text style={styles.sheetDesc}>HSGA policy requires a location to accept the roll.</Text>
+    <Text style={styles.sheetDesc}>HSGA policy requires a location to accept the {record}.</Text>
   );
 
   const canProceed =
-    validation !== null && (validation.isWithinGeofence || !session.isGeofenceActive || warnMode);
+    validation !== null && (validation.isWithinGeofence || !approved || warnMode);
 
   return (
     <Card style={styles.card}>
@@ -145,17 +204,15 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
             </View>
             <Text style={styles.sheetTitle}>Check your location</Text>
             <Text style={styles.sheetDesc}>
-              Your phone’s location is read once and sent with the roll, to confirm it was taken at{' '}
-              <Text style={styles.bold}>{session.geofenceLocationName}</Text>. It is not tracked in the background.
+              Your phone’s location is read once and sent with the {record}, to confirm you are at{' '}
+              <Text style={styles.bold}>{place.name}</Text>. It is not tracked in the background.
             </Text>
             <View style={styles.boundaryInfoCard}>
               <MapPin size={16} color={Palette.green700} style={styles.boundaryIcon} />
               <View style={styles.boundaryTextContainer}>
-                <Text style={styles.boundaryTarget}>{session.geofenceLocationName}</Text>
+                <Text style={styles.boundaryTarget}>{place.name}</Text>
                 <Text style={styles.boundaryCoords}>
-                  {session.isGeofenceActive
-                    ? `Within ${session.geofenceRadiusMetres} m of the ${placeWord}`
-                    : 'School location not approved yet'}
+                  {approved ? `Within ${place.radiusMetres} m of the ${placeWord}` : 'Location not approved yet'}
                 </Text>
               </View>
             </View>
@@ -177,6 +234,7 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
             <ActivityIndicator size="large" color={Palette.navy800} />
             <Text style={styles.capturingTitle}>Getting your location…</Text>
             <Text style={styles.capturingDesc}>This can take a few seconds outdoors, longer indoors.</Text>
+            {devButtons}
           </View>
         ) : null}
 
@@ -187,7 +245,7 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
             </View>
             <Text style={styles.sheetTitle}>Location permission needed</Text>
             <Text style={styles.sheetDesc}>
-              Allow this app to use your location while it is open. It is only read when you take the roll.
+              Allow this app to use your location while it is open. It is only read when you send a {record}.
             </Text>
             <View style={styles.buttonStack}>
               <Button
@@ -248,13 +306,13 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
 
             <View style={styles.verdictRow}>
               <Text style={styles.sheetTitle}>
-                {!session.isGeofenceActive
+                {!approved
                   ? 'Location recorded'
                   : validation.isWithinGeofence
                     ? `At the ${placeWord}`
                     : `Outside the ${placeWord} area`}
               </Text>
-              {session.isGeofenceActive ? (
+              {approved ? (
                 <StatusBadge
                   label={validation.isWithinGeofence ? 'Inside' : 'Outside'}
                   variant={validation.isWithinGeofence ? 'success' : 'danger'}
@@ -266,12 +324,12 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
             <Text style={styles.sheetDesc}>{validation.statusMessage}</Text>
 
             <View style={styles.evidenceCard}>
-              <Text style={styles.evidenceTitle}>Location sent with the roll</Text>
+              <Text style={styles.evidenceTitle}>Location sent with the {record}</Text>
               <View style={styles.evidenceRow}>
                 <Text style={styles.evidenceKey}>Accuracy:</Text>
                 <Text style={styles.evidenceVal}>{formatAccuracy(evidence.accuracy).label}</Text>
               </View>
-              {session.isGeofenceActive ? (
+              {approved ? (
                 <View style={styles.evidenceRow}>
                   <Text style={styles.evidenceKey}>Distance:</Text>
                   <Text
@@ -296,17 +354,17 @@ export const LocationVerificationSheet: React.FC<LocationVerificationSheetProps>
               {canProceed ? (
                 <Button
                   label={
-                    validation.isWithinGeofence || !session.isGeofenceActive
+                    validation.isWithinGeofence || !approved
                       ? continueLabel
-                      : 'Continue Anyway (will be flagged)'
+                      : 'Send anyway (will be marked)'
                   }
-                  onPress={() => onVerificationComplete(evidence, validation)}
+                  onPress={handleContinue}
                   variant="primary"
                   size="lg"
                   rightIcon={<ArrowRight size={18} color={Palette.white} />}
                 />
               ) : null}
-              {!validation.isWithinGeofence && session.isGeofenceActive ? (
+              {!validation.isWithinGeofence && approved ? (
                 <Button
                   label="Check Location Again"
                   onPress={() => void handleRequestAndCapture()}

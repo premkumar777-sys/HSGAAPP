@@ -12,8 +12,6 @@ import type {
   SummaryRow,
 } from './types';
 
-const num = (v: number | string | null | undefined) => (v === null || v === undefined ? null : Number(v));
-
 /** How many camps are loaded at a time. */
 const CAMPS_AT_ONCE = 6;
 
@@ -46,8 +44,8 @@ async function campRow(summary: EventSummary): Promise<CampReportRow> {
  * area. Date of birth and contact details are never included.
  */
 export const reportService = {
-  async summary(group: ReportGroup, from: string, to: string): Promise<SummaryRow[]> {
-    const { data, error } = await supabase.rpc('report_summary', { p_group: group, p_from: from, p_to: to });
+  async summary(group: ReportGroup): Promise<SummaryRow[]> {
+    const { data, error } = await supabase.rpc('report_summary', { p_group: group });
     if (error) throw new Error(friendlyDbError(error, 'Unable to load the summary.'));
     return data.map((r) => ({
       id: r.group_id,
@@ -63,8 +61,6 @@ export const reportService = {
       membersWithLevel: r.members_with_level,
       badgesIssued: r.badges_issued,
       certificatesIssued: r.certificates_issued,
-      rollsTaken: r.rolls_taken,
-      attendancePercentage: num(r.attendance_percentage),
     }));
   },
 
@@ -72,16 +68,16 @@ export const reportService = {
    * The most useful grouping for the caller: districts if they see several,
    * otherwise schools, otherwise units.
    */
-  async summaryAuto(from: string, to: string): Promise<{ group: ReportGroup; rows: SummaryRow[] }> {
+  async summaryAuto(): Promise<{ group: ReportGroup; rows: SummaryRow[] }> {
     for (const group of ['district', 'school'] as ReportGroup[]) {
-      const rows = await this.summary(group, from, to);
+      const rows = await this.summary(group);
       if (rows.length > 1) return { group, rows };
     }
-    return { group: 'unit', rows: await this.summary('unit', from, to) };
+    return { group: 'unit', rows: await this.summary('unit') };
   },
 
-  async memberRegister(from: string, to: string): Promise<MemberRegisterRow[]> {
-    const { data, error } = await supabase.rpc('report_member_register', { p_from: from, p_to: to });
+  async memberRegister(): Promise<MemberRegisterRow[]> {
+    const { data, error } = await supabase.rpc('report_member_register');
     if (error) throw new Error(friendlyDbError(error, 'Unable to load the member register.'));
     return data.map((r) => ({
       id: r.member_id,
@@ -101,10 +97,6 @@ export const reportService = {
       highestLevel: r.highest_level,
       badgesIssued: r.badges_issued,
       certificatesIssued: r.certificates_issued,
-      present: r.present,
-      absent: r.absent,
-      onLeave: r.on_leave,
-      attendancePercentage: num(r.attendance_percentage),
     }));
   },
 

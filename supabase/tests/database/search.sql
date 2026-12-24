@@ -64,26 +64,13 @@ from (values
 ) as u (id, role, district, school, unit)
 join public.roles as r on r.code = u.role;
 
--- History fixtures for Kiran: a transfer, attendance, training, a certificate
+-- History fixtures for Kiran: a transfer, training, a certificate
 -- and a restricted document.
 insert into public.audit_events (actor_user_id, organisation_id, action, entity_type, entity_id, occurred_at, details)
 values ('1e000000-0000-0000-0000-000000000001', '2e000000-0000-0000-0000-000000000001', 'member.transferred', 'member',
         '6e000000-0000-0000-0000-000000000001', '2026-09-01 10:00+05:30',
         jsonb_build_object('old', jsonb_build_object('unit_id', '5e000000-0000-0000-0000-000000000002'),
                            'new', jsonb_build_object('unit_id', '5e000000-0000-0000-0000-000000000001')));
-
-insert into public.attendance_sessions (id, organisation_id, district_id, school_id, unit_id, session_date, title, geofence_result)
-values
-    ('7e000000-0000-0000-0000-000000000001', '2e000000-0000-0000-0000-000000000001', '3e000000-0000-0000-0000-000000000001',
-     '4e000000-0000-0000-0000-000000000001', '5e000000-0000-0000-0000-000000000001', '2026-10-03', 'Meeting', 'inside'),
-    ('7e000000-0000-0000-0000-000000000002', '2e000000-0000-0000-0000-000000000001', '3e000000-0000-0000-0000-000000000001',
-     '4e000000-0000-0000-0000-000000000001', '5e000000-0000-0000-0000-000000000001', '2026-10-10', 'Meeting', 'inside'),
-    ('7e000000-0000-0000-0000-000000000003', '2e000000-0000-0000-0000-000000000001', '3e000000-0000-0000-0000-000000000001',
-     '4e000000-0000-0000-0000-000000000001', '5e000000-0000-0000-0000-000000000001', '2026-10-17', 'Meeting', 'inside');
-insert into public.attendance_records (session_id, member_id, status) values
-    ('7e000000-0000-0000-0000-000000000001', '6e000000-0000-0000-0000-000000000001', 'present'),
-    ('7e000000-0000-0000-0000-000000000002', '6e000000-0000-0000-0000-000000000001', 'present'),
-    ('7e000000-0000-0000-0000-000000000003', '6e000000-0000-0000-0000-000000000001', 'leave');
 
 insert into public.training_levels (id, organisation_id, code, name, sequence) values
     ('8e000000-0000-0000-0000-000000000001', '2e000000-0000-0000-0000-000000000001', 'ZZ_LEVEL', 'Zeta Level', 1);
@@ -164,7 +151,6 @@ select extensions.is(
         'document: Document added: Medical fitness certificate',
         'certificate: Certificate: Zeta Level — ZZCERT-2026-0042',
         'training: Zeta Level — 1 of 2 requirements approved',
-        'attendance: Attendance 2026–27 — 2 of 3 meetings present, 1 on leave',
         'membership: Transferred — Quokka Company, Quokka Valley School → Quokka Troop, Quokka Valley School',
         'membership: Joined HSGA — ZZ-M-000001 · Quokka Company, Quokka Valley School'
     ],
@@ -182,11 +168,11 @@ select extensions.throws_ok($$select * from public.member_history('6e000000-0000
     '42501', null, 'nor can a role without member access');
 
 reset role;
--- A role that reads members but not attendance or training sees only membership.
+-- A role that reads members but not training sees only membership.
 create temp table pg_temp.removed as
 select rp.* from public.role_permissions as rp
 join public.roles as r on r.id = rp.role_id join public.permissions as p on p.id = rp.permission_id
-where r.code = 'state_official' and p.code in ('attendance.read', 'training.read', 'certificates.read', 'documents.read');
+where r.code = 'state_official' and p.code in ('training.read', 'certificates.read', 'documents.read');
 delete from public.role_permissions as rp using pg_temp.removed as x
 where rp.role_id = x.role_id and rp.permission_id = x.permission_id;
 set local role authenticated;

@@ -11,9 +11,12 @@ import { Href, useRouter } from 'expo-router';
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { Card, CardBody, CardHeader } from '@/components/ui';
 import { DashboardMetrics } from '@/services/dashboardService';
+import type { MyAttendance } from '@/services/types';
 
 interface RosterSummaryWidgetProps {
   metrics: DashboardMetrics;
+  /** The user's own attendance, when they are a leader who checks in. */
+  mine: MyAttendance | null;
 }
 
 interface AttentionItem {
@@ -26,20 +29,10 @@ interface AttentionItem {
 }
 
 /** Real numbers for the leader's unit and what needs their attention. */
-export const RosterSummaryWidget: React.FC<RosterSummaryWidgetProps> = ({ metrics }) => {
+export const RosterSummaryWidget: React.FC<RosterSummaryWidgetProps> = ({ metrics, mine }) => {
   const router = useRouter();
-  const pct = metrics.attendancePercentageThisMonth;
 
   const items: AttentionItem[] = [];
-  if (metrics.unitsWithoutRoll7Days) {
-    items.push({
-      id: 'roll',
-      title: 'No roll taken in the last 7 days',
-      meta: 'Attendance',
-      high: true,
-      route: '/(tabs)/attendance',
-    });
-  }
   if (metrics.trainingRework) {
     items.push({
       id: 'rework',
@@ -93,27 +86,27 @@ export const RosterSummaryWidget: React.FC<RosterSummaryWidgetProps> = ({ metric
               </Text>
             </View>
 
-            <View style={styles.dividerVertical} />
-
-            <View style={styles.statBox}>
-              <View style={styles.statIconRow}>
-                <CheckCircle2 size={16} color={Palette.green700} />
-                <Text style={styles.statLabel}>Attendance this month</Text>
-              </View>
-              <Text style={styles.statValue}>{pct === null ? '—' : `${pct}%`}</Text>
-              {pct === null ? (
-                <Text style={styles.statSubtext}>
-                  {metrics.rollsThisMonth ? 'No present or absent marks yet' : 'No rolls yet this month'}
-                </Text>
-              ) : (
-                <View
-                  style={styles.progressBarTrack}
-                  accessible
-                  accessibilityLabel={`Attendance this month ${pct} percent`}>
-                  <View style={[styles.progressBarFill, { width: `${Math.min(pct, 100)}%` }]} />
+            {mine || metrics.leaders !== null ? (
+              <>
+                <View style={styles.dividerVertical} />
+                <View style={styles.statBox}>
+                  <View style={styles.statIconRow}>
+                    <CheckCircle2 size={16} color={Palette.green700} />
+                    <Text style={styles.statLabel}>{mine ? 'My days at school' : 'Leaders at school'}</Text>
+                  </View>
+                  <Text style={styles.statValue}>
+                    {mine ? mine.daysAtSchool : `${metrics.leadersAtSchoolToday ?? 0} of ${metrics.leaders}`}
+                  </Text>
+                  <Text style={styles.statSubtext}>
+                    {mine
+                      ? 'This month'
+                      : metrics.leadersWithoutCheckIn7Days
+                        ? `Today • ${metrics.leadersWithoutCheckIn7Days} not seen for 7 days`
+                        : 'Today'}
+                  </Text>
                 </View>
-              )}
-            </View>
+              </>
+            ) : null}
           </View>
         </CardHeader>
 
@@ -289,17 +282,5 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.sm,
     fontWeight: Typography.fontWeights.semibold,
     color: Palette.navy800,
-  },
-  progressBarTrack: {
-    height: 6,
-    backgroundColor: Palette.slate200,
-    borderRadius: BorderRadius.full,
-    marginTop: 6,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: Palette.green700,
-    borderRadius: BorderRadius.full,
   },
 });

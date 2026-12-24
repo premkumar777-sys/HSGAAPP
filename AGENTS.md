@@ -44,7 +44,7 @@ The code is identical on Supabase free and paid plans; the plan choice only affe
 
 ## 5. Mobile rules
 
-1. Screens never import mock data directly. They call services through interfaces (e.g. `IAttendanceService`).
+1. Screens never import mock data directly. They call services through interfaces (e.g. `checkInService`).
 2. Show or hide features from **permissions**, not hardcoded role names.
 3. No feature may require paid SMS or WhatsApp.
 4. The app shows success for server-checked actions (attendance, approvals) only after the server confirms.

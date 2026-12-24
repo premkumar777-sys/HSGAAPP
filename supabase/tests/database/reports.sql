@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select extensions.plan(22);
+select extensions.plan(20);
 
 -- Synthetic fixtures only.
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
@@ -83,21 +83,6 @@ insert into public.member_requirement_progress (member_id, requirement_id, statu
     ('6b000000-0000-0000-0000-000000000002', '8b000000-0000-0000-0000-000000000001', 'verified', '2026-11-01'),
     ('6b000000-0000-0000-0000-000000000002', '8b000000-0000-0000-0000-000000000002', 'verified', '2026-11-02');
 
--- Attendance: two rolls for Troop R1 in December, one in November.
-insert into public.attendance_sessions (id, organisation_id, district_id, school_id, unit_id, session_date, title, geofence_result) values
-    ('9b000000-0000-0000-0000-000000000001', '2b000000-0000-0000-0000-000000000001', '3b000000-0000-0000-0000-000000000001',
-     '4b000000-0000-0000-0000-000000000001', '5b000000-0000-0000-0000-000000000001', '2026-12-01', 'Unit meeting', 'inside'),
-    ('9b000000-0000-0000-0000-000000000002', '2b000000-0000-0000-0000-000000000001', '3b000000-0000-0000-0000-000000000001',
-     '4b000000-0000-0000-0000-000000000001', '5b000000-0000-0000-0000-000000000001', '2026-12-08', 'Unit meeting', 'inside'),
-    ('9b000000-0000-0000-0000-000000000003', '2b000000-0000-0000-0000-000000000001', '3b000000-0000-0000-0000-000000000001',
-     '4b000000-0000-0000-0000-000000000001', '5b000000-0000-0000-0000-000000000001', '2026-11-10', 'Unit meeting', 'inside');
-insert into public.attendance_records (session_id, member_id, status) values
-    ('9b000000-0000-0000-0000-000000000001', '6b000000-0000-0000-0000-000000000001', 'present'),
-    ('9b000000-0000-0000-0000-000000000001', '6b000000-0000-0000-0000-000000000002', 'absent'),
-    ('9b000000-0000-0000-0000-000000000002', '6b000000-0000-0000-0000-000000000001', 'present'),
-    ('9b000000-0000-0000-0000-000000000002', '6b000000-0000-0000-0000-000000000002', 'leave'),
-    ('9b000000-0000-0000-0000-000000000003', '6b000000-0000-0000-0000-000000000001', 'absent');
-
 create function pg_temp.act_as(p_user uuid) returns void language sql as $$
     select set_config('request.jwt.claim.sub', p_user::text, true),
            set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
@@ -106,7 +91,7 @@ $$;
 -- Access and scope ----------------------------------------------------------
 
 set local role anon;
-select extensions.throws_ok($$select * from public.report_member_register('2026-12-01', '2026-12-31')$$,
+select extensions.throws_ok($$select * from public.report_member_register()$$,
     '42501', null, 'anonymous visitors cannot run reports');
 select extensions.throws_ok($$select public.log_report_export('members', '{}', 1)$$,
     '42501', null, 'nor record exports');
@@ -116,7 +101,7 @@ set local role authenticated;
 
 select pg_temp.act_as('1b000000-0000-0000-0000-000000000001');
 select extensions.results_eq(
-    $$select member_code from public.report_member_register('2026-12-01', '2026-12-31')$$,
+    $$select member_code from public.report_member_register()$$,
     $$values ('R-1'), ('R-2')$$,
     'a scout master''s register holds only their unit');
 select extensions.is(
@@ -124,68 +109,51 @@ select extensions.is(
 
 select pg_temp.act_as('1b000000-0000-0000-0000-000000000002');
 select extensions.results_eq(
-    $$select member_code from public.report_member_register('2026-12-01', '2026-12-31')$$,
+    $$select member_code from public.report_member_register()$$,
     $$values ('R-3'), ('R-1'), ('R-2')$$,
     'a district official''s register holds their district, by school and unit');
 
 select pg_temp.act_as('1b000000-0000-0000-0000-000000000003');
 select extensions.is(
-    (select count(*)::integer from public.report_member_register('2026-12-01', '2026-12-31')
+    (select count(*)::integer from public.report_member_register()
      where district_name like 'District R%'),
     4, 'the Super Admin sees every district');
 
 -- Training -------------------------------------------------------------------
 
 select extensions.is(
-    (select levels_completed || ' ' || highest_level from public.report_member_register('2026-12-01', '2026-12-31')
+    (select levels_completed || ' ' || highest_level from public.report_member_register()
      where member_code = 'R-1'),
     '2 Level Two', 'levels are complete when every mandatory requirement is done; the highest is shown');
 select extensions.is(
-    (select levels_completed from public.report_member_register('2026-12-01', '2026-12-31') where member_code = 'R-2'),
+    (select levels_completed from public.report_member_register() where member_code = 'R-2'),
     0, 'a requirement that needs approval is not complete when only verified');
 select extensions.is(
-    (select highest_level from public.report_member_register('2026-12-01', '2026-12-31') where member_code = 'R-3'),
+    (select highest_level from public.report_member_register() where member_code = 'R-3'),
     null, 'a member with no progress has no level');
-
--- Attendance -----------------------------------------------------------------
-
-select extensions.is(
-    (select present || '/' || absent || '/' || on_leave || ' ' || attendance_percentage
-     from public.report_member_register('2026-12-01', '2026-12-31') where member_code = 'R-1'),
-    '2/0/0 100.0', 'attendance counts only the chosen dates');
-select extensions.is(
-    (select present || '/' || absent || '/' || on_leave || ' ' || attendance_percentage
-     from public.report_member_register('2026-12-01', '2026-12-31') where member_code = 'R-2'),
-    '0/1/1 0.0', 'leave is left out of the percentage');
-select extensions.is(
-    (select attendance_percentage from public.report_member_register('2026-12-01', '2026-12-31')
-     where member_code = 'R-3'),
-    null, 'no rolls means no percentage, not zero');
 
 -- Summary --------------------------------------------------------------------
 
 select extensions.results_eq(
     $$select group_name, schools_approved, schools_pending, units, members_active, scouts, guides,
-             members_with_level, rolls_taken, attendance_percentage
-      from public.report_summary('district', '2026-12-01', '2026-12-31') where group_name like 'District R%'$$,
-    $$values ('District R1'::text, 1, 1, 2, 3, 2, 1, 1, 2, 66.7::numeric),
-             ('District R2'::text, 1, 0, 1, 0, 0, 0, 0, 0, null::numeric)$$,
+             members_with_level
+      from public.report_summary('district') where group_name like 'District R%'$$,
+    $$values ('District R1'::text, 1, 1, 2, 3, 2, 1, 1),
+             ('District R2'::text, 1, 0, 1, 0, 0, 0, 0)$$,
     'the state summary totals each district (inactive members left out)');
 
 select pg_temp.act_as('1b000000-0000-0000-0000-000000000002');
 select extensions.results_eq(
-    $$select group_name, district_name, members_active from public.report_summary('school', '2026-12-01', '2026-12-31')$$,
+    $$select group_name, district_name, members_active from public.report_summary('school')$$,
     $$values ('School R1-A'::text, 'District R1'::text, 3), ('School R1-B'::text, 'District R1'::text, 0)$$,
     'a district official sees their schools');
 select extensions.results_eq(
-    $$select group_name, school_name, members_active, rolls_taken
-      from public.report_summary('unit', '2026-12-01', '2026-12-31')$$,
-    $$values ('Company R1'::text, 'School R1-A'::text, 1, 0), ('Troop R1'::text, 'School R1-A'::text, 2, 2)$$,
+    $$select group_name, school_name, members_active
+      from public.report_summary('unit')$$,
+    $$values ('Company R1'::text, 'School R1-A'::text, 1), ('Troop R1'::text, 'School R1-A'::text, 2)$$,
     'and their units');
-select extensions.throws_ok($$select * from public.report_summary('state', '2026-12-01', '2026-12-31')$$,
+select extensions.throws_ok($$select * from public.report_summary('state')$$,
     '22023', 'Group by district, school or unit.', 'only district, school or unit grouping');
-select extensions.throws_ok($$select * from public.report_summary('school', '2026-12-31', '2026-12-01')$$,
-    '22023', 'Choose a start date on or before the end date.', 'dates must be in order');
 
 -- Badge register ---------------------------------------------------------------
 
@@ -213,6 +181,10 @@ select extensions.is(
 set local role authenticated;
 select extensions.throws_ok($$select public.log_report_export('everything', '{}', 1)$$,
     '22023', 'Unknown report.', 'only known reports');
+select extensions.throws_ok($$select public.log_report_export('attendance_members', '{}', 1)$$,
+    '22023', 'Unknown report.', 'student attendance is no longer a report');
+select extensions.lives_ok($$select public.log_report_export('leader_attendance', '{"format": "pdf"}', 1),
+    public.log_report_export('camps', '{}', 0)$$, 'leaders'' attendance and camps are');
 select extensions.throws_ok($$select public.log_report_export('members', '{}', -1)$$,
     '22023', 'Invalid row count.', 'row counts are checked');
 select extensions.throws_ok($$select public.log_report_export('members', '[]', 1)$$,

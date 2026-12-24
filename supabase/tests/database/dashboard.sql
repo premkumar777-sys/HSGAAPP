@@ -2,14 +2,16 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select extensions.plan(24);
+select extensions.plan(22);
 
 -- Synthetic fixtures only. Dates are relative to today in India.
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
     ('1f000000-0000-0000-0000-000000000001', 'district-one@dash.test.invalid', '{}', '{}'),
     ('1f000000-0000-0000-0000-000000000002', 'leader-a@dash.test.invalid', '{}', '{}'),
     ('1f000000-0000-0000-0000-000000000003', 'district-two@dash.test.invalid', '{}', '{}'),
-    ('1f000000-0000-0000-0000-000000000004', 'secretary@dash.test.invalid', '{}', '{}');
+    ('1f000000-0000-0000-0000-000000000004', 'secretary@dash.test.invalid', '{}', '{}'),
+    ('1f000000-0000-0000-0000-000000000005', 'leader-b@dash.test.invalid', '{}', '{}'),
+    ('1f000000-0000-0000-0000-000000000006', 'leader-d@dash.test.invalid', '{}', '{}');
 
 insert into public.organisations (id, name, code) values
     ('2f000000-0000-0000-0000-000000000001', 'Fictional Organisation Dash', 'DSH');
@@ -52,25 +54,23 @@ from (values
     ('1f000000-0000-0000-0000-000000000002'::uuid, 'scout_master', '3f000000-0000-0000-0000-000000000001'::uuid,
      '4f000000-0000-0000-0000-000000000001'::uuid, '5f000000-0000-0000-0000-00000000000a'::uuid),
     ('1f000000-0000-0000-0000-000000000003'::uuid, 'district_official', '3f000000-0000-0000-0000-000000000002'::uuid, null, null),
-    ('1f000000-0000-0000-0000-000000000004'::uuid, 'secretary', null, null, null)
+    ('1f000000-0000-0000-0000-000000000004'::uuid, 'secretary', null, null, null),
+    ('1f000000-0000-0000-0000-000000000005'::uuid, 'guide_captain', '3f000000-0000-0000-0000-000000000001'::uuid,
+     '4f000000-0000-0000-0000-000000000001'::uuid, '5f000000-0000-0000-0000-00000000000b'::uuid),
+    ('1f000000-0000-0000-0000-000000000006'::uuid, 'scout_master', '3f000000-0000-0000-0000-000000000001'::uuid,
+     '4f000000-0000-0000-0000-000000000001'::uuid, '5f000000-0000-0000-0000-00000000000d'::uuid)
 ) as u (id, role, district, school, unit)
 join public.roles as r on r.code = u.role;
 
--- Unit A took today's roll (flagged: outside the school area): 1 present,
--- 1 absent, 1 on leave. Unit B's last roll was 10 days ago.
-insert into public.attendance_sessions (id, organisation_id, district_id, school_id, unit_id, session_date, title, geofence_result)
-values
-    ('7f000000-0000-0000-0000-000000000001', '2f000000-0000-0000-0000-000000000001', '3f000000-0000-0000-0000-000000000001',
-     '4f000000-0000-0000-0000-000000000001', '5f000000-0000-0000-0000-00000000000a',
-     (now() at time zone 'Asia/Kolkata')::date, 'Meeting', 'outside'),
-    ('7f000000-0000-0000-0000-000000000002', '2f000000-0000-0000-0000-000000000001', '3f000000-0000-0000-0000-000000000001',
-     '4f000000-0000-0000-0000-000000000001', '5f000000-0000-0000-0000-00000000000b',
-     (now() at time zone 'Asia/Kolkata')::date - 10, 'Meeting', 'inside');
-insert into public.attendance_records (session_id, member_id, status) values
-    ('7f000000-0000-0000-0000-000000000001', '6f000000-0000-0000-0000-000000000001', 'present'),
-    ('7f000000-0000-0000-0000-000000000001', '6f000000-0000-0000-0000-000000000002', 'absent'),
-    ('7f000000-0000-0000-0000-000000000001', '6f000000-0000-0000-0000-000000000003', 'leave'),
-    ('7f000000-0000-0000-0000-000000000002', '6f000000-0000-0000-0000-000000000005', 'present');
+-- Leader A checked in from outside, then at the school, today. Leader D only
+-- from outside. Leader B's last check-in was 10 days ago.
+insert into public.leader_check_ins (organisation_id, district_id, school_id, user_id, user_name, unit_names,
+                                     check_in_date, geofence_radius_m, geofence_result, blocked)
+select '2f000000-0000-0000-0000-000000000001', '3f000000-0000-0000-0000-000000000001', '4f000000-0000-0000-0000-000000000001',
+       v.id::uuid, 'Leader', 'Unit', (now() at time zone 'Asia/Kolkata')::date - v.days_ago, 100, v.result, false
+from (values ('1f000000-0000-0000-0000-000000000002', 0, 'outside'), ('1f000000-0000-0000-0000-000000000002', 0, 'inside'),
+             ('1f000000-0000-0000-0000-000000000006', 0, 'outside'), ('1f000000-0000-0000-0000-000000000005', 10, 'inside'))
+     as v (id, days_ago, result);
 
 insert into public.training_levels (id, organisation_id, code, name, sequence) values
     ('8f000000-0000-0000-0000-000000000001', '2f000000-0000-0000-0000-000000000001', 'DASH_LEVEL', 'Dash Level', 1);
@@ -106,10 +106,10 @@ select pg_temp.act_as('1f000000-0000-0000-0000-000000000001');
 create temp table pg_temp.d1 as select * from public.dashboard_metrics();
 select extensions.is((select members_active from pg_temp.d1), 4, 'active members in the district (inactive left out)');
 select extensions.is((select array[scouts, guides] from pg_temp.d1), array[3, 1], 'scouts and guides by unit section');
-select extensions.is((select units_with_members from pg_temp.d1), 2, 'units that have active members');
-select extensions.is((select rolls_today from pg_temp.d1), 1, 'rolls taken today');
-select extensions.is((select units_without_roll_7_days from pg_temp.d1), 1, 'a unit with no roll in the last 7 days');
-select extensions.is((select flagged_rolls_this_month from pg_temp.d1), 1, 'a roll outside the school area is flagged');
+select extensions.is((select leaders from pg_temp.d1), 3, 'leaders who should check in');
+select extensions.is((select leaders_at_school_today from pg_temp.d1), 1, 'one leader at the school today');
+select extensions.is((select leaders_without_check_in_7_days from pg_temp.d1), 1, 'a leader with no check-in in the last 7 days');
+select extensions.is((select leader_days_to_check_this_month from pg_temp.d1), 1, 'a day with only a check-in from outside is to be checked');
 select extensions.is((select training_waiting from pg_temp.d1), 2, 'requirements waiting for review in the district');
 select extensions.is((select training_rework from pg_temp.d1), 1, 'and sent back for rework');
 select extensions.is((select array[documents_expiring, documents_expired] from pg_temp.d1), array[2, 1],
@@ -120,36 +120,30 @@ select extensions.is((select array[documents_expiring, documents_expired] from p
 select pg_temp.act_as('1f000000-0000-0000-0000-000000000002');
 create temp table pg_temp.ua as select * from public.dashboard_metrics('5f000000-0000-0000-0000-00000000000a');
 select extensions.is((select members_active from pg_temp.ua), 3, 'the unit leader sees their unit''s members');
-select extensions.is((select attendance_percentage_this_month from pg_temp.ua), 50.0,
-    'attendance this month: present out of present and absent (leave not counted)');
-select extensions.is((select rolls_this_month from pg_temp.ua), 1, 'their rolls this month');
-select extensions.is((select units_without_roll_7_days from pg_temp.ua), 0, 'their unit has a recent roll');
+select extensions.ok((select leaders is null and leaders_at_school_today is null from pg_temp.ua),
+    'a unit''s numbers have no leaders'' attendance');
 select extensions.is((select array[documents_expiring, documents_expired] from pg_temp.ua), array[2, 0],
     'their member''s and their own expiring documents');
 select extensions.is((select members_active from public.dashboard_metrics('5f000000-0000-0000-0000-00000000000b')), 0,
     'nothing for a unit that is not theirs');
 select extensions.is((select members_active from public.dashboard_metrics()), 3,
     'without a unit, still only their own area');
+select extensions.ok((select leaders is null from public.dashboard_metrics()), 'and never other leaders'' attendance');
 
 -- Other roles -----------------------------------------------------------------
 
 select pg_temp.act_as('1f000000-0000-0000-0000-000000000003');
-select extensions.is((select array[members_active, training_waiting, documents_expiring, rolls_today]
+select extensions.is((select array[members_active, training_waiting, documents_expiring, leaders]
                       from public.dashboard_metrics()),
     array[1, 1, 1, 0], 'another district sees only its own numbers');
 
 select pg_temp.act_as('1f000000-0000-0000-0000-000000000004');
 create temp table pg_temp.sec as select * from public.dashboard_metrics();
 select extensions.ok((select members_active is null from pg_temp.sec), 'the Secretary gets no member numbers (null, not 0)');
-select extensions.ok((select attendance_percentage_this_month is null and rolls_today is null from pg_temp.sec),
-    'nor attendance');
+select extensions.ok((select leaders is null and leaders_at_school_today is null from pg_temp.sec),
+    'nor leaders'' attendance');
 select extensions.ok((select training_waiting is null and documents_expiring is null from pg_temp.sec),
     'nor training or documents');
-
--- No rolls yet: the percentage is unknown, not 0 %.
-select pg_temp.act_as('1f000000-0000-0000-0000-000000000003');
-select extensions.ok((select attendance_percentage_this_month is null from public.dashboard_metrics()),
-    'with no rolls the percentage is empty, not 0');
 
 reset role;
 set local role anon;

@@ -217,80 +217,64 @@ Open questions for HSGA:
 5. Should Secretary/Treasurer see member records (for fees)?
 6. Photograph: comes with the documents/uploads module.
 
-## Attendance
+## Attendance (leaders' check-ins)
 
-Attendance is taken by unit leaders in the mobile app, at the school
-(PRD §11). The phone's location is read once, when the leader taps the
-button, and sent with the roll; it is never tracked in the background.
+Scout Masters and Guide Captains check in from the mobile app when they
+reach their school (migration `20261224090000`). There is no student
+attendance: HSGA does not need it, so the rolls, their tables, functions,
+screens and figures were removed on 24 Dec 2026. The PRD (§11) asked for it;
+HSGA's written confirmation is still to come. The **camp roll stays**: it
+keeps track of the children at a camp (see "Camps and events").
 
-- **`attendance_sessions`**: one roll for a unit on a date (unique per
-  unit, date and title; the app uses "Unit meeting"). Stores who submitted
-  it (with a snapshot of their name), the device time, the location,
-  accuracy and whether the phone reported a mocked location, a snapshot of
-  the school's geofence, the distance the server computed and the result
-  (`inside`, `outside`, `no_location`, `no_geofence`).
-- **`attendance_records`**: one row per active member of the unit:
-  `present`, `absent` or `leave`. Corrections keep who, when and why.
-- **`attendance_exceptions`**: every roll taken outside the school area or
-  without a location, whether it was accepted (flagged) or refused.
+The phone's location is read once, when the leader taps "Check in"; it is
+never tracked in the background. No QR code (decided 23 Dec 2026).
+
+- **`leader_check_ins`**: one row per check-in or refused attempt: the
+  leader and their units (names as they were), the school, the server's date
+  and time, the phone's own time, location, accuracy, whether the phone
+  reported a mocked location, the school's location and radius as they were,
+  the distance the server computed, and the result (`inside`, `outside`,
+  `no_location`, `no_geofence`). `proven` is worked out by the database:
+  inside, not mocked and not refused.
 - **`attendance_settings`**: the organisation's policy: `warn` (accept and
-  flag) or `block` (refuse) outside the geofence; default radius (used when
-  a school has none); how many days late a roll may be submitted.
+  mark) or `block` (refuse) outside the area, and the default radius for
+  schools without their own. The camp roll follows the same policy.
 
-Rules, all enforced in the database:
+Rules, all enforced in the database (nobody writes the table directly):
 
-- `submit_attendance` checks the date (today back to the late-submission
-  limit, India Standard Time), that the roll lists exactly the unit's
-  active members, and computes the distance itself; the app's own check is
-  only a preview. Refused attempts are recorded and audited.
-- `correct_attendance` needs a reason (5–200 characters), cannot be used by
-  the person who took the roll, and is audited with the old and new mark.
-- Percentage = present ÷ (present + absent); leave is not counted.
-- **Leaders' own attendance** comes from the rolls they take; there is no
-  separate check-in and no QR code (decided 23 Dec 2026). A day counts as
-  "at school" when a roll was sent from `inside` the geofence, not with a
-  mocked location, on the session date itself (India time); any other roll is
-  a day "to check". Several rolls on one day count once. The portal shows it
-  under Attendance, Leaders (`apps/web/src/lib/leaderAttendance.ts`), and the
-  app shows leaders their own month. Nothing extra is stored. Scout Masters
-  and Guide Captains without a roll are listed for users who hold
-  `documents.manage`, because the leader list comes from
-  `document_leader_options`; State Officials see only leaders with a roll.
-- The web portal (Attendance) shows the register, each roll with
-  corrections, percentages for a date range, location exceptions and, for
-  the Super Admin, the policy.
+- `check_in(school, location)`: only someone who leads a unit at that school
+  (Scout Master or Guide Captain). The date and time are the server's, so
+  there are no late or back-dated check-ins, and it needs signal.
+- Once a check-in is proven, tapping again that day returns the same one.
+  Someone who tapped too early can check in again when they arrive; at most
+  10 tries a day per school. Two taps at once count once.
+- **Days:** a day counts as "at school" if any check-in that day is proven,
+  otherwise as "to look at" (called `days_to_check` in the database).
+  Refused attempts count as neither. `leader_attendance(from, to)` gives one
+  line per leader, including leaders who never checked in.
+- Everyone sees the check-ins of the schools in their area; a leader sees
+  only their own.
+- The app takes the reading again if the leader waits more than two minutes
+  before sending it.
 
 | Permission | Roles |
 | --- | --- |
-| `attendance.read` | Super Admin, State Official, District Official, School Coordinator, Scout Master, Guide Captain |
-| `attendance.take` | Super Admin, School Coordinator, Scout Master, Guide Captain |
-| `attendance.correct` | Super Admin, District Official, School Coordinator |
+| `attendance.read` | Super Admin, State Official, District Official, School Coordinator, Scout Master, Guide Captain (own only) |
+| `attendance.check_in` | Scout Master, Guide Captain (the Super Admin holds every permission, but checking in needs a unit at the school) |
+| `attendance.review` | Super Admin, District Official, School Coordinator: they get the alerts |
 | `attendance.configure` | Super Admin |
 
-Notifications (PRD §22): when a roll is flagged or refused, the database
-creates an in-portal notification for every active user who can correct
-attendance there (School Coordinator, District Official, Super Admin),
-never for the leader who took it. Users read and mark only their own
-(`notifications`, `mark_notifications_read`); nobody writes them
-directly. The portal shows a bell with the unread count, and the dashboard
-and the Attendance "Today" tab show which units have taken today's roll
-(`attendance_today`). Email, SMS and WhatsApp come with the notifications
-module.
+The web portal (Attendance) shows Today, Leaders (days in a period),
+Check-ins (each one with its distance) and Settings.
 
-Open questions for HSGA:
+Notifications (PRD §22): a check-in from outside, without a location or with
+a mocked one creates a notification for every active user who holds
+`attendance.review` there, at most once a day per leader, never for the
+leader. Users read and mark only their own (`notifications`,
+`mark_notifications_read`); nobody writes them directly.
 
-1. Outside the school area: accept and flag (current default) or refuse?
-2. Default geofence radius (currently 100 m) and whether each school sets
-   its own.
-3. How many days late may a roll be submitted (currently 2)?
-4. Does leave count against attendance (currently it does not)?
-5. Answered: only leaders take the roll, because students do not sign in.
-6. What should happen when the phone reports a mocked (fake) location:
-   flag only (current) or refuse?
-7. More than one session a day (e.g. parade and meeting), and fixed
-   meeting days or times?
-8. Who should be alerted about flagged rolls, and should units that have
-   not taken the roll by a set time also raise an alert?
+The open questions for HSGA are in
+[hsga-questions-and-limits.md](hsga-questions-and-limits.md).
 
 ## Training: syllabus, progress and badges
 
@@ -470,16 +454,14 @@ summary, four registers and a camps report, each saved as PDF, Excel or CSV.
 - **Summary** (`report_summary`): per district, school or unit (the page picks
   the most useful level for the person): schools, units, active members
   (Scouts / Guides), members with at least one level complete, badges and
-  certificates issued, rolls taken and attendance %.
+  certificates issued.
 - **Member register** (`report_member_register`): each member's placement,
   class, status, levels completed and highest level, badges and certificates
-  issued, and attendance.
-- **Attendance**: the rolls taken, attendance per member, and leaders' own
-  attendance.
+  issued.
+- **Leader attendance**: each leader's days at school in the chosen dates
+  (India time), and every check-in with its distance.
 - **Badges** (`report_badge_register`) and **Certificates**: the registers.
-- Attendance figures use the chosen dates (Indian Standard Time days);
-  attendance % is present out of present plus absent (leave is not
-  counted). Everything else is as of today.
+- Everything except leader attendance and camps is as of today.
 - Exports never include date of birth, guardian or emergency contacts. Each
   export is recorded in the audit log first (`log_report_export`:
   `report.exported` with the report, filters and number of rows); if that
@@ -494,10 +476,8 @@ summary, four registers and a camps report, each saved as PDF, Excel or CSV.
     with dates and numbers as such, filters, and an About sheet. Text is
     never stored as a formula.
   - CSV: as before, with formula characters made safe.
-  - Leader attendance is logged as `attendance_sessions` with
-    `view: leaders`, because the server only accepts known report names.
-  - The camps report is logged as `summary` with `view: camps`, for the same
-    reason.
+  - The list of check-ins is logged as `leader_attendance` with
+    `view: check-ins`.
 - **Camps and events** (tab shown with `events.read`): one line per event on
   any day of its own date range (the last 12 months and everything planned,
   by default), with status, camp head, staff, registrations, camp rolls,
@@ -637,8 +617,7 @@ PRD §32.
   name and Member ID.
 - **Member history** (`member_history`): a History card on the member page
   (web and mobile), newest first: joined (in the unit the member started
-  in), transfers, marked inactive / active, attendance per academic year
-  (June–May), training approved per level, badges, certificates issued or
+  in), transfers, marked inactive / active, training approved per level, badges, certificates issued or
   revoked, and documents added (type only, never a restricted title). Each
   part appears only with the permission its own page needs. Camps and
   events were added later (see "Camps and events"); projects and finance
@@ -649,26 +628,25 @@ PRD §32.
 ## Dashboards
 
 PRD §36. `dashboard_metrics(p_unit_id)` returns every dashboard number for
-the caller's own area in one call; with a unit (the mobile home), only that
-unit plus the leader's own documents. Every row is checked against the
+the caller's own area in one call; with a unit, only that unit plus the
+leader's own documents. Every row is checked against the
 caller's assignments; a group the caller has no permission for comes back
 empty (null), not 0.
 
 - Members: active members, Scouts and Guides (by the unit's section).
-- Attendance: rolls today, units with active members but no roll in the
-  last 7 days, rolls and flagged rolls this month (outside the school area,
-  no location or a fake location), and attendance this month: present out
-  of present and absent, leave not counted, empty when there are no marks.
+- Leaders: how many should check in, how many are at school today, how many
+  have not checked in for 7 days, and leader-days to look at this month.
+  Empty for one unit, and for leaders, who see only their own.
 - Training: requirements and badges waiting for review, and requirements
   sent back for rework.
 - Documents: expiring within 30 days, and expired.
 
-The web dashboard groups these under Organisation, Members and attendance,
+The web dashboard groups these under Organisation, Members and leaders,
 and Needs attention; each number opens the page behind it. The mobile home
-shows the leader's unit (active members, attendance this month) and a
-"Needs your attention" list. Mobile notifications now read the same
-notifications as the portal (no sample notices). With 1,500 members and
-27,000 attendance marks the call takes about 0.2 s.
+shows a leader their check-in for today, their unit (active members, their
+days at school this month) and a "Needs your attention" list. Mobile
+notifications now read the same notifications as the portal (no sample
+notices). At full size the call takes about 0.04 s.
 
 ## Two-step sign-in and session timeouts
 
@@ -738,7 +716,7 @@ leaders register members and staff take the camp roll in the mobile app
 - `event_roll_calls` and `event_attendance`: the head, staff or a planner
   takes a daily roll (present/absent) of registered members, for a day of
   the event up to today. The location is checked once against the event
-  site, like unit attendance, and follows the same warn/block policy; a roll
+  site, like a leader's check-in, and follows the same warn/block policy; a roll
   outside the radius, without a location, or with a simulated location is
   flagged. One mark per member per day; changes go through
   `correct_event_attendance` with a reason, audited.
@@ -839,8 +817,8 @@ phones (migration `20261221120000_push_notifications.sql`).
 
 `supabase/scripts/seed-scale-test-data.sh` loads a fictional full-size year
 locally (33 districts, 60 schools, 125 units, 1,504 members, 152 staff,
-72,000 attendance marks, 12,000 camp roll marks, 3,000 badges, 3,180
-documents, 30,000 audit entries; about 80 MB). Use it to check any new list
+28,800 leader check-ins, 12,000 camp roll marks, 3,000 badges, 3,180
+documents, 53,000 audit entries; about 60 MB). Use it to check any new list
 or report before merging.
 
 Rules that keep pages fast:
@@ -853,6 +831,6 @@ Rules that keep pages fast:
   never a per-row function call. Composite foreign keys tie a row's
   organisation, district and school to its unit, so the list gives exactly
   the per-row answer.
-- Aggregate first, then group (reports total attendance per unit once).
+- Aggregate first, then group.
 - Build display labels only for the rows returned (audit log).
 

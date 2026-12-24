@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BorderRadius, Palette, Spacing, TouchTarget, Typography } from '@/constants/theme';
@@ -9,7 +9,7 @@ import { OfflineError } from '@/lib/network';
 import { campRollQueue, newRollId, type RollOutcome } from '@/services/campRollQueue';
 import { type EventDetail, eventService, formatEventDate, type RollEntry } from '@/services/eventService';
 import { offlineStore } from '@/services/offlineStore';
-import type { AttendanceSession, LocationEvidence } from '@/services/types';
+import type { GeofencePlace, LocationEvidence } from '@/services/types';
 
 type Mark = 'present' | 'absent';
 
@@ -54,23 +54,16 @@ export const CampRollView: React.FC<{ event: EventDetail; userId: string; onClos
     }
   }
 
-  // The location sheet is shared with unit attendance; it reads these fields.
-  const session: AttendanceSession = {
-    id: event.id,
-    unitId: event.id,
-    unitName: event.title,
-    title: 'Camp roll',
-    date: event.today,
-    displayDate: formatEventDate(event.today),
-    status: 'not_marked',
-    memberCount: event.registered,
-    geofenceRadiusMetres: event.radiusM,
-    geofenceLocationName: event.venue,
-    isGeofenceActive: event.latitude !== null && event.longitude !== null,
-    latitude: event.latitude ?? 0,
-    longitude: event.longitude ?? 0,
-    geofenceMode: event.geofenceMode,
-  };
+  const site: GeofencePlace = useMemo(
+    () => ({
+      name: event.venue,
+      latitude: event.latitude,
+      longitude: event.longitude,
+      radiusMetres: event.radiusM,
+      mode: event.geofenceMode,
+    }),
+    [event.venue, event.latitude, event.longitude, event.radiusM, event.geofenceMode],
+  );
 
   const applySheet = useCallback((rows: RollEntry[], savedAt: string | null) => {
     setSheet(rows);
@@ -216,7 +209,8 @@ export const CampRollView: React.FC<{ event: EventDetail; userId: string; onClos
     return (
       <ScrollView contentContainerStyle={styles.content}>
         <LocationVerificationSheet
-          session={session}
+          place={site}
+          record="camp roll"
           placeWord="site"
           continueLabel="Submit the camp roll"
           onVerificationComplete={(evidence) => void submit(evidence)}
