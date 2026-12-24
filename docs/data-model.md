@@ -161,6 +161,28 @@ Open questions for HSGA:
    classes/sections. They are not modelled yet: unit strength will come
    from member records, and the rest needs HSGA's definitions.
 
+### Adding schools from Excel
+
+`/schools/upload` (Super Admin) reads the sheet HSGA fills in
+(`apps/web/public/HSGA-schools-and-leaders.xlsx`, made by
+`scripts/school-sheet/make.py`): one row per school with its coordinator,
+Scout Master and Guide Captain, and a second sheet for officials.
+
+- The file is read in the browser (`apps/web/src/lib/xlsxRead.ts`, no
+  library) and is not uploaded or kept anywhere.
+- `apps/web/src/lib/schoolSheet.ts` checks every row and lists the mistakes.
+  Nothing is saved while there is one. Warnings (no location, no coordinator,
+  an unknown district) do not stop it.
+- "Add all" (`importService.ts`) uses the same functions as the pages:
+  `create_district`, `create_school`, `approve_school` (can be unticked),
+  `create_unit`, and `admin-create-user` or `assign_role`. So the same
+  permissions, checks and audit log apply, and there is nothing extra on the
+  server.
+- What is already there is matched by name (districts, schools, units) and by
+  email and role (people), and left as it is. The same file can be uploaded
+  again to add only what is missing. It does not change an existing school.
+- The temporary passwords are shown once, with a list to save.
+
 ## Members
 
 Migration `20261219150000_members.sql` adds the member / student master

@@ -252,9 +252,16 @@ export function SchoolsPage() {
       rowHref={(s) => `/schools/${s.id}`}
       actions={
         can('schools.manage') ? (
-          <Link className="btn btn-primary" to="/schools/new">
-            Add school
-          </Link>
+          <div className="action-row">
+            {can('users.manage') ? (
+              <Link className="btn btn-outline" to="/schools/upload">
+                Add from Excel
+              </Link>
+            ) : null}
+            <Link className="btn btn-primary" to="/schools/new">
+              Add school
+            </Link>
+          </div>
         ) : null
       }
       columns={[

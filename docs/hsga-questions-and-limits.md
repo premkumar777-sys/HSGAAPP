@@ -229,6 +229,9 @@ These are not questions; they are things to tell HSGA honestly.
 - **Search:** District Officials (and others who don't manage users) don't
   see district-level leaders in search, because there is no page for them
   to open.
+- **Adding schools from Excel** adds new schools, units and logins. It does not
+  change a school that is already in the system (for example to fill in its
+  location later): do that on the school's page. Students are not in the sheet.
 - **Member history** will gain projects once that module exists. Finance is
   per school, so it is not in a member's history.
 - **Finance** is on the web portal only, not in the phone app. A photo of an

@@ -8,6 +8,8 @@ export interface IUserAdminService {
   listRoles(): Promise<Role[]>;
   listUsers(organisationId: string): Promise<UserAssignmentRow[]>;
   createUser(payload: CreateUserPayload): Promise<CreateUserResult>;
+  /** One more role for someone who already has a login. */
+  assignRole(userId: string, role: Omit<CreateUserPayload, 'email' | 'displayName'>): Promise<void>;
   revokeRole(assignmentId: string): Promise<void>;
 }
 
@@ -74,6 +76,21 @@ class SupabaseUserAdminService implements IUserAdminService {
     }
     if (!data) throw new Error('Could not create the user.');
     return data;
+  }
+
+  async assignRole(userId: string, role: Omit<CreateUserPayload, 'email' | 'displayName'>): Promise<void> {
+    const { error } = await supabase.rpc('assign_role', {
+      p_user_id: userId,
+      p_role_code: role.roleCode,
+      p_organisation_id: role.organisationId,
+      p_district_id: role.districtId,
+      p_school_id: role.schoolId,
+      p_unit_id: role.unitId,
+    });
+    // 23505: they already have exactly this role.
+    if (error && error.code !== '23505') {
+      throw new Error(error.code === '42501' ? 'You are not allowed to give roles here.' : 'Could not give the role.');
+    }
   }
 
   async revokeRole(assignmentId: string): Promise<void> {
