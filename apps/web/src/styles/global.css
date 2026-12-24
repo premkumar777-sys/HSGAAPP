@@ -1542,3 +1542,119 @@ textarea.input {
   text-align: center;
   font-size: 14px;
 }
+
+/* ---------------------------------------------------------------------------
+   Reports: export buttons and the printed page (PDF)
+   --------------------------------------------------------------------------- */
+.export-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.export-buttons {
+  display: flex;
+  gap: 8px;
+}
+.export-buttons .btn {
+  margin-top: 0;
+}
+.report-print {
+  display: none;
+}
+@page report {
+  size: A4 landscape;
+  margin: 10mm 10mm 14mm;
+  @bottom-right {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    font: 8pt sans-serif;
+    color: #475569;
+  }
+}
+@media print {
+  body.printing-report {
+    background: #fff;
+  }
+  body.printing-report > :not(.report-print) {
+    display: none !important;
+  }
+  body.printing-report > .report-print {
+    display: block;
+    page: report;
+    color: #0f172a;
+    font-size: 8.5pt;
+    line-height: 1.35;
+  }
+  .report-print-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1.5pt solid #0f2537;
+  }
+  .report-print-head img {
+    width: 44px;
+    height: 44px;
+  }
+  .report-print-org {
+    font-size: 12pt;
+    font-weight: 700;
+    color: #0f2537;
+  }
+  .report-print-branch {
+    font-weight: 600;
+    color: #1e5a38;
+  }
+  .report-print-made {
+    margin-left: auto;
+    text-align: right;
+    color: #475569;
+  }
+  .report-print h1 {
+    margin: 10px 0 2px;
+    font-size: 14pt;
+    color: #0f2537;
+  }
+  .report-print-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    margin: 0 0 8px;
+    color: #475569;
+  }
+  .report-print table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .report-print thead {
+    display: table-header-group;
+  }
+  .report-print tr {
+    break-inside: avoid;
+  }
+  .report-print th,
+  .report-print td {
+    padding: 3px 5px;
+    border: 0.5pt solid #cbd5e1;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+  .report-print th {
+    background: #e6eef5;
+    font-weight: 700;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .report-print .num {
+    text-align: right;
+  }
+  .report-print .num,
+  .report-print .code {
+    white-space: nowrap;
+  }
+  .report-print-note {
+    margin: 8px 0 0;
+    color: #475569;
+  }
+}

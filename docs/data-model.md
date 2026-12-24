@@ -461,7 +461,7 @@ their own area), or only the Super Admin?
 ## Reports
 
 PRD §21 (basic reports) and §36. The Reports page on the web portal has a
-summary and four registers, each with CSV export.
+summary, four registers and a camps report, each saved as PDF, Excel or CSV.
 
 - The report functions run with the caller's own access (row-level
   security), so everyone sees only their area: the Super Admin and State
@@ -474,7 +474,8 @@ summary and four registers, each with CSV export.
 - **Member register** (`report_member_register`): each member's placement,
   class, status, levels completed and highest level, badges and certificates
   issued, and attendance.
-- **Attendance**: the rolls taken, and attendance per member.
+- **Attendance**: the rolls taken, attendance per member, and leaders' own
+  attendance.
 - **Badges** (`report_badge_register`) and **Certificates**: the registers.
 - Attendance figures use the chosen dates (Indian Standard Time days);
   attendance % is present out of present plus absent (leave is not
@@ -483,8 +484,33 @@ summary and four registers, each with CSV export.
   export is recorded in the audit log first (`log_report_export`:
   `report.exported` with the report, filters and number of rows); if that
   fails, nothing is downloaded.
-- Not yet: PDF and Excel formats (CSV opens in Excel), and finance,
-  inventory, camps and project reports, which come with those modules.
+- **Formats** (`apps/web/src/hooks/useReportExport.ts`), also used by the
+  audit log; the format is recorded with the export's filters:
+  - PDF: an A4 landscape page printed by the browser ("Save as PDF"), with
+    the letterhead, area, dates, who made it and page numbers. Wide reports
+    print fewer columns; Excel and CSV have them all. The browser draws the
+    text, so Telugu and Hindi names print correctly.
+  - Excel: a real .xlsx written by `apps/web/src/lib/xlsx.ts` (no library),
+    with dates and numbers as such, filters, and an About sheet. Text is
+    never stored as a formula.
+  - CSV: as before, with formula characters made safe.
+  - Leader attendance is logged as `attendance_sessions` with
+    `view: leaders`, because the server only accepts known report names.
+  - The camps report is logged as `summary` with `view: camps`, for the same
+    reason.
+- **Camps and events** (tab shown with `events.read`): one line per event on
+  any day of its own date range (the last 12 months and everything planned,
+  by default), with status, camp head, staff, registrations, camp rolls,
+  attendance % (present out of all marks) and when the final report came in.
+  - Built from `list_events` and `event_detail`, so each person sees only the
+    events they can open, and roll figures only for events they run.
+  - The final report's text, participants' names and emergency contacts are
+    not in the report; they stay on the event's page.
+  - It loads each event in turn, six at a time. If there are ever hundreds,
+    move it to one database function and give it its own name in
+    `log_report_export`.
+- Not yet: finance, inventory and project reports, which come with those
+  modules.
 
 Open questions for HSGA:
 

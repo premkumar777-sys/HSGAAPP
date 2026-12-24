@@ -2,9 +2,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { DataTable, ErrorAlert } from '@/components/DataTable';
+import { ExportButtons, ExportResult } from '@/components/ReportExport';
 import { Button, EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui';
+import { useReportExport } from '@/hooks/useReportExport';
 import { useServiceData } from '@/hooks/useServiceData';
-import { downloadCsv, toCsv } from '@/lib/csv';
+import type { ExportFormat } from '@/lib/reportFile';
 import { AUDIT_PAGE_SIZE, auditService } from '@/services/auditService';
 import type { AuditEvent, AuditFilters } from '@/services/types';
 
@@ -271,7 +273,7 @@ function AuditResults({ filters }: { filters: AuditFilters }) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const [exportNotice, setExportNotice] = useState('');
+  const exporter = useReportExport();
 
   if (loading && !data) return <div className="card"><LoadingState /></div>;
   if (error || !data) return <div className="card"><ErrorState message={error ?? 'Unable to load.'} onRetry={reload} /></div>;
@@ -293,15 +295,19 @@ function AuditResults({ filters }: { filters: AuditFilters }) {
     }
   };
 
-  const exportCsv = async () => {
-    setBusy(true);
-    setActionError('');
-    setExportNotice('');
-    try {
+  // The server records this export itself, before it returns the entries.
+  const onExport = (format: ExportFormat) =>
+    void exporter.run(format, async () => {
       const events = await auditService.exportEvents(filters);
-      const csv = toCsv(
-        ['Time (IST)', 'Who', 'Roles', 'Action', 'Action code', 'Record', 'Record type', 'Record ID', 'Details'],
-        events.map((e) => [
+      return {
+        title: 'Audit log',
+        name: 'audit-log',
+        details: [
+          ['Dates', filters.from || filters.to ? `${filters.from || 'start'} to ${filters.to || 'today'}` : 'All'],
+          ...(events.length === 5000 ? ([['Limit', 'the latest 5,000 entries; narrow the dates for the rest']] as [string, string][]) : []),
+        ],
+        headers: ['Time (IST)', 'Who', 'Roles', 'Action', 'Action code', 'Record', 'Record type', 'Record ID', 'Details'],
+        rows: events.map((e) => [
           when(e.occurredAt),
           e.actorName,
           e.actorRoles,
@@ -312,18 +318,14 @@ function AuditResults({ filters }: { filters: AuditFilters }) {
           e.entityId,
           JSON.stringify(e.details),
         ]),
-      );
-      const stamp = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-      downloadCsv(`hsga-audit-log-${stamp}.csv`, csv);
-      setExportNotice(
-        `Exported ${events.length} ${events.length === 1 ? 'entry' : 'entries'}${events.length === 5000 ? ' (the limit; narrow the dates for the rest)' : ''}. The export is recorded in the audit log.`,
-      );
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Could not export.');
-    } finally {
-      setBusy(false);
-    }
-  };
+        print: {
+          headers: ['Time (IST)', 'Who', 'Roles', 'Action', 'Record', 'Record type'],
+          rows: events.map((e) => [
+            when(e.occurredAt), e.actorName, e.actorRoles, actionLabel(e.action), e.entityLabel, e.entityType,
+          ]),
+        },
+      };
+    });
 
   return (
     <div className="card">
@@ -331,17 +333,9 @@ function AuditResults({ filters }: { filters: AuditFilters }) {
         <span className="muted small">
           {rows.length === 0 ? 'No entries' : `${rows.length}${hasMore ? '+' : ''} ${rows.length === 1 ? 'entry' : 'entries'}`}
         </span>
-        <Button variant="outline" loading={busy} disabled={rows.length === 0} onClick={() => void exportCsv()}>
-          Export CSV
-        </Button>
+        <ExportButtons state={exporter} disabled={rows.length === 0} onExport={onExport} />
       </div>
-      {exportNotice ? (
-        <div className="card-body" style={{ paddingTop: 0 }}>
-          <div className="alert alert-info" role="status">
-            {exportNotice}
-          </div>
-        </div>
-      ) : null}
+      <ExportResult state={exporter} />
       <div className="card-body" style={{ paddingTop: 0, paddingBottom: 0 }}>
         <ErrorAlert message={actionError} />
       </div>
