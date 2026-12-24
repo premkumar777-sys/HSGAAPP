@@ -12,6 +12,7 @@ import { UsersPage } from '@/pages/UsersPage';
 import { NewSchoolPage, SchoolPage } from '@/pages/SchoolPage';
 import { MemberPage, MembersPage, NewMemberPage } from '@/pages/MemberPages';
 import { AttendancePage } from '@/pages/AttendancePages';
+import { ImportSchoolsPage } from '@/pages/ImportSchoolsPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { TrainingPage } from '@/pages/TrainingPages';
 import { AuditLogPage } from '@/pages/AuditLogPage';
@@ -108,6 +109,7 @@ export const router = createBrowserRouter([
             element: <RequirePermission permission="users.manage" />,
             children: [
               { path: 'users', element: <UsersPage /> },
+              { path: 'schools/upload', element: <ImportSchoolsPage /> },
               { path: 'security', element: <SignInSecurityPage /> },
             ],
           },

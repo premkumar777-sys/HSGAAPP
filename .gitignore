@@ -42,3 +42,8 @@ supabase/*.local
 # Encrypted database backups: never commit them here (public repository)
 hsga-backup-*.enc*
 /backup/
+
+# The sheet HSGA fills in holds real names and emails; only the empty one is kept.
+HSGA-schools*.xlsx
+!apps/web/public/HSGA-schools-and-leaders.xlsx
+hsga-new-logins-*.xlsx
