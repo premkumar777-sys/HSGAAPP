@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import type { FormEvent } from 'react';
 
 import { useAuth } from '@/auth/AuthContext';
+import { DataTable } from '@/components/DataTable';
 import { Button, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
 import { orgService } from '@/services/orgService';
@@ -138,38 +139,39 @@ export function UsersPage() {
           ) : filtered.length === 0 ? (
             <EmptyState title={search ? `No users match “${search}”` : 'No users yet.'} />
           ) : (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Where</th>
-                    <th>Status</th>
-                    <th>Two-step</th>
-                    <th aria-label="Actions" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((row) => (
-                    <tr key={row.assignmentId}>
-                      <td>{row.displayName ?? '—'}</td>
-                      <td>{row.email}</td>
-                      <td>{row.roleName}</td>
-                      <td>{row.scopeLabel}</td>
-                      <td>
-                        {row.isActive ? (
-                          <StatusBadge label="Active" tone="success" />
-                        ) : (
-                          <StatusBadge label="Disabled" tone="warning" />
-                        )}
-                      </td>
-                      <td>
-                        <TwoStepBadge status={twoStep.data?.get(row.userId)} />
-                      </td>
-                      <td className="row-actions">
-                        {row.userId !== session?.user.id && twoStep.data?.get(row.userId)?.setUp ? (
+            <DataTable
+              rows={filtered.map((row) => ({ ...row, id: row.assignmentId }))}
+              columns={[
+                {
+                  header: 'Name',
+                  cell: (row) => (
+                    <div>
+                      {row.displayName ?? '—'}
+                      <div className="muted small long-word">{row.email}</div>
+                    </div>
+                  ),
+                },
+                {
+                  header: 'Role',
+                  cell: (row) => (
+                    <div>
+                      {row.roleName}
+                      <div className="muted small wrap">{row.scopeLabel}</div>
+                    </div>
+                  ),
+                },
+                {
+                  header: 'Status',
+                  cell: (row) =>
+                    row.isActive ? <StatusBadge label="Active" tone="success" /> : <StatusBadge label="Disabled" tone="warning" />,
+                },
+                { header: 'Two-step', cell: (row) => <TwoStepBadge status={twoStep.data?.get(row.userId)} /> },
+                {
+                  header: '',
+                  cell: (row) =>
+                    row.userId === session?.user.id ? null : (
+                      <div className="row-actions">
+                        {twoStep.data?.get(row.userId)?.setUp ? (
                           <Button
                             variant="outline"
                             loading={resettingId === row.assignmentId}
@@ -177,20 +179,17 @@ export function UsersPage() {
                             Reset code
                           </Button>
                         ) : null}
-                        {row.userId === session?.user.id ? null : (
-                          <Button
-                            variant="outline"
-                            loading={removingId === row.assignmentId}
-                            onClick={() => void handleRemove(row)}>
-                            Remove role
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        <Button
+                          variant="outline"
+                          loading={removingId === row.assignmentId}
+                          onClick={() => void handleRemove(row)}>
+                          Remove role
+                        </Button>
+                      </div>
+                    ),
+                },
+              ]}
+            />
           )}
         </div>
       </div>

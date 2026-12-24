@@ -52,7 +52,7 @@ export function NotificationsPage() {
     <>
       <PageHeader
         title="Notifications"
-        description="Alerts for your area, such as rolls taken outside the school area, repeated failed sign-ins and expiring documents. The newest 100 are shown."
+        description="Alerts for your area, such as check-ins from outside the school area, payments, repeated failed sign-ins and expiring documents. The newest 100 are shown."
         actions={
           unread > 0 ? (
             <Button variant="outline" loading={busy} onClick={() => void markAll()}>

@@ -1,21 +1,17 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 
 import { useAuth } from '@/auth/AuthContext';
+import { DataTable } from '@/components/DataTable';
+import type { DataColumn } from '@/components/DataTable';
 import { Button, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
 import { wingLabel } from '@/lib/format';
 import { orgService } from '@/services/orgService';
 import type { District, School, Unit } from '@/services/types';
 
-interface Column<T> {
-  header: string;
-  cell: (row: T) => ReactNode;
-  numeric?: boolean;
-}
-
-/** Searchable read-only table shared by the organisation pages. */
+/** Searchable list shared by the organisation pages. */
 export function ListPage<T extends { id: string }>({
   title,
   description,
@@ -30,7 +26,7 @@ export function ListPage<T extends { id: string }>({
   title: string;
   description: string;
   fetcher: () => Promise<T[]>;
-  columns: Column<T>[];
+  columns: DataColumn<T>[];
   searchText: (row: T) => string;
   noun: string;
   /** Buttons shown in the page header. */
@@ -41,7 +37,6 @@ export function ListPage<T extends { id: string }>({
   rowHref?: (row: T) => string;
 }) {
   const { data, loading, error, reload } = useServiceData(fetcher, `Unable to load ${noun}.`);
-  const navigate = useNavigate();
   const [query, setQuery] = useState('');
 
   const rows = useMemo(() => {
@@ -80,33 +75,7 @@ export function ListPage<T extends { id: string }>({
             description={query ? 'Try a different search.' : undefined}
           />
         ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  {columns.map((c) => (
-                    <th key={c.header} className={c.numeric ? 'num' : undefined}>
-                      {c.header}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className={rowHref ? 'row-link' : undefined}
-                    onClick={rowHref ? () => navigate(rowHref(row)) : undefined}>
-                    {columns.map((c) => (
-                      <td key={c.header} className={c.numeric ? 'num' : undefined}>
-                        {c.cell(row)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable rows={rows} columns={columns} rowHref={rowHref} />
         )}
       </div>
     </>
@@ -150,7 +119,7 @@ export function DistrictsPage() {
       }
       columns={[
         { header: 'Code', cell: (d) => d.code },
-        { header: 'District', cell: (d) => d.name },
+        { header: 'District', title: true, cell: (d) => d.name },
         { header: 'Schools', cell: (d) => d.schoolCount, numeric: true },
         { header: 'Units', cell: (d) => d.unitCount, numeric: true },
         ...(canManage
@@ -266,7 +235,7 @@ export function SchoolsPage() {
       }
       columns={[
         { header: 'Code', cell: (s) => s.code },
-        { header: 'School', cell: (s) => <Link to={`/schools/${s.id}`}>{s.name}</Link> },
+        { header: 'School', title: true, cell: (s) => <Link to={`/schools/${s.id}`}>{s.name}</Link> },
         { header: 'District', cell: (s) => s.districtName },
         { header: 'HSGAUID', cell: (s) => s.hsgauid ?? '—' },
         { header: 'Units', cell: (s) => s.unitCount, numeric: true },
@@ -295,7 +264,7 @@ export function UnitsPage() {
       rowHref={(u) => `/schools/${u.schoolId}`}
       columns={[
         { header: 'Code', cell: (u) => u.code },
-        { header: 'Unit', cell: (u) => u.name },
+        { header: 'Unit', title: true, cell: (u) => u.name },
         { header: 'Wing', cell: (u) => wingLabel(u.wing) },
         { header: 'School', cell: (u) => u.schoolName },
         { header: 'District', cell: (u) => u.districtName },

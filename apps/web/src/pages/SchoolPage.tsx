@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/DataTable';
 import { DocumentsCard } from '@/components/Documents';
 import { useCallback, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -368,34 +369,26 @@ function UnitsSection({
         {school.units.length === 0 ? (
           <p className="muted">No units yet.</p>
         ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Code</th>
-                  <th>Unit</th>
-                  <th>Wing</th>
-                  {canManage ? <th aria-label="Actions" /> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {school.units.map((u) => (
-                  <tr key={u.id}>
-                    <td>{u.code}</td>
-                    <td>{u.name}</td>
-                    <td>{wingLabel(u.wing)}</td>
-                    {canManage ? (
-                      <td>
+          <DataTable
+            rows={school.units}
+            columns={[
+              { header: 'Unit', cell: (u) => u.name },
+              { header: 'Code', cell: (u) => u.code },
+              { header: 'Wing', cell: (u) => wingLabel(u.wing) },
+              ...(canManage
+                ? [
+                    {
+                      header: '',
+                      cell: (u: Unit) => (
                         <Button variant="outline" onClick={() => setEditing(u)}>
                           Edit
                         </Button>
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
         )}
         {canManage ? (
           <UnitForm
