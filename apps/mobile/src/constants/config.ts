@@ -3,12 +3,15 @@
  * Complies with strict security invariant: Never place service-role keys here.
  */
 
+import Constants from 'expo-constants';
+
 export const AppConfig = {
   appName: 'HSGA Digital Management Platform',
   shortName: 'HSGA Telangana',
   organisation: 'Hindustan Scouts & Guides Association, Telangana State Branch',
-  version: '1.0.0',
-  buildNumber: '1',
+  // From app.json, so the Profile screen always shows the installed version.
+  version: Constants.expoConfig?.version ?? '',
+  buildNumber: String(Constants.expoConfig?.android?.versionCode ?? ''),
   androidPackage: 'org.hsga.telangana',
 
   // Policy & Invariant Defaults

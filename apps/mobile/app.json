@@ -2,14 +2,14 @@
   "expo": {
     "name": "HSGA Telangana",
     "slug": "hsga-telangana",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "hsga",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "org.hsga.telangana",
-      "versionCode": 2,
+      "versionCode": 3,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
