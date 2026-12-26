@@ -798,7 +798,7 @@ export interface EventPerson {
 // Finance: money is whole paise, tracked per school
 // ---------------------------------------------------------------------------
 
-export type FeeType = 'registration' | 'renewal' | 'exam' | 'camp' | 'uniform_scouts' | 'uniform_guides';
+export type FeeType = 'registration' | 'renewal' | 'exam' | 'camp' | 'uniform_scouts' | 'uniform_guides' | 'scarf_badge';
 export type BillStatus = 'requested' | 'rejected' | 'unpaid' | 'payment_sent' | 'completed' | 'cancelled';
 export type PaymentMethod = 'upi' | 'bank' | 'cash' | 'cheque';
 
@@ -810,6 +810,10 @@ export interface Payee {
   ifsc: string;
   upiId: string;
   address: string;
+  /** Printed at the top of receipts. */
+  officePhone: string;
+  officeEmail: string;
+  website: string;
 }
 
 export interface FinanceSetup {
@@ -881,6 +885,18 @@ export interface BillPayment {
   reversedBy: string | null;
   reversedAt: string | null;
   reversalReason: string | null;
+  /** Stays on an undone payment, whose receipt no longer counts. */
+  receiptNumber: string | null;
+}
+
+/** The school and HSGA as they were when the receipt was made. Empty details are left out. */
+export interface Receipt {
+  number: string;
+  issuedAt: string;
+  school: { name: string; number: string; district: string } & Partial<
+    Record<'address' | 'pin_code' | 'mandal' | 'principal' | 'contact_person' | 'phone' | 'email', string>
+  >;
+  hsga: Partial<Record<'address' | 'phone' | 'email' | 'website' | 'bank_name' | 'account_number' | 'ifsc', string>>;
 }
 
 export interface SchoolBillDetail {
@@ -893,6 +909,8 @@ export interface SchoolBillDetail {
   school: { name: string; code: string; hsgauid: string | null; address: string | null; district: string };
   lines: BillLine[];
   payments: BillPayment[];
+  /** Only while a confirmed payment counts. */
+  receipt: Receipt | null;
   payee: Payee | null;
   issuedAt: string | null;
   completedAt: string | null;

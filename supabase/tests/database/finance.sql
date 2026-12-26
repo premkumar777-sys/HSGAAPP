@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select extensions.plan(56);
+select extensions.plan(76);
 
 -- Synthetic fixtures only.
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
@@ -23,6 +23,7 @@ insert into public.schools (id, organisation_id, district_id, name, code) values
      '3fa00000-0000-0000-0000-000000000001', 'Finance School One', 'FS1'),
     ('4fa00000-0000-0000-0000-000000000002', '2fa00000-0000-0000-0000-000000000001',
      '3fa00000-0000-0000-0000-000000000001', 'Finance School Two', 'FS2');
+update public.schools set principal_name = 'Test Principal' where id = '4fa00000-0000-0000-0000-000000000001';
 insert into public.user_assignments (user_id, role_id, organisation_id, district_id, school_id)
 select u.id, r.id, '2fa00000-0000-0000-0000-000000000001', u.district, u.school
 from (values
@@ -52,6 +53,8 @@ create function pg_temp.payment(p_bill text) returns uuid language sql as $$
     select (public.school_bill_detail(pg_temp.r(p_bill)) -> 'payments' -> 0 ->> 'id')::uuid; $$;
 create function pg_temp.status(p_bill text) returns text language sql as $$
     select public.school_bill_detail(pg_temp.r(p_bill)) ->> 'status'; $$;
+create function pg_temp.receipt(p_bill text) returns jsonb language sql as $$
+    select public.school_bill_detail(pg_temp.r(p_bill)) -> 'receipt'; $$;
 create function pg_temp.upi(p_amount bigint, p_to text) returns jsonb language sql as $$
     select jsonb_build_object('method', 'upi', 'amount_paise', p_amount, 'reference_number', 'UTR-0001',
                               'receiver_name', 'HSGA', 'receiver_account', p_to, 'paid_on', pg_temp.today()); $$;
@@ -72,7 +75,11 @@ select extensions.throws_ok($$select public.set_finance_payee(pg_temp.org(), '{"
 select pg_temp.act_as(1);
 select extensions.lives_ok(
     $$select public.set_finance_payee(pg_temp.org(), '{"payee_name": "HSGA Test", "bank_name": "Test Bank",
-      "account_number": "0000 1111 2222", "ifsc": "test0000001", "upi_id": "HSGA.test@bank"}')$$, 'and does');
+      "account_number": "0000 1111 2222", "ifsc": "test0000001", "upi_id": "HSGA.test@bank", "address": "Test Office",
+      "office_phone": "000 000", "office_email": "office@finance.test.invalid", "website": "finance.test.invalid"}')$$, 'and does');
+select extensions.is(public.finance_setup(pg_temp.org()) -> 'payee' ->> 'office_phone', '000 000', 'with HSGA''s phone for the receipt');
+select extensions.throws_ok($$select public.set_fee_rates(pg_temp.org(), '{"exam": 0}')$$, '22023', null, 'a fee is never ₹0');
+select extensions.lives_ok($$select public.set_fee_rates(pg_temp.org(), '{"scarf_badge": 0}')$$, 'except scarves and badges, which can be included');
 select extensions.is(public.finance_setup(pg_temp.org()) -> 'payee' ->> 'account_number', '000011112222', 'spaces are removed');
 reset role;
 select extensions.is(
@@ -115,7 +122,7 @@ select public.decide_uniform_request(pg_temp.r('uniform'), true,
     (select jsonb_object_agg(l ->> 'id', case l ->> 'size' when 'M' then 60000 else 55050 end)
      from jsonb_array_elements(public.school_bill_detail(pg_temp.r('uniform')) -> 'lines') as l), null);
 select extensions.is(public.school_bill_detail(pg_temp.r('uniform')) ->> 'total_paise', '580200', '6 × ₹600 + 4 × ₹550.50');
-select extensions.matches(public.school_bill_detail(pg_temp.r('uniform')) ->> 'bill_number', '^INV-20[0-9]{2}-[0-9]{2}-0001$', 'the slip gets a number');
+select extensions.matches(public.school_bill_detail(pg_temp.r('uniform')) ->> 'bill_number', '^HSGA/TS/20[0-9]{2}-[0-9]{2}/INV/0001$', 'the slip gets a number');
 
 -- Paying online ----------------------------------------------------------------------
 
@@ -144,10 +151,26 @@ select extensions.is(public.school_bill_detail(pg_temp.r('uniform')) -> 'payment
 select pg_temp.act_as(3);
 select public.decide_school_payment(pg_temp.payment('uniform'), true, null);
 select extensions.is(pg_temp.status('uniform'), 'completed', 'completed once HSGA confirms');
+select extensions.matches(pg_temp.receipt('uniform') ->> 'number', '^HSGA/TS/20[0-9]{2}-[0-9]{2}/RCPT/0001$', 'the first receipt');
 select extensions.throws_ok($$select public.decide_school_payment(pg_temp.payment('uniform'), true, null)$$, '22023', null, 'only once');
 select public.mark_uniforms(pg_temp.r('uniform'), 'sent', 'By bus');
 select pg_temp.act_as(4);
 select extensions.lives_ok($$select public.mark_uniforms(pg_temp.r('uniform'), 'received', null)$$, 'the school marks them received');
+select extensions.is((select count(*)::integer from public.notifications where body like '%Your receipt HSGA/TS/%/RCPT/0001 is ready.'), 1,
+    'the school is told its receipt number');
+select extensions.is(pg_temp.receipt('uniform') -> 'hsga' ->> 'address', 'Test Office', 'the school opens its receipt, with HSGA''s address');
+select extensions.is(pg_temp.receipt('uniform') -> 'school' ->> 'principal', 'Test Principal', 'and the principal');
+select pg_temp.act_as(5);
+select extensions.throws_ok($$select public.school_bill_detail(pg_temp.r('uniform'))$$, '42501', null, 'another school does not');
+
+-- What is on a receipt stays, whatever changes later.
+reset role;
+update public.schools set principal_name = 'New Principal' where id = '4fa00000-0000-0000-0000-000000000001';
+update public.finance_payee set address = 'New Office' where organisation_id = pg_temp.org();
+set local role authenticated;
+select pg_temp.act_as(4);
+select extensions.is(pg_temp.receipt('uniform') -> 'school' ->> 'principal', 'Test Principal', 'a new principal does not change it');
+select extensions.is(pg_temp.receipt('uniform') -> 'hsga' ->> 'address', 'Test Office', 'nor a new office');
 
 -- Fees billed by HSGA, paid in cash and by cheque --------------------------------------
 
@@ -155,6 +178,11 @@ select pg_temp.act_as(2);
 select extensions.is(public.bill_schools(array['4fa00000-0000-0000-0000-000000000001', '4fa00000-0000-0000-0000-000000000002']::uuid[],
     '[{"fee_type": "exam", "quantity": 20, "unit_paise": 5000}, {"fee_type": "renewal", "quantity": 1, "unit_paise": 100000}]', null),
     2, 'one bill for each school');
+select extensions.throws_ok($$select public.bill_schools(array['4fa00000-0000-0000-0000-000000000001']::uuid[],
+    '[{"fee_type": "exam", "quantity": 1, "unit_paise": 0}]', null)$$, '22023', null, 'an exam fee of ₹0 is refused');
+select extensions.throws_ok($$select public.bill_schools(array['4fa00000-0000-0000-0000-000000000001']::uuid[],
+    '[{"fee_type": "scarf_badge", "quantity": 50, "unit_paise": 0}]', null)$$, '22023', 'The total must be more than ₹0.',
+    'a slip of ₹0 is refused');
 select extensions.throws_ok($$select public.bill_schools(array['4fa00000-0000-0000-0000-000000000009']::uuid[],
     '[{"fee_type": "exam", "quantity": 1, "unit_paise": 5000}]', null)$$, '22023', null, 'an unknown school is refused');
 insert into ref select 'fees', id from public.list_school_bills() where school_name = 'Finance School Two';
@@ -165,15 +193,35 @@ select extensions.throws_ok($$select public.enter_school_payment(pg_temp.r('fees
 select public.enter_school_payment(pg_temp.r('fees'), jsonb_build_object('method', 'cheque', 'amount_paise', 200000,
     'collector_name', 'Test Scout Master', 'handover_at', now() + interval '2 hours', 'cheque_number', '123456'));
 select extensions.is((select collector_name from public.list_school_bills()), 'Test Scout Master', 'who has the money is visible');
+select extensions.is(pg_temp.receipt('fees'), 'null'::jsonb, 'no receipt before HSGA has the money');
 select pg_temp.act_as(3);
 select public.decide_school_payment(pg_temp.payment('fees'), true, null);
+select extensions.matches(pg_temp.receipt('fees') ->> 'number', '/RCPT/0002$', 'the next number, without a gap');
 select extensions.throws_ok($$select public.undo_school_payment(pg_temp.payment('fees'), 'Cheque bounced')$$, '42501', null,
     'the Treasurer cannot undo a completed payment');
 select pg_temp.act_as(1);
 select public.undo_school_payment(pg_temp.payment('fees'), 'Cheque bounced');
 select extensions.is(pg_temp.status('fees'), 'unpaid', 'a bounced cheque makes the bill unpaid again');
+select extensions.is(pg_temp.receipt('fees'), 'null'::jsonb, 'and its receipt no longer counts');
+select extensions.matches(public.school_bill_detail(pg_temp.r('fees')) -> 'payments' -> 0 ->> 'receipt_number', '/RCPT/0002$',
+    'but the number stays with the undone payment');
 select extensions.throws_ok($$select public.cancel_school_bill(pg_temp.r('fees'), '')$$, '22023', null, 'cancelling needs a reason');
 select extensions.lives_ok($$select public.cancel_school_bill(pg_temp.r('fees'), 'Billed by mistake')$$, 'HSGA cancels an unpaid bill');
+
+-- A slip with an included item, like HSGA's sample ----------------------------------------
+-- (undone at the end, so the totals below stay as they were)
+
+select public.bill_schools(array['4fa00000-0000-0000-0000-000000000002']::uuid[],
+    '[{"fee_type": "registration", "quantity": 50, "unit_paise": 10000}, {"fee_type": "scarf_badge", "quantity": 50, "unit_paise": 0}]', null);
+insert into ref select 'included', id from public.list_school_bills() where school_name = 'Finance School Two' and status = 'unpaid';
+select extensions.is(public.school_bill_detail(pg_temp.r('included')) ->> 'total_paise', '500000', '50 × ₹100, scarves included');
+select public.enter_school_payment(pg_temp.r('included'), jsonb_build_object('method', 'cash', 'amount_paise', 500000,
+    'collector_name', 'Test Scout Master', 'handover_at', now()));
+select public.decide_school_payment(pg_temp.payment('included'), true, null);
+select extensions.matches(pg_temp.receipt('included') ->> 'number', '/RCPT/0003$', 'a number is never used twice, even after an undone payment');
+
+select public.undo_school_payment(pg_temp.payment('included'), 'Only a test');
+select public.cancel_school_bill(pg_temp.r('included'), 'Only a test');
 
 -- Expenses and totals --------------------------------------------------------------------
 
@@ -200,6 +248,8 @@ select extensions.throws_ok($$select * from public.finance_ledger$$, '42501', nu
 reset role;
 select extensions.throws_ok($$update public.finance_ledger set amount_paise = 1$$, '42501', null, 'the ledger cannot be changed, even by the server');
 select extensions.throws_ok($$update public.school_payments set amount_paise = 1$$, '42501', null, 'nor what was paid');
+select extensions.throws_ok($$update public.payment_receipts set receipt_number = 'X'$$, '42501', null, 'nor a receipt');
+select extensions.throws_ok($$delete from public.payment_receipts$$, '42501', null, 'which is not deleted either');
 set local role anon;
 select extensions.throws_ok($$select * from public.list_school_bills()$$, '42501', null, 'nothing without signing in');
 

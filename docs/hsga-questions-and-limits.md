@@ -7,8 +7,7 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 24 Dec 2026 (finance; leaders check in; student attendance
-removed).
+Last updated: 26 Dec 2026 (payment receipt from HSGA's sample).
 
 ---
 
@@ -16,7 +15,10 @@ removed).
 
 ### Schools and units
 
-1. **HSGA UID format.** Today: `HSGA-TG-S-000001`. What is the real format?
+1. **HSGA UID format.** Today: `HSGA-TG-S-000001`. HSGA's sample receipt of
+   26 Dec 2026 shows `HSGA/TS/SCH/2026-042`. Is that the real format, and does
+   the number restart every year? Numbers are permanent once given, so do not
+   approve schools before HSGA answers.
 2. **Who approves schools?** Today: Super Admin and State Officials. Should
    District Officials approve too?
 3. **May Scout Masters / Guide Captains edit their own unit** (name, code)?
@@ -116,15 +118,30 @@ removed).
 
 ### Finance
 
-61. **The slip:** a photo of the slip HSGA uses now, and the office address to
-    print on it. Today: a simple invoice with the emblem, a number, the items,
-    the total and HSGA's bank details.
+61. **Details for the top of the receipt:** HSGA sent a sample receipt on
+    26 Dec 2026 and the receipt now follows it. Are its address, phone
+    numbers, email and bank account the real ones? Some look like samples, and
+    its website ends in `.org` while ours is `hsgatelangana.in`. The Super
+    Admin types the real ones into Finance, Fees and bank details, before the
+    first payment is marked completed: a receipt keeps the details of its day.
 62. **HSGA's bank and UPI details:** the Super Admin types them into Finance,
     Fees and bank details. Slips cannot say where to pay until then.
 63. **The fee amounts:** also typed there by the Super Admin or Secretary.
 64. **Camp fees and camp expenses:** should they be linked to the camp, so its
     page shows what it cost? Today a camp fee is a line on the school's slip
     and an expense has the kind "Camps and events".
+65. **Seal and signature on the receipt:** the sample has both. Should every
+    receipt have them, whose signature, and can HSGA send clear images? Today
+    the receipt says who confirmed the payment. The images must not go into
+    the public code repository.
+66. **QR code on the receipt:** the sample has one to check that a receipt is
+    real. It needs a page anyone can open without signing in. May that page
+    show the receipt number, school, amount, date and "Paid"? Today: no QR
+    code.
+67. **Academic year on the receipt:** today April to March, the same as the
+    receipt number, from the date of the invoice. Is that right for HSGA?
+68. **"Previous balance"** is on the sample but left out: a slip is paid in
+    full in one payment, so it would always be ₹0. Is that fine?
 
 ### Camps and events
 

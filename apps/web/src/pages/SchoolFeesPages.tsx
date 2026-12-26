@@ -292,8 +292,13 @@ export function BillPage() {
               Back
             </Link>
             {b.billNumber ? (
-              <Link className="btn btn-primary" to={`/fees/${b.id}/slip`}>
+              <Link className={`btn ${b.receipt ? 'btn-outline' : 'btn-primary'}`} to={`/fees/${b.id}/slip`}>
                 Slip
+              </Link>
+            ) : null}
+            {b.receipt ? (
+              <Link className="btn btn-primary" to={`/fees/${b.id}/receipt`}>
+                Receipt
               </Link>
             ) : null}
           </div>
@@ -341,7 +346,7 @@ export function BillPage() {
                 label="Money received: mark completed"
                 noteLabel="Note"
                 variant="primary"
-                onConfirm={(note) => act(financeService.decidePayment(p.id, true, note), 'Completed. The slip now shows it as paid.')}
+                onConfirm={(note) => act(financeService.decidePayment(p.id, true, note), 'Completed. The receipt is ready.')}
               />
               <ActionForm
                 label="Not received"
@@ -721,7 +726,11 @@ function PaymentCard({ payment: p, children }: { payment: BillPayment; children:
           </div>
         ) : null}
         <dl className="profile-grid">
-          {[...paymentFacts(p), ['Entered by', `${p.enteredBy}, ${timeLabel(p.enteredAt)}`] as [string, string]]
+          {([
+            ...paymentFacts(p),
+            ['Entered by', `${p.enteredBy}, ${timeLabel(p.enteredAt)}`],
+            ['Receipt', p.status === 'confirmed' ? p.receiptNumber : null],
+          ] as [string, string | null][])
             .filter(([, value]) => value)
             .map(([label, value]) => (
               <div key={label}>
@@ -731,7 +740,12 @@ function PaymentCard({ payment: p, children }: { payment: BillPayment; children:
             ))}
         </dl>
         {p.status === 'returned' ? <p className="muted">Reason: {p.decisionNote}</p> : null}
-        {p.status === 'reversed' ? <p className="muted">Undone: {p.reversalReason}</p> : null}
+        {p.status === 'reversed' ? (
+          <p className="muted">
+            Undone: {p.reversalReason}
+            {p.receiptNumber ? `. Receipt ${p.receiptNumber} is no longer valid.` : ''}
+          </p>
+        ) : null}
         {children}
       </div>
     </div>
@@ -757,7 +771,7 @@ export function SlipPage() {
 
   const print = () => {
     const title = document.title;
-    document.title = `HSGA ${b.billNumber} ${b.school.name}`;
+    document.title = `HSGA ${(b.billNumber ?? '').replaceAll('/', '-')} ${b.school.name}`;
     window.addEventListener('afterprint', () => { document.title = title; }, { once: true });
     window.print();
   };
@@ -841,7 +855,7 @@ export function SlipPage() {
           <section className="slip-box">
             <div className="slip-label">Payment received</div>
             <dl className="pay-to-lines">
-              {([['Paid by', methodName(paid.method)], ...paymentFacts(paid), ['Received by HSGA', `${dayLabel(paid.decidedAt)}, ${paid.decidedBy ?? ''}`]] as [string, string | null][])
+              {([['Paid by', methodName(paid.method)], ...paymentFacts(paid), ['Receipt', paid.receiptNumber], ['Received by HSGA', `${dayLabel(paid.decidedAt)}, ${paid.decidedBy ?? ''}`]] as [string, string | null][])
                 .filter(([, value]) => value)
                 .map(([label, value]) => (
                   <div key={label}>

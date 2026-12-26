@@ -1180,6 +1180,9 @@ code {
   max-width: 297mm;
   margin: 0 auto 16px;
 }
+.print-toolbar .btn {
+  margin-top: 0;
+}
 .cert-sheet {
   position: relative;
   width: 297mm;
@@ -2200,4 +2203,284 @@ a.btn {
   .table td .wrap {
     max-width: none;
   }
+}
+
+/* The payment receipt, laid out like HSGA's sample */
+@page receipt {
+  size: A4 portrait;
+  margin: 8mm;
+}
+.receipt {
+  max-width: 210mm;
+  margin: 0 auto;
+  box-sizing: border-box;
+  border: 3px solid #14304d;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 4px 24px rgb(15 23 42 / 0.12);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.receipt dl,
+.receipt dd,
+.receipt h1,
+.receipt h2,
+.receipt p {
+  margin: 0;
+}
+.receipt dt,
+.receipt dd {
+  display: inline;
+}
+.receipt dt {
+  font-weight: 600;
+}
+.receipt-head {
+  padding: 16px 20px 14px;
+  text-align: center;
+}
+.receipt-head img {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+}
+.receipt-org {
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #14304d;
+}
+.receipt-branch {
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #1d4ed8;
+}
+.receipt-contact {
+  font-size: 12px;
+}
+.receipt-inline {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+}
+.receipt-contact .receipt-inline {
+  justify-content: center;
+}
+.receipt-band {
+  padding: 10px 16px;
+  background: #14304d;
+  color: #fff;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+.receipt-band h1 {
+  font-size: 22px;
+  line-height: 1.25;
+  color: #fff;
+}
+.receipt-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 24px;
+}
+.receipt-box {
+  padding: 10px 14px;
+  border: 1px solid #14304d;
+  border-radius: 6px;
+  background: #f4f7fb;
+  break-inside: avoid;
+}
+.receipt-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.receipt-split > div + div {
+  padding-left: 18px;
+  border-left: 1px solid #94a3b8;
+}
+.receipt-paid {
+  color: #15803d;
+  white-space: nowrap;
+}
+.receipt-school {
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+}
+.receipt-school h2 {
+  padding: 7px 14px;
+  border-bottom: 1px solid #14304d;
+  background: #e3eaf4;
+  font-size: 14px;
+  text-transform: uppercase;
+  color: #14304d;
+}
+.receipt-school dl {
+  padding: 8px 14px;
+}
+.receipt table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.receipt th,
+.receipt td {
+  padding: 8px 10px;
+  border: 1px solid #14304d;
+  text-align: left;
+  vertical-align: top;
+}
+.receipt th {
+  overflow-wrap: normal;
+  border-color: #14304d #94a3b8;
+  background: #14304d;
+  color: #fff;
+  font-weight: 600;
+}
+.receipt tr {
+  break-inside: avoid;
+}
+.receipt .mid {
+  text-align: center;
+}
+.receipt .num,
+.receipt tfoot td {
+  text-align: right;
+}
+.receipt .num,
+.receipt tfoot td {
+  overflow-wrap: normal;
+}
+.receipt tfoot td {
+  background: #e3eaf4;
+  font-weight: 700;
+}
+.receipt tfoot td:first-child {
+  text-transform: uppercase;
+}
+.receipt-sign {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: end;
+  break-inside: avoid;
+}
+.receipt-sign > div {
+  text-align: right;
+}
+.receipt-sign strong {
+  font-size: 15px;
+}
+.receipt footer {
+  padding-top: 10px;
+  border-top: 1px solid #94a3b8;
+  text-align: center;
+  font-size: 12px;
+}
+@media screen and (max-width: 640px) {
+  .receipt {
+    font-size: 12px;
+  }
+  .receipt-org {
+    font-size: 18px;
+  }
+  .receipt-band h1 {
+    font-size: 17px;
+  }
+  .receipt-body {
+    padding: 12px;
+  }
+  .receipt-split,
+  .receipt-sign {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .receipt-split > div + div {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .receipt-sign > div {
+    text-align: left;
+  }
+  .receipt th,
+  .receipt td {
+    padding: 5px 3px;
+    font-size: 11px;
+  }
+  .receipt th {
+    font-size: 10px;
+  }
+}
+@media print {
+  html:has(.receipt),
+  body:has(.receipt) {
+    background: #fff;
+  }
+  .receipt {
+    page: receipt;
+    max-width: none;
+    box-shadow: none;
+    /* Tighter than on screen, so an ordinary receipt fits one page. */
+    font-size: 11.5px;
+    line-height: 1.45;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .receipt-head {
+    padding: 10px 16px 9px;
+  }
+  .receipt-head img {
+    width: 76px;
+    height: 76px;
+  }
+  .receipt-org {
+    margin-top: 2px;
+    font-size: 21px;
+  }
+  .receipt-branch {
+    font-size: 16px;
+  }
+  .receipt-contact,
+  .receipt footer {
+    font-size: 10.5px;
+  }
+  .receipt-band {
+    padding: 7px 16px;
+    font-size: 10.5px;
+  }
+  .receipt-band h1 {
+    font-size: 19px;
+  }
+  .receipt-body {
+    gap: 10px;
+    padding: 11px 20px;
+  }
+  .receipt-box {
+    padding: 7px 12px;
+  }
+  .receipt-school {
+    padding: 0;
+  }
+  .receipt-school h2 {
+    padding: 5px 12px;
+    font-size: 12.5px;
+  }
+  .receipt-school dl {
+    padding: 6px 12px;
+  }
+  .receipt th,
+  .receipt td {
+    padding: 5px 8px;
+  }
+}
+
+/* A line of help above a form or message */
+.card-body > p.muted + .form-grid,
+.card-body > p.muted + .alert {
+  margin-top: 12px;
 }
