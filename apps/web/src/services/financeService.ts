@@ -14,6 +14,7 @@ import type {
   Payee,
   PaymentInput,
   PaymentMethod,
+  Receipt,
   SchoolBill,
   SchoolBillDetail,
   UniformItem,
@@ -32,6 +33,9 @@ interface PayeeRow {
   ifsc: string | null;
   upi_id: string | null;
   address: string | null;
+  office_phone?: string | null;
+  office_email?: string | null;
+  website?: string | null;
 }
 
 const toPayee = (r: PayeeRow | null): Payee | null =>
@@ -42,6 +46,9 @@ const toPayee = (r: PayeeRow | null): Payee | null =>
     ifsc: r.ifsc ?? '',
     upiId: r.upi_id ?? '',
     address: r.address ?? '',
+    officePhone: r.office_phone ?? '',
+    officeEmail: r.office_email ?? '',
+    website: r.website ?? '',
   };
 
 /** The answer of school_bill_detail (jsonb), as written in the migration. */
@@ -104,7 +111,9 @@ interface DetailRow {
     reversed_by_name: string | null;
     reversed_at: string | null;
     reversal_reason: string | null;
+    receipt_number: string | null;
   }[];
+  receipt: { number: string; issued_at: string; school: Receipt['school']; hsga: Receipt['hsga'] } | null;
   payee: PayeeRow | null;
   can: SchoolBillDetail['can'];
 }
@@ -145,6 +154,7 @@ const toPayment = (p: DetailRow['payments'][number]): BillPayment => ({
   reversedBy: p.reversed_by_name,
   reversedAt: p.reversed_at,
   reversalReason: p.reversal_reason,
+  receiptNumber: p.receipt_number,
 });
 
 function history(r: DetailRow): SchoolBillDetail['history'] {
@@ -207,6 +217,9 @@ export const financeService = {
         ifsc: p.ifsc,
         upi_id: p.upiId,
         address: p.address,
+        office_phone: p.officePhone,
+        office_email: p.officeEmail,
+        website: p.website,
       },
     });
     check(error, 'Could not save the bank details.');
@@ -253,6 +266,7 @@ export const financeService = {
       school: r.school,
       lines: r.lines.map(toLine),
       payments: r.payments.map(toPayment),
+      receipt: r.receipt && { number: r.receipt.number, issuedAt: r.receipt.issued_at, school: r.receipt.school, hsga: r.receipt.hsga },
       payee: toPayee(r.payee),
       issuedAt: r.issued_at,
       completedAt: r.completed_at,

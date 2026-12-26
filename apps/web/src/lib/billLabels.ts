@@ -7,6 +7,7 @@ export const FEE_LABELS: Record<FeeType, string> = {
   camp: 'Camp fee',
   uniform_scouts: 'Scout uniform',
   uniform_guides: 'Guide uniform',
+  scarf_badge: 'Scarf and badge',
 };
 
 export const METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -17,6 +18,13 @@ export const METHOD_LABELS: Record<PaymentMethod, string> = {
 };
 /** For the slip and lists, where the examples would only take space. */
 export const methodName = (method: PaymentMethod) => (method === 'upi' ? 'UPI' : METHOD_LABELS[method]);
+/** As HSGA words it on the receipt. */
+export const RECEIPT_METHOD: Record<PaymentMethod, string> = {
+  upi: 'UPI',
+  bank: 'NEFT / Bank Transfer',
+  cash: 'Cash',
+  cheque: 'Cheque',
+};
 export const isOnline = (method: PaymentMethod) => method === 'upi' || method === 'bank';
 
 type Tone = 'success' | 'warning' | 'neutral' | 'danger';
@@ -68,6 +76,14 @@ export const dayLabel = (value: string | null) =>
         year: 'numeric',
         timeZone: 'Asia/Kolkata',
       })
+    : '';
+
+/** "15-05-2026", as on HSGA's receipt. */
+export const dateDigits = (value: string | null) =>
+  value
+    ? new Date(value.length === 10 ? `${value}T00:00:00+05:30` : value)
+        .toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Kolkata' })
+        .replaceAll('/', '-')
     : '';
 
 export const timeLabel = (value: string | null) =>

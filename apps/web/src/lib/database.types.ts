@@ -481,14 +481,14 @@ isOneToOne: false
                   ]
                 },"finance_payee": {
                   Row: {
-                    "account_number": string | null,"address": string | null,"bank_name": string | null,"ifsc": string | null,"organisation_id": string,"payee_name": string,"updated_at": string,"updated_by": string | null,"upi_id": string | null
+                    "account_number": string | null,"address": string | null,"bank_name": string | null,"ifsc": string | null,"office_email": string | null,"office_phone": string | null,"organisation_id": string,"payee_name": string,"updated_at": string,"updated_by": string | null,"upi_id": string | null,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_number"?: string | null,"address"?: string | null,"bank_name"?: string | null,"ifsc"?: string | null,"organisation_id": string,"payee_name": string,"updated_at"?: string,"updated_by"?: string | null,"upi_id"?: string | null
+                    "account_number"?: string | null,"address"?: string | null,"bank_name"?: string | null,"ifsc"?: string | null,"office_email"?: string | null,"office_phone"?: string | null,"organisation_id": string,"payee_name": string,"updated_at"?: string,"updated_by"?: string | null,"upi_id"?: string | null,"website"?: string | null
                   }
                   Update: {
-                    "account_number"?: string | null,"address"?: string | null,"bank_name"?: string | null,"ifsc"?: string | null,"organisation_id"?: string,"payee_name"?: string,"updated_at"?: string,"updated_by"?: string | null,"upi_id"?: string | null
+                    "account_number"?: string | null,"address"?: string | null,"bank_name"?: string | null,"ifsc"?: string | null,"office_email"?: string | null,"office_phone"?: string | null,"organisation_id"?: string,"payee_name"?: string,"updated_at"?: string,"updated_by"?: string | null,"upi_id"?: string | null,"website"?: string | null
                   }
                   Relationships: [
                     {
@@ -644,6 +644,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"payment_receipts": {
+                  Row: {
+                    "hsga": NonNullable<Json>,"issued_at": string,"organisation_id": string,"payment_id": string,"receipt_number": string,"school": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hsga": NonNullable<Json>,"issued_at": string,"organisation_id": string,"payment_id": string,"receipt_number": string,"school": NonNullable<Json>
+                  }
+                  Update: {
+                    "hsga"?: NonNullable<Json>,"issued_at"?: string,"organisation_id"?: string,"payment_id"?: string,"receipt_number"?: string,"school"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_receipts_organisation_id_fkey"
+      columns: ["organisation_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_receipts_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: true
+      referencedRelation: "school_payments"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"permissions": {
                   Row: {

@@ -18,7 +18,7 @@ import {
   methodName,
   uniformStep,
 } from '@/lib/billLabels';
-import { rupeeNumber, rupees, rupeeText, toPaise } from '@/lib/money';
+import { feePaise, rupeeNumber, rupees, rupeeText, toPaise } from '@/lib/money';
 import type { ExportFormat, ReportFile } from '@/lib/reportFile';
 import { BillBadges } from '@/pages/SchoolFeesPages';
 import { financeService } from '@/services/financeService';
@@ -389,7 +389,7 @@ function BillSchoolsForm({ schools, setup }: { schools: Awaited<ReturnType<typeo
   const shown = schools.filter((s) => !q || s.name.toLowerCase().includes(q) || s.districtName.toLowerCase().includes(q));
   const allShown = shown.length > 0 && shown.every((s) => chosen.has(s.id));
   const amount = (r: FeeRow) => {
-    const unit = toPaise(r.price);
+    const unit = feePaise(r.feeType, r.price);
     return unit !== null && /^[1-9]\d{0,3}$/.test(r.quantity.trim()) ? unit * Number(r.quantity) : null;
   };
   const each = rows.reduce((sum, r) => sum + (amount(r) ?? 0), 0);
@@ -405,13 +405,14 @@ function BillSchoolsForm({ schools, setup }: { schools: Awaited<ReturnType<typeo
     event.preventDefault();
     setError('');
     if (rows.some((r) => amount(r) === null)) return setError('Enter how many and the price on every line.');
+    if (each === 0) return setError('The total must be more than ₹0.');
     if (chosen.size === 0) return setError('Choose at least one school.');
     if (!window.confirm(`Send a slip of ${rupees(each)} to ${chosen.size} school${chosen.size === 1 ? '' : 's'}?`)) return;
     setBusy(true);
     try {
       await financeService.billSchools(
         [...chosen],
-        rows.map((r) => ({ feeType: r.feeType, description: r.description.trim(), quantity: Number(r.quantity), unitPaise: toPaise(r.price) ?? 0 })),
+        rows.map((r) => ({ feeType: r.feeType, description: r.description.trim(), quantity: Number(r.quantity), unitPaise: feePaise(r.feeType, r.price) ?? 0 })),
         note.trim(),
       );
       navigate('/finance?tab=bills&status=unpaid', { replace: true });
@@ -797,12 +798,12 @@ function RatesForm({ organisationId, rates, canEdit }: { organisationId: string;
     event.preventDefault();
     setNotice('');
     const filled = FEE_TYPES.filter((t) => values[t].trim());
-    if (filled.some((t) => toPaise(values[t]) === null)) return setError('Enter each fee in rupees, for example 500.');
+    if (filled.some((t) => feePaise(t, values[t]) === null)) return setError('Enter each fee in rupees, for example 500.');
     if (filled.length === 0) return setError('Enter at least one fee.');
     setError('');
     setBusy(true);
     try {
-      await financeService.setRates(organisationId, Object.fromEntries(filled.map((t) => [t, toPaise(values[t]) ?? 0])));
+      await financeService.setRates(organisationId, Object.fromEntries(filled.map((t) => [t, feePaise(t, values[t]) ?? 0])));
       setNotice('Fees saved. Slips already sent keep their old price.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the fees.');
@@ -815,7 +816,7 @@ function RatesForm({ organisationId, rates, canEdit }: { organisationId: string;
     <form className="card" style={{ marginBottom: 16 }} onSubmit={(e) => void save(e)} noValidate>
       <div className="card-body">
         <h2>Fees</h2>
-        <p className="muted">These are filled in for you when you approve uniforms or send fees; you can still change the price on one slip.</p>
+        <p className="muted">These are filled in for you when you approve uniforms or send fees; you can still change the price on one slip. Enter 0 for scarf and badge if it is included with the other fees.</p>
         <ErrorAlert message={error} />
         {notice ? (
           <div className="alert alert-success" role="status">
@@ -850,7 +851,7 @@ function RatesForm({ organisationId, rates, canEdit }: { organisationId: string;
   );
 }
 
-const NO_PAYEE: Payee = { payeeName: '', bankName: '', accountNumber: '', ifsc: '', upiId: '', address: '' };
+const NO_PAYEE: Payee = { payeeName: '', bankName: '', accountNumber: '', ifsc: '', upiId: '', address: '', officePhone: '', officeEmail: '', website: '' };
 
 function PayeeForm({ organisationId, payee, canEdit }: { organisationId: string; payee: Payee | null; canEdit: boolean }) {
   const [f, setF] = useState<Payee>(payee ?? NO_PAYEE);
@@ -892,7 +893,7 @@ function PayeeForm({ organisationId, payee, canEdit }: { organisationId: string;
   return (
     <form className="card" onSubmit={(e) => void save(e)} noValidate>
       <div className="card-body">
-        <h2>HSGA’s bank details</h2>
+        <h2>HSGA’s bank and contact details</h2>
         <p className="muted">Printed on every slip, so schools pay the right account. Check every digit before you save.</p>
         {!payee && !notice ? <div className="alert alert-info">Not added yet: slips cannot tell schools where to pay.</div> : null}
         <ErrorAlert message={error} />
@@ -907,11 +908,20 @@ function PayeeForm({ organisationId, payee, canEdit }: { organisationId: string;
           {input('bankName', 'Bank and branch')}
           {input('accountNumber', 'Account number', 24)}
           {input('ifsc', 'IFSC', 14)}
-          {input('address', 'HSGA office address (printed on the slip)', 300)}
+        </div>
+        <h3>Printed at the top of slips and receipts</h3>
+        <p className="muted">
+          Fill these in before you mark the first payment completed: a receipt always keeps the details of the day it was made.
+        </p>
+        <div className="form-grid form-grid-top">
+          {input('address', 'HSGA office address', 300)}
+          {input('officePhone', 'Phone (receipts only)', 80)}
+          {input('officeEmail', 'Email (receipts only)')}
+          {input('website', 'Website (receipts only)')}
         </div>
         {canEdit ? (
           <Button type="submit" loading={busy}>
-            Save bank details
+            Save details
           </Button>
         ) : (
           <p className="muted">Only the Super Admin can change these.</p>

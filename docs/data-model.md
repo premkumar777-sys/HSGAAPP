@@ -674,14 +674,15 @@ vendors, no stock, no online payment inside the system.
 **Bills** (`school_bills`, `school_bill_lines`), called slips on screen:
 
 1. The Super Admin or Secretary sets the fees (`fee_rates`): registration,
-   renewal, exam, camp, Scout uniform, Guide uniform. A slip keeps the price
-   it was sent with.
+   renewal, exam, camp, Scout uniform, Guide uniform, scarf and badge (the only
+   one that may be ₹0: included with the others). A slip keeps the price it was
+   sent with.
 2. The School Coordinator asks for uniforms with sizes (`request_uniforms`).
    The Super Admin or Secretary approves with the cost or rejects with a
    reason (`decide_uniform_request`). Other fees are sent without a request,
    to one or many schools at once, one slip each (`bill_schools`).
-3. The slip gets its number then (`INV-2026-27-0001`, counting up per
-   financial year without gaps) and shows HSGA's bank details
+3. The slip gets its number then (`HSGA/TS/2026-27/INV/0001`, counting up per
+   financial year without gaps; before 26 Dec 2026 `INV-2026-27-0001`) and shows HSGA's bank details
    (`finance_payee`, changed only by the Super Admin; every change alerts the
    finance office).
 4. The school pays the **full amount in one payment** and enters it
@@ -690,12 +691,21 @@ vendors, no stock, no online payment inside the system.
    over. A receiver that is not HSGA's account, or a reference number already
    on another slip, is marked for the office.
 5. The office marks it completed when the money has arrived, or sends it back
-   with a reason (`decide_school_payment`).
+   with a reason (`decide_school_payment`). Completed makes the **receipt**.
 6. For uniforms, the office marks them sent and the school received
    (`mark_uniforms`).
 
 Status: `requested` → `unpaid` or `rejected`; `unpaid` → `payment_sent` →
 `completed` (or back to `unpaid`); `requested` or `unpaid` → `cancelled`.
+
+**Receipts** (`payment_receipts`, migration `20261226090000`) follow the
+sample HSGA sent on 26 Dec 2026: one for each confirmed payment, numbered
+`HSGA/TS/2026-27/RCPT/0001` without gaps. A receipt keeps the school's and
+HSGA's details as they were that day and is never changed or deleted. When a
+payment is undone its receipt no longer counts (the number stays with the
+undone payment) and the next payment gets a new one. HSGA's address, phone,
+email and website come from Finance, Fees and bank details. Not on it yet:
+seal, signature and a QR code (questions 65 and 66).
 
 **Expenses**: entered by the office (`add_expense`), counted only after a
 Super Admin approves them, never the person who entered them
@@ -721,7 +731,8 @@ in the audit log, without account numbers. Alerts use the notification kind
 `finance`; a phone push never shows the amount.
 
 Portal: Finance (`/finance`) for the office, Fees & uniforms (`/fees`) for
-schools, and the printable slip (`/fees/<id>/slip`).
+schools, the printable slip (`/fees/<id>/slip`) and the printable receipt
+(`/fees/<id>/receipt`).
 
 ## Two-step sign-in and session timeouts
 
