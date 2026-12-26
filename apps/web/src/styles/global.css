@@ -1872,155 +1872,8 @@ textarea.input {
   }
 }
 
-@page slip {
-  size: A4 portrait;
-  margin: 14mm;
-}
 .slip-toolbar {
   max-width: 210mm;
-}
-.slip {
-  max-width: 210mm;
-  min-height: 200mm;
-  margin: 0 auto;
-  padding: 14mm;
-  box-sizing: border-box;
-  background: #fff;
-  color: #0f172a;
-  box-shadow: 0 4px 24px rgb(15 23 42 / 0.12);
-  font-size: 14px;
-}
-.slip-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-bottom: 14px;
-  border-bottom: 2px solid #0f2537;
-}
-.slip-head img {
-  width: 68px;
-  height: 68px;
-}
-.slip-org {
-  font-size: 18px;
-  font-weight: 700;
-  color: #0f2537;
-}
-.slip-branch {
-  font-weight: 600;
-  color: #1e5a38;
-}
-.slip-title {
-  margin-left: auto;
-  text-align: right;
-  white-space: nowrap;
-}
-.slip-title h1 {
-  margin: 0;
-  font-size: 22px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.slip-to {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin: 18px 0;
-}
-.slip-label {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #475569;
-}
-.slip-small {
-  font-size: 12px;
-  color: #475569;
-}
-.slip-stamp {
-  padding: 6px 16px;
-  border: 2px solid currentcolor;
-  border-radius: 6px;
-  font-size: 18px;
-  font-weight: 700;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.slip-stamp-paid {
-  color: #15803d;
-}
-.slip-stamp-open {
-  color: #b45309;
-}
-.slip table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.slip th,
-.slip td {
-  padding: 8px 10px;
-  border-bottom: 1px solid #cbd5e1;
-  text-align: left;
-  vertical-align: top;
-}
-.slip th {
-  background: #f1f5f9;
-  font-size: 12px;
-}
-.slip .num {
-  text-align: right;
-  white-space: nowrap;
-}
-.slip tfoot td {
-  font-size: 16px;
-  font-weight: 700;
-  text-align: right;
-}
-.slip tfoot .slip-sub td {
-  border-bottom: 0;
-  padding: 4px 10px;
-  font-size: 14px;
-  font-weight: 400;
-}
-.slip-box {
-  margin: 22px 0;
-  padding: 14px 16px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  break-inside: avoid;
-}
-@media (max-width: 640px) {
-  .slip {
-    padding: 16px;
-  }
-  .slip-head {
-    flex-wrap: wrap;
-  }
-  .slip-title {
-    margin-left: 0;
-    text-align: left;
-  }
-  .slip th,
-  .slip td {
-    padding: 6px 4px;
-  }
-}
-@media print {
-  html:has(.slip),
-  body:has(.slip) {
-    background: #fff;
-  }
-  .slip {
-    page: slip;
-    max-width: none;
-    min-height: 0;
-    padding: 0;
-    box-shadow: none;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
 }
 
 /* Adding schools from Excel */
@@ -2205,7 +2058,7 @@ a.btn {
   }
 }
 
-/* The payment receipt, laid out like HSGA's sample */
+/* The payment receipt and the invoice, laid out like HSGA's samples */
 @page receipt {
   size: A4 portrait;
   margin: 8mm;
@@ -2483,4 +2336,138 @@ a.btn {
 .card-body > p.muted + .form-grid,
 .card-body > p.muted + .alert {
   margin-top: 12px;
+}
+
+/* The invoice: the receipt's sheet with boxes for the details */
+.invoice {
+  padding-bottom: 12px;
+}
+.invoice-motto,
+.invoice-recognised {
+  font-style: italic;
+}
+.invoice-motto {
+  margin-bottom: 6px;
+  color: #14304d;
+}
+.invoice .receipt-head img {
+  width: 72px;
+  height: 72px;
+}
+.invoice-telugu {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #14304d;
+}
+.invoice-recognised {
+  font-size: 12px;
+}
+.invoice .receipt-contact span {
+  display: inline-block;
+}
+.invoice .receipt-band {
+  padding: 6px 16px;
+}
+/* Bank details never split over two pages */
+.invoice section {
+  break-inside: avoid;
+}
+.receipt.invoice h2 {
+  padding: 5px 12px;
+  border-bottom: 1px solid #94a3b8;
+  background: #dbe5f5;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 13.5px;
+  color: #0f172a;
+  break-after: avoid;
+}
+.invoice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.invoice-grid > div {
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr);
+  border-bottom: 1px solid #cbd5e1;
+  break-inside: avoid;
+}
+.invoice-grid > div:nth-child(even) {
+  border-left: 1px solid #cbd5e1;
+}
+.receipt .invoice-grid dt,
+.receipt .invoice-grid dd {
+  display: block;
+  padding: 4px 10px;
+}
+.invoice-grid dt {
+  background: #f1f5fa;
+}
+.invoice-strong {
+  font-weight: 600;
+}
+.invoice-words {
+  grid-template-columns: minmax(0, 1fr);
+}
+.invoice-words > div {
+  grid-template-columns: 19% minmax(0, 1fr);
+}
+.invoice-words dd {
+  font-weight: 600;
+  font-style: italic;
+}
+.receipt.invoice th:first-child,
+.receipt.invoice td:first-child {
+  border-left: 0;
+}
+.receipt.invoice th:last-child,
+.receipt.invoice td:last-child {
+  border-right: 0;
+}
+.receipt.invoice tfoot td {
+  font-size: 1.15em;
+}
+.receipt .invoice-note {
+  padding: 8px 12px;
+}
+.invoice-sign {
+  width: min(330px, 90%);
+  margin: 56px 24px 12px auto;
+  padding-top: 5px;
+  border-top: 1px solid #0f172a;
+  text-align: center;
+  font-size: 12px;
+  break-inside: avoid;
+}
+.receipt.invoice footer {
+  margin: 0 12px;
+  font-style: italic;
+}
+@media screen and (max-width: 640px) {
+  .invoice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .invoice-grid > div,
+  .invoice-words > div {
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
+  .invoice-grid > div:nth-child(even) {
+    border-left: 0;
+  }
+  .invoice-telugu {
+    font-size: 16px;
+  }
+}
+@media print {
+  .invoice .receipt-head img {
+    width: 62px;
+    height: 62px;
+  }
+  .invoice-recognised {
+    font-size: 10.5px;
+  }
+  .invoice-sign {
+    margin-top: 44px;
+  }
 }

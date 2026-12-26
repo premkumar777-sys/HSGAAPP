@@ -86,6 +86,14 @@ export const dateDigits = (value: string | null) =>
         .replaceAll('/', '-')
     : '';
 
+/** Indian school and money years both read April to March here: May 2026 is 2026-2027. */
+export function yearOf(issuedAt: string | null): string | null {
+  if (!issuedAt) return null;
+  const [year, month] = new Date(issuedAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).split('-').map(Number);
+  const start = month >= 4 ? year : year - 1;
+  return `${start}-${start + 1}`;
+}
+
 export const timeLabel = (value: string | null) =>
   value
     ? new Date(value).toLocaleString('en-IN', {

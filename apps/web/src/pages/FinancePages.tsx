@@ -18,6 +18,7 @@ import {
   methodName,
   uniformStep,
 } from '@/lib/billLabels';
+import { STATE_OFFICE } from '@/lib/letterhead';
 import { feePaise, rupeeNumber, rupees, rupeeText, toPaise } from '@/lib/money';
 import type { ExportFormat, ReportFile } from '@/lib/reportFile';
 import { BillBadges } from '@/pages/SchoolFeesPages';
@@ -854,7 +855,15 @@ function RatesForm({ organisationId, rates, canEdit }: { organisationId: string;
 const NO_PAYEE: Payee = { payeeName: '', bankName: '', accountNumber: '', ifsc: '', upiId: '', address: '', officePhone: '', officeEmail: '', website: '' };
 
 function PayeeForm({ organisationId, payee, canEdit }: { organisationId: string; payee: Payee | null; canEdit: boolean }) {
-  const [f, setF] = useState<Payee>(payee ?? NO_PAYEE);
+  // Empty office details start with those on HSGA's letterhead; they count once saved.
+  const saved = payee ?? NO_PAYEE;
+  const [f, setF] = useState<Payee>({
+    ...saved,
+    address: saved.address || STATE_OFFICE.address,
+    officePhone: saved.officePhone || STATE_OFFICE.phone,
+    officeEmail: saved.officeEmail || STATE_OFFICE.email,
+  });
+  const toSave = !saved.address || !saved.officePhone || !saved.officeEmail;
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -909,14 +918,19 @@ function PayeeForm({ organisationId, payee, canEdit }: { organisationId: string;
           {input('accountNumber', 'Account number', 24)}
           {input('ifsc', 'IFSC', 14)}
         </div>
-        <h3>Printed at the top of slips and receipts</h3>
+        <h3>Printed at the top of invoices and receipts</h3>
         <p className="muted">
-          Fill these in before you mark the first payment completed: a receipt always keeps the details of the day it was made.
+          Save these before you mark the first payment completed: a receipt always keeps the details of the day it was made.
         </p>
+        {canEdit && toSave && !notice ? (
+          <div className="alert alert-info">
+            Filled in from HSGA’s letterhead but not saved yet. Check them, add the bank details above, then press Save details.
+          </div>
+        ) : null}
         <div className="form-grid form-grid-top">
           {input('address', 'HSGA office address', 300)}
-          {input('officePhone', 'Phone (receipts only)', 80)}
-          {input('officeEmail', 'Email (receipts only)')}
+          {input('officePhone', 'Phone', 80)}
+          {input('officeEmail', 'Email')}
           {input('website', 'Website (receipts only)')}
         </div>
         {canEdit ? (

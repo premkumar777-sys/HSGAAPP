@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 
 import emblem from '@/assets/hsga-emblem.png';
-import { Button, ErrorState, LoadingState } from '@/components/ui';
+import { PrintPage } from '@/components/PrintPage';
+import { ErrorState, LoadingState } from '@/components/ui';
 import { useServiceData } from '@/hooks/useServiceData';
-import { dateDigits, isOnline, RECEIPT_METHOD } from '@/lib/billLabels';
+import { dateDigits, isOnline, RECEIPT_METHOD, yearOf } from '@/lib/billLabels';
 import { rupeesExact, rupeesInWords } from '@/lib/money';
 import { financeService } from '@/services/financeService';
 
@@ -17,14 +18,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
       <dt>{label}:</dt> <dd>{children}</dd>
     </div>
   );
-}
-
-/** Indian school and money years both read April to March here: May 2026 is 2026-2027. */
-function yearOf(issuedAt: string | null): string | null {
-  if (!issuedAt) return null;
-  const [year, month] = new Date(issuedAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).split('-').map(Number);
-  const start = month >= 4 ? year : year - 1;
-  return `${start}-${start + 1}`;
 }
 
 /**
@@ -50,23 +43,8 @@ export function ReceiptPage() {
   // HSGA's bank only when the money went to the account on the slip.
   const bank = payment.method === 'bank' && payment.receiverMatches ? hsga.bank_name : payment.chequeBank;
 
-  const print = () => {
-    const title = document.title;
-    document.title = `${receipt.number.replaceAll('/', '-')} ${school.name}`;
-    window.addEventListener('afterprint', () => { document.title = title; }, { once: true });
-    window.print();
-  };
-
   return (
-    <div className="print-shell">
-      <div className="print-toolbar slip-toolbar no-print">
-        <Link className="btn btn-outline" to={`/fees/${b.id}`}>
-          Back
-        </Link>
-        <Button onClick={print}>Print / save as PDF</Button>
-        <span className="muted small">Choose A4, portrait. To send it, choose “Save as PDF”.</span>
-      </div>
-
+    <PrintPage back={`/fees/${b.id}`} fileName={`${receipt.number} ${school.name}`}>
       <article className="receipt" aria-label={`Receipt ${receipt.number}`}>
         <header className="receipt-head">
           <img src={emblem} alt="" />
@@ -202,6 +180,6 @@ export function ReceiptPage() {
           </footer>
         </div>
       </article>
-    </div>
+    </PrintPage>
   );
 }

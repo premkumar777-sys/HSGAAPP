@@ -23,8 +23,9 @@ import { CertificatePage, CertificatePrintPage, CertificatesPage } from '@/pages
 import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
 import { EventPage, EventsPage, NewEventPage } from '@/pages/EventPages';
 import { BillSchoolsPage, FinancePage } from '@/pages/FinancePages';
+import { InvoicePage } from '@/pages/InvoicePage';
 import { ReceiptPage } from '@/pages/ReceiptPage';
-import { BillPage, RequestUniformsPage, SchoolFeesPage, SlipPage } from '@/pages/SchoolFeesPages';
+import { BillPage, RequestUniformsPage, SchoolFeesPage } from '@/pages/SchoolFeesPages';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -44,7 +45,7 @@ export const router = createBrowserRouter([
       {
         element: <RequirePermission permission={['finance.read', 'finance.school']} />,
         children: [
-          { path: 'fees/:billId/slip', element: <SlipPage /> },
+          { path: 'fees/:billId/slip', element: <InvoicePage /> },
           { path: 'fees/:billId/receipt', element: <ReceiptPage /> },
         ],
       },

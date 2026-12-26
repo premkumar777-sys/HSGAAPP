@@ -901,6 +901,7 @@ export interface Receipt {
 
 export interface SchoolBillDetail {
   id: string;
+  schoolId: string;
   billNumber: string | null;
   kind: 'uniform' | 'fees';
   status: BillStatus;

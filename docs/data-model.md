@@ -681,7 +681,7 @@ vendors, no stock, no online payment inside the system.
    The Super Admin or Secretary approves with the cost or rejects with a
    reason (`decide_uniform_request`). Other fees are sent without a request,
    to one or many schools at once, one slip each (`bill_schools`).
-3. The slip gets its number then (`HSGA/TS/2026-27/INV/0001`, counting up per
+3. The slip (the invoice, `/fees/<id>/slip`) gets its number then (`HSGA/TS/2026-27/INV/0001`, counting up per
    financial year without gaps; before 26 Dec 2026 `INV-2026-27-0001`) and shows HSGA's bank details
    (`finance_payee`, changed only by the Super Admin; every change alerts the
    finance office).
@@ -731,8 +731,11 @@ in the audit log, without account numbers. Alerts use the notification kind
 `finance`; a phone push never shows the amount.
 
 Portal: Finance (`/finance`) for the office, Fees & uniforms (`/fees`) for
-schools, the printable slip (`/fees/<id>/slip`) and the printable receipt
-(`/fees/<id>/receipt`).
+schools, the printable invoice (`/fees/<id>/slip`) and the printable receipt
+(`/fees/<id>/receipt`). The invoice follows the design HSGA sent on
+26 Dec 2026; its fixed heading is in `apps/web/src/lib/letterhead.ts`. The
+state office's address, phone and email come from Finance, Fees and bank
+details, and from that file until they are saved there.
 
 ## Two-step sign-in and session timeouts
 
