@@ -54,6 +54,7 @@ const toPayee = (r: PayeeRow | null): Payee | null =>
 /** The answer of school_bill_detail (jsonb), as written in the migration. */
 interface DetailRow {
   id: string;
+  school_id: string;
   bill_number: string | null;
   kind: 'uniform' | 'fees';
   status: BillStatus;
@@ -258,6 +259,7 @@ export const financeService = {
     const r = data as unknown as DetailRow;
     return {
       id: r.id,
+      schoolId: r.school_id,
       billNumber: r.bill_number,
       kind: r.kind,
       status: r.status,

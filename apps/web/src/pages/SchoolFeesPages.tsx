@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
-import emblem from '@/assets/hsga-emblem.png';
 import { useAuth } from '@/auth/AuthContext';
 import { ActionForm } from '@/components/ActionForm';
 import { DataTable, ErrorAlert } from '@/components/DataTable';
@@ -293,7 +292,7 @@ export function BillPage() {
             </Link>
             {b.billNumber ? (
               <Link className={`btn ${b.receipt ? 'btn-outline' : 'btn-primary'}`} to={`/fees/${b.id}/slip`}>
-                Slip
+                Invoice
               </Link>
             ) : null}
             {b.receipt ? (
@@ -748,137 +747,6 @@ function PaymentCard({ payment: p, children }: { payment: BillPayment; children:
         ) : null}
         {children}
       </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// The slip, to print or save as PDF
-// ---------------------------------------------------------------------------
-
-export function SlipPage() {
-  const { billId = '' } = useParams();
-  const fetcher = useCallback(() => financeService.bill(billId), [billId]);
-  const { data: b, loading, error, reload } = useServiceData(fetcher, 'Slip not found, or it is not for your school.');
-
-  if (loading && !b) return <LoadingState />;
-  if (error || !b) return <ErrorState message={error ?? 'Slip not found.'} onRetry={reload} />;
-  if (!b.billNumber || b.totalPaise === null) {
-    return <ErrorState message="The slip is made when HSGA approves the request." onRetry={reload} />;
-  }
-  const paid = b.status === 'completed' ? (b.payments.find((p) => p.status === 'confirmed') ?? null) : null;
-  const stamp = b.status === 'completed' ? 'Paid' : b.status === 'cancelled' ? 'Cancelled' : 'To be paid';
-
-  const print = () => {
-    const title = document.title;
-    document.title = `HSGA ${(b.billNumber ?? '').replaceAll('/', '-')} ${b.school.name}`;
-    window.addEventListener('afterprint', () => { document.title = title; }, { once: true });
-    window.print();
-  };
-
-  return (
-    <div className="print-shell">
-      <div className="print-toolbar slip-toolbar no-print">
-        <Link className="btn btn-outline" to={`/fees/${b.id}`}>
-          Back
-        </Link>
-        <Button onClick={print}>Print / save as PDF</Button>
-        <span className="muted small">Choose A4, portrait. To send it, choose “Save as PDF”.</span>
-      </div>
-      <article className="slip" aria-label={`Slip ${b.billNumber}`}>
-        <header className="slip-head">
-          <img src={emblem} alt="" />
-          <div>
-            <div className="slip-org">Hindustan Scouts &amp; Guides Association</div>
-            <div className="slip-branch">Telangana State Branch</div>
-            {b.payee?.address ? <div className="slip-small">{b.payee.address}</div> : null}
-          </div>
-          <div className="slip-title">
-            <h1>Invoice</h1>
-            <div>{b.billNumber}</div>
-            <div>{dayLabel(b.issuedAt)}</div>
-          </div>
-        </header>
-
-        <div className="slip-to">
-          <div>
-            <div className="slip-label">For</div>
-            <strong>{b.school.name}</strong>
-            <div>{[b.school.address, b.school.district].filter(Boolean).join(', ')}</div>
-            <div className="slip-small">{b.school.hsgauid ?? `School code ${b.school.code}`}</div>
-          </div>
-          <div className={`slip-stamp slip-stamp-${b.status === 'completed' ? 'paid' : 'open'}`}>{stamp}</div>
-        </div>
-
-        <table>
-          <thead>
-            <tr>
-              <th>No.</th>
-              <th>Item</th>
-              <th className="num">How many</th>
-              <th className="num">Price</th>
-              <th className="num">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {b.lines.map((l, i) => (
-              <tr key={l.id}>
-                <td>{i + 1}</td>
-                <td>{[l.label, l.size ? `size ${l.size}` : null, l.description].filter(Boolean).join(', ')}</td>
-                <td className="num">{l.quantity}</td>
-                <td className="num">{rupees(l.unitPaise ?? 0)}</td>
-                <td className="num">{rupees(l.amountPaise ?? 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={4}>Total</td>
-              <td className="num">{rupees(b.totalPaise)}</td>
-            </tr>
-            {b.status === 'cancelled' ? null : (
-              <>
-                <tr className="slip-sub">
-                  <td colSpan={4}>Paid</td>
-                  <td className="num">{rupees(paid ? paid.amountPaise : 0)}</td>
-                </tr>
-                <tr className="slip-sub">
-                  <td colSpan={4}>Balance</td>
-                  <td className="num">{rupees(b.totalPaise - (paid?.amountPaise ?? 0))}</td>
-                </tr>
-              </>
-            )}
-          </tfoot>
-        </table>
-
-        {paid ? (
-          <section className="slip-box">
-            <div className="slip-label">Payment received</div>
-            <dl className="pay-to-lines">
-              {([['Paid by', methodName(paid.method)], ...paymentFacts(paid), ['Receipt', paid.receiptNumber], ['Received by HSGA', `${dayLabel(paid.decidedAt)}, ${paid.decidedBy ?? ''}`]] as [string, string | null][])
-                .filter(([, value]) => value)
-                .map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-            </dl>
-          </section>
-        ) : b.status === 'cancelled' ? (
-          <section className="slip-box">This slip was cancelled. Do not pay it.</section>
-        ) : (
-          <section className="slip-box">
-            <div className="slip-label">Pay to</div>
-            {b.payee ? <PayeeLines payee={b.payee} /> : <p>HSGA has not added its bank details yet. Ask HSGA before you pay.</p>}
-            <p className="slip-small">
-              Pay the full amount in one payment. For cash or a cheque, enter who is collecting it in the HSGA portal before you
-              hand it over.
-            </p>
-          </section>
-        )}
-        <footer className="slip-small">Made by the HSGA Telangana portal. No signature is needed.</footer>
-      </article>
     </div>
   );
 }

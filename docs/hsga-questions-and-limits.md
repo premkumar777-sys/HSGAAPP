@@ -7,7 +7,8 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 26 Dec 2026 (payment receipt from HSGA's sample).
+Last updated: 26 Dec 2026 (payment receipt from HSGA's sample; office
+bearers; invoice design).
 
 ---
 
@@ -26,6 +27,15 @@ Last updated: 26 Dec 2026 (payment receipt from HSGA's sample).
 4. **Extra school details from PRD §9** (affiliation status, effective
    dates, classes/sections). What do they mean for HSGA, and are they
    needed?
+
+69. **Who needs a login?** HSGA sent its list of office bearers on 26 Dec 2026
+    (names and posts only; kept out of this public repository). Which of them
+    will use the system, and what is each person's email? State Officials see
+    all student records, so only people who need it should have a login.
+70. **Joint Secretary:** the Secretary's work (fees, uniform requests,
+    payments) or only viewing? Today there is one Secretary role and no
+    separate Joint Secretary.
+71. **Second Super Admin:** which trusted HSGA person takes this over?
 
 ### Members
 
@@ -118,12 +128,14 @@ Last updated: 26 Dec 2026 (payment receipt from HSGA's sample).
 
 ### Finance
 
-61. **Details for the top of the receipt:** HSGA sent a sample receipt on
-    26 Dec 2026 and the receipt now follows it. Are its address, phone
-    numbers, email and bank account the real ones? Some look like samples, and
-    its website ends in `.org` while ours is `hsgatelangana.in`. The Super
-    Admin types the real ones into Finance, Fees and bank details, before the
-    first payment is marked completed: a receipt keeps the details of its day.
+61. **Office details:** the two samples of 26 Dec 2026 show different offices.
+    Answer (from the team, 26 Dec 2026): use the **Vidhya Nagar** address. It
+    is filled in on the Finance page with that sample's phone and email; the
+    Super Admin checks and saves it before the first payment is marked
+    completed, because a receipt keeps the details of its day. Still to
+    confirm: the phone number of the national office in Delhi, which looks one
+    digit short (left out until then), and whether the website is
+    `hsgatelangana.in`.
 62. **HSGA's bank and UPI details:** the Super Admin types them into Finance,
     Fees and bank details. Slips cannot say where to pay until then.
 63. **The fee amounts:** also typed there by the Super Admin or Secretary.
@@ -131,7 +143,9 @@ Last updated: 26 Dec 2026 (payment receipt from HSGA's sample).
     page shows what it cost? Today a camp fee is a line on the school's slip
     and an expense has the kind "Camps and events".
 65. **Seal and signature on the receipt:** the sample has both. Should every
-    receipt have them, whose signature, and can HSGA send clear images? Today
+    receipt have them, whose signature, and can HSGA send clear images? The
+    State Treasurer who signed the sample is not the one in HSGA's list of
+    office bearers. Today
     the receipt says who confirmed the payment. The images must not go into
     the public code repository.
 66. **QR code on the receipt:** the sample has one to check that a receipt is
@@ -142,6 +156,13 @@ Last updated: 26 Dec 2026 (payment receipt from HSGA's sample).
     receipt number, from the date of the invoice. Is that right for HSGA?
 68. **"Previous balance"** is on the sample but left out: a slip is paid in
     full in one payment, so it would always be ₹0. Is that fine?
+72. **Invoice design:** on 26 Dec 2026 HSGA sent a payslip made in Google
+    Sheets and then said it is a sample for the **invoice** (told to the team,
+    not in writing). So no payslips are planned; salaries are not in the PRD or
+    the agreement. The invoice now follows that design, with the line about
+    recognition by the Ministry and WFIS (confirmed by the team, 26 Dec 2026)
+    and a blank line for the authorised signatory to sign. Does HSGA approve
+    the finished invoice?
 
 ### Camps and events
 
