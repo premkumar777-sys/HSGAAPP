@@ -7,7 +7,8 @@ item to "Answered" at the end.
 
 Details for each area are in [data-model.md](data-model.md).
 
-Last updated: 26 Dec 2026 (payment receipt from HSGA's sample).
+Last updated: 26 Dec 2026 (payment receipt from HSGA's sample; office
+bearers).
 
 ---
 
@@ -26,6 +27,15 @@ Last updated: 26 Dec 2026 (payment receipt from HSGA's sample).
 4. **Extra school details from PRD §9** (affiliation status, effective
    dates, classes/sections). What do they mean for HSGA, and are they
    needed?
+
+69. **Who needs a login?** HSGA sent its list of office bearers on 26 Dec 2026
+    (names and posts only; kept out of this public repository). Which of them
+    will use the system, and what is each person's email? State Officials see
+    all student records, so only people who need it should have a login.
+70. **Joint Secretary:** the Secretary's work (fees, uniform requests,
+    payments) or only viewing? Today there is one Secretary role and no
+    separate Joint Secretary.
+71. **Second Super Admin:** which trusted HSGA person takes this over?
 
 ### Members
 
@@ -131,7 +141,9 @@ Last updated: 26 Dec 2026 (payment receipt from HSGA's sample).
     page shows what it cost? Today a camp fee is a line on the school's slip
     and an expense has the kind "Camps and events".
 65. **Seal and signature on the receipt:** the sample has both. Should every
-    receipt have them, whose signature, and can HSGA send clear images? Today
+    receipt have them, whose signature, and can HSGA send clear images? The
+    State Treasurer who signed the sample is not the one in HSGA's list of
+    office bearers. Today
     the receipt says who confirmed the payment. The images must not go into
     the public code repository.
 66. **QR code on the receipt:** the sample has one to check that a receipt is
