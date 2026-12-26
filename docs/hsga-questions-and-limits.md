@@ -8,7 +8,7 @@ item to "Answered" at the end.
 Details for each area are in [data-model.md](data-model.md).
 
 Last updated: 26 Dec 2026 (payment receipt from HSGA's sample; office
-bearers).
+bearers; payslips).
 
 ---
 
@@ -131,7 +131,9 @@ bearers).
 61. **Details for the top of the receipt:** HSGA sent a sample receipt on
     26 Dec 2026 and the receipt now follows it. Are its address, phone
     numbers, email and bank account the real ones? Some look like samples, and
-    its website ends in `.org` while ours is `hsgatelangana.in`. The Super
+    its website ends in `.org` while ours is `hsgatelangana.in`. The payslip
+    HSGA sent on the same day has a different office address, phone and email.
+    Which ones are right? The Super
     Admin types the real ones into Finance, Fees and bank details, before the
     first payment is marked completed: a receipt keeps the details of its day.
 62. **HSGA's bank and UPI details:** the Super Admin types them into Finance,
@@ -154,6 +156,14 @@ bearers).
     receipt number, from the date of the invoice. Is that right for HSGA?
 68. **"Previous balance"** is on the sample but left out: a slip is paid in
     full in one payment, so it would always be ₹0. Is that fine?
+72. **Payslips:** on 26 Dec 2026 HSGA sent a payslip it makes in Google Sheets
+    for a paid, full-time Scout Master. Should the system make payslips, or
+    was it only sent to show the office's letterhead? Salaries are not in the
+    PRD or the agreement, so this would be new work with its own estimate.
+    If yes: how many paid people, who enters and approves the salaries, may
+    each person open their own payslip, and do days without a check-in reduce
+    the pay? Today: a salary can only be entered as an expense, which a Super
+    Admin approves; there is no staff list and no payslip.
 
 ### Camps and events
 
