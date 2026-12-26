@@ -6,6 +6,8 @@ export interface DataColumn<T> {
   header: string;
   cell: (row: T) => ReactNode;
   numeric?: boolean;
+  /** On a phone this cell heads the row's card; otherwise the first one does. */
+  title?: boolean;
 }
 
 export function ErrorAlert({ message }: { message: string }) {
@@ -16,6 +18,7 @@ export function ErrorAlert({ message }: { message: string }) {
   ) : null;
 }
 
+/** On a phone each row is shown as a card, with the headings beside the values (see global.css). */
 export function DataTable<T extends { id: string }>({
   rows,
   columns,
@@ -29,6 +32,9 @@ export function DataTable<T extends { id: string }>({
   expanded?: (row: T) => ReactNode;
 }) {
   const navigate = useNavigate();
+  const titleIndex = Math.max(0, columns.findIndex((c) => c.title));
+  const cellClass = (c: DataColumn<T>, i: number) =>
+    [c.numeric ? 'num' : '', i === titleIndex ? 'row-title' : ''].filter(Boolean).join(' ') || undefined;
   return (
     <div className="table-wrap">
       <table className="table">
@@ -50,8 +56,8 @@ export function DataTable<T extends { id: string }>({
                 <tr
                   className={href ? 'row-link' : undefined}
                   onClick={href ? () => navigate(href) : undefined}>
-                  {columns.map((c) => (
-                    <td key={c.header} className={c.numeric ? 'num' : undefined}>
+                  {columns.map((c, i) => (
+                    <td key={c.header} data-label={c.header} className={cellClass(c, i)}>
                       {c.cell(row)}
                     </td>
                   ))}

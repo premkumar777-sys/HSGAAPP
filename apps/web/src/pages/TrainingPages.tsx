@@ -375,6 +375,7 @@ function LevelCard({ level, canEdit, onChanged }: { level: TrainingLevel; canEdi
             { header: '#', cell: (r) => r.sequence, numeric: true },
             {
               header: 'Requirement',
+              title: true,
               cell: (r) => (
                 <div className="wrap">
                   <strong>{r.title}</strong>

@@ -67,7 +67,7 @@ export function MembersPage() {
       }
       columns={[
         { header: 'Member ID', cell: (m) => m.memberCode },
-        { header: 'Name', cell: (m) => <Link to={`/members/${m.id}`}>{m.fullName}</Link> },
+        { header: 'Name', title: true, cell: (m) => <Link to={`/members/${m.id}`}>{m.fullName}</Link> },
         { header: 'Unit', cell: (m) => m.unitName },
         { header: 'School', cell: (m) => m.schoolName },
         { header: 'Status', cell: (m) => statusBadge(m.status) },

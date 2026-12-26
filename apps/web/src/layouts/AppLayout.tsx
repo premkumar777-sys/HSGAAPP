@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 
 import emblem from '@/assets/hsga-emblem.png';
@@ -62,6 +63,30 @@ const NAV: NavSection[] = [
 export function AppLayout() {
   const { session, signOut, can } = useAuth();
   const navigate = useNavigate();
+  // On a phone the menu is hidden until its button is pressed.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    closeButton.current?.focus();
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setMenuOpen(false);
+    // Turning the phone or widening the window brings the full menu back.
+    const wide = window.matchMedia('(min-width: 861px)');
+    const onWide = () => setMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    wide.addEventListener('change', onWide);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      wide.removeEventListener('change', onWide);
+    };
+  }, [menuOpen]);
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    menuButton.current?.focus();
+  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -70,13 +95,19 @@ export function AppLayout() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      {menuOpen ? <button type="button" className="menu-backdrop" aria-label="Close menu" tabIndex={-1} onClick={closeMenu} /> : null}
+      <aside id="main-menu" className={`sidebar${menuOpen ? ' sidebar-open' : ''}`}>
         <div className="sidebar-brand">
           <img src={emblem} alt="" />
           <div>
             <strong>HSGA Telangana</strong>
             <span>Admin Portal</span>
           </div>
+          <button ref={closeButton} type="button" className="icon-button menu-close" aria-label="Close menu" onClick={closeMenu}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
 
         <nav className="nav" aria-label="Main">
@@ -91,6 +122,7 @@ export function AppLayout() {
                     key={item.to}
                     to={item.to}
                     end={item.to === '/'}
+                    onClick={() => setMenuOpen(false)}
                     className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
                     {item.label}
                   </NavLink>
@@ -100,11 +132,35 @@ export function AppLayout() {
           })}
         </nav>
 
+        <div className="sidebar-account">
+          <strong>{session?.user.displayName}</strong>
+          <span>
+            {session?.user.roleName} · {session?.user.scopeLabel}
+          </span>
+          <Link to="/account" className="nav-link" onClick={() => setMenuOpen(false)}>
+            Account security
+          </Link>
+          <button type="button" className="nav-link" onClick={() => void handleSignOut()}>
+            Sign out
+          </button>
+        </div>
         <div className="sidebar-footer">Hindustan Scouts &amp; Guides Association</div>
       </aside>
 
-      <div className="main">
+      <div className="main" inert={menuOpen}>
         <header className="topbar">
+          <button
+            ref={menuButton}
+            type="button"
+            className="icon-button menu-button"
+            aria-label="Open menu"
+            aria-expanded={menuOpen}
+            aria-controls="main-menu"
+            onClick={() => setMenuOpen(true)}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
           <div className="topbar-left">
             <GlobalSearch />
             {import.meta.env.DEV ? <span className="badge badge-warning topbar-env">Local development</span> : null}
@@ -118,7 +174,7 @@ export function AppLayout() {
                 {session && session.user.extraRoleCount > 0 ? ` · +${session.user.extraRoleCount} more` : ''}
               </span>
             </Link>
-            <Button variant="outline" onClick={handleSignOut}>
+            <Button variant="outline" className="topbar-sign-out" onClick={handleSignOut}>
               Sign out
             </Button>
           </div>

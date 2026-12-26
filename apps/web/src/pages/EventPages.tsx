@@ -1159,44 +1159,34 @@ function AttendanceCard({ event }: { event: EventDetail }) {
           location, or with a location the phone reports as simulated, is flagged. Without signal the app saves the roll
           on the phone and sends it later, with the location read at the site.
         </p>
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Day</th>
-                <th className="num">Present</th>
-                <th className="num">Absent</th>
-                <th>Location check</th>
-              </tr>
-            </thead>
-            <tbody>
-              {event.days.map((d, i) => (
-                <tr key={d.date}>
-                  <td>
-                    Day {i + 1} · {day(d.date)}
-                  </td>
-                  <td className="num">{d.present}</td>
-                  <td className="num">{d.absent}</td>
-                  <td>
-                    {d.present + d.absent === 0 ? (
-                      <span className="muted">No roll yet</span>
-                    ) : d.flagged > 0 ? (
-                      <StatusBadge label="Flagged" tone="warning" />
-                    ) : (
-                      <StatusBadge label="At the site" tone="success" />
-                    )}
-                    {d.sent_later > 0 ? (
-                      <span className="muted small">
-                        {' '}
-                        · {d.sent_later === 1 ? 'one roll' : `${d.sent_later} rolls`} sent later (no signal)
-                      </span>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          rows={event.days.map((d, i) => ({ ...d, id: d.date, label: `Day ${i + 1} · ${day(d.date)}` }))}
+          columns={[
+            { header: 'Day', cell: (d) => d.label },
+            { header: 'Present', numeric: true, cell: (d) => d.present },
+            { header: 'Absent', numeric: true, cell: (d) => d.absent },
+            {
+              header: 'Location check',
+              cell: (d) => (
+                <div>
+                  {d.present + d.absent === 0 ? (
+                    <span className="muted">No roll yet</span>
+                  ) : d.flagged > 0 ? (
+                    <StatusBadge label="Flagged" tone="warning" />
+                  ) : (
+                    <StatusBadge label="At the site" tone="success" />
+                  )}
+                  {d.sent_later > 0 ? (
+                    <span className="muted small">
+                      {' '}
+                      · {d.sent_later === 1 ? 'one roll' : `${d.sent_later} rolls`} sent later (no signal)
+                    </span>
+                  ) : null}
+                </div>
+              ),
+            },
+          ]}
+        />
       </div>
     </div>
   );
