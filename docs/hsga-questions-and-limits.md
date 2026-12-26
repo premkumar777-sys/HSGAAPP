@@ -8,7 +8,7 @@ item to "Answered" at the end.
 Details for each area are in [data-model.md](data-model.md).
 
 Last updated: 26 Dec 2026 (payment receipt from HSGA's sample; office
-bearers; payslips).
+bearers; invoice design).
 
 ---
 
@@ -156,14 +156,13 @@ bearers; payslips).
     receipt number, from the date of the invoice. Is that right for HSGA?
 68. **"Previous balance"** is on the sample but left out: a slip is paid in
     full in one payment, so it would always be ₹0. Is that fine?
-72. **Payslips:** on 26 Dec 2026 HSGA sent a payslip it makes in Google Sheets
-    for a paid, full-time Scout Master. Should the system make payslips, or
-    was it only sent to show the office's letterhead? Salaries are not in the
-    PRD or the agreement, so this would be new work with its own estimate.
-    If yes: how many paid people, who enters and approves the salaries, may
-    each person open their own payslip, and do days without a check-in reduce
-    the pay? Today: a salary can only be entered as an expense, which a Super
-    Admin approves; there is no staff list and no payslip.
+72. **Invoice design:** on 26 Dec 2026 HSGA sent a payslip made in Google
+    Sheets and then said it is a sample for the **invoice** (told to the team,
+    not in writing). So no payslips are planned; salaries are not in the PRD or
+    the agreement. To confirm: it is the design for the invoice schools get;
+    the line about recognition by the Ministry and WFIS may be printed on every
+    invoice; and which office address is right (question 61). Today: a simple
+    invoice with the emblem, the school, the items, the total and where to pay.
 
 ### Camps and events
 
